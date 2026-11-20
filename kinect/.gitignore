@@ -1,0 +1,7 @@
+bin/
+obj/
+*.user
+.vs/
+ml/.venv/
+ml/work/
+__pycache__/

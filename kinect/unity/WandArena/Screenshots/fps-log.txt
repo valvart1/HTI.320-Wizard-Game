@@ -1,0 +1,42 @@
+Wand Arena fps log, Kinect laptop (i5-8250U, GeForce MX150 2 GB, Windows 11), 2026-11-11
+Player: WandArena.exe -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -arena-mute -arena-fps-log -arena-quit-after 36
+Quality level 0 (everything on), frame cap off, windowed 1280x720. Input: tools/send-test-messages.ps1
+(bolt 3 s, shield 7 s, lightning 11 s, levitate 15 s, fizzle 19 s after its time zero, which is 6 s after Ready).
+No screenshots during these runs (Tools/capture-arena.sh <tag> -- -NoShots). No WandDemo.exe, no WandBridge.exe,
+no Unity editor, no builds running; only two idle Unity Hub helper processes.
+low1 = fps of the mean of the slowest 1 % of frames; min = slowest single frame; t = seconds since Ready.
+The slow frame in the first window of each run is the test sender's PowerShell starting, not a spell.
+
+---- run fps3
+[WandArena] quality level 0
+[WandArena] Started: Unity 6000.3.28f1, GPU NVIDIA GeForce MX150 (Direct3D11), 1280x720, quality 0
+[WandArena] Ready
+[WandArena] fps avg=91.5 low1=50.0 min=33.2 frames=458 t=5.0
+[WandArena] spell bolt (thrust, 0.91) target=DummyC
+[WandArena] fps avg=90.8 low1=80.1 min=74.0 frames=455 t=10.0
+[WandArena] spell shield (circle, 0.87)
+[WandArena] fps avg=91.5 low1=79.7 min=77.8 frames=458 t=15.0
+[WandArena] spell lightning (zigzag, 0.80) target=DummyA
+[WandArena] fps avg=88.3 low1=80.1 min=79.6 frames=442 t=20.0
+[WandArena] spell levitate (swipe_up, 0.93) target=BustB
+[WandArena] fps avg=91.6 low1=77.7 min=76.0 frames=458 t=25.0
+[WandArena] fizzle (unrecognized, closest zigzag)
+[WandArena] fps avg=90.0 low1=82.3 min=81.6 frames=450 t=30.0
+[WandArena] SUMMARY avg=90.8 low1=73.8 frames=3107 seconds=34.2 gpu=NVIDIA GeForce MX150
+
+---- run fps4
+[WandArena] quality level 0
+[WandArena] Started: Unity 6000.3.28f1, GPU NVIDIA GeForce MX150 (Direct3D11), 1280x720, quality 0
+[WandArena] Ready
+[WandArena] fps avg=91.4 low1=53.0 min=39.6 frames=458 t=5.0
+[WandArena] spell bolt (thrust, 0.91) target=DummyC
+[WandArena] fps avg=90.3 low1=78.5 min=75.4 frames=452 t=10.0
+[WandArena] spell shield (circle, 0.87)
+[WandArena] fps avg=89.4 low1=80.1 min=78.5 frames=447 t=15.0
+[WandArena] spell lightning (zigzag, 0.80) target=DummyA
+[WandArena] fps avg=88.9 low1=79.3 min=78.7 frames=445 t=20.0
+[WandArena] spell levitate (swipe_up, 0.93) target=BustB
+[WandArena] fps avg=91.4 low1=85.9 min=85.5 frames=457 t=25.0
+[WandArena] fizzle (unrecognized, closest zigzag)
+[WandArena] fps avg=92.6 low1=80.9 min=75.7 frames=463 t=30.0
+[WandArena] SUMMARY avg=90.6 low1=75.0 frames=3100 seconds=34.2 gpu=NVIDIA GeForce MX150

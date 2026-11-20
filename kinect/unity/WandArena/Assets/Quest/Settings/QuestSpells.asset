@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2aae4f757c31b4b4e86ade15e7fd36c8, type: 3}
+  m_Name: QuestSpells
+  m_EditorClassIdentifier: Assembly-CSharp::WandQuest.QuestSpellTable
+  spells:
+  - spell: 1
+    stage: 0
+    gesture: thrust
+    displayName: Ignite
+    gestureLabel: thrust the wand forward
+    targetName: lantern
+    objective: Light the lantern
+    hint: Point the wand at the lantern, then thrust it forward
+    arduinoCommand: FIRE
+    arduinoPulses: 1
+    tint:
+      color: {r: 1, g: 0.5411765, b: 0.16470589, a: 1}
+      intensity: 5
+    successSeconds: 3
+  - spell: 2
+    stage: 1
+    gesture: circle
+    displayName: Levitation
+    gestureLabel: draw a circle
+    targetName: plank
+    objective: Bridge the gap with the plank
+    hint: Point the wand at the plank, then draw a circle
+    arduinoCommand: SHIELD
+    arduinoPulses: 1
+    tint:
+      color: {r: 0.30980393, g: 0.72156864, b: 1, a: 1}
+      intensity: 3.5
+    successSeconds: 1.6
+  - spell: 3
+    stage: 2
+    gesture: zigzag
+    displayName: Disintegration
+    gestureLabel: draw a zigzag downward
+    targetName: barrier
+    objective: Break the magical barrier
+    hint: Point the wand at the barrier, then draw a zigzag downward
+    arduinoCommand: LIGHT
+    arduinoPulses: 1
+    tint:
+      color: {r: 0.7254902, g: 0.54901963, b: 1, a: 1}
+      intensity: 5
+    successSeconds: 2.8
+  - spell: 4
+    stage: 3
+    gesture: swipe_up
+    displayName: Restoration
+    gestureLabel: sweep the wand upward
+    targetName: crystal
+    objective: Restore the crystal's magic
+    hint: Point the wand at the crystal, then sweep it upward
+    arduinoCommand: LIGHT
+    arduinoPulses: 6
+    tint:
+      color: {r: 0.49803922, g: 1, b: 0.8784314, a: 1}
+      intensity: 4
+    successSeconds: 7

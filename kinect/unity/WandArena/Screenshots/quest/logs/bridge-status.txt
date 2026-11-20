@@ -1,0 +1,8 @@
+05:38:04.5  {"type":"status","seq":21739,"t":21738.005,"sensor":"unavailable","fps":0.000,"player":false,"version":"1"}
+05:38:05.5  {"type":"status","seq":21740,"t":21739.001,"sensor":"unavailable","fps":0.000,"player":false,"version":"1"}
+05:38:06.5  {"type":"status","seq":21741,"t":21740.003,"sensor":"unavailable","fps":0.000,"player":false,"version":"1"}
+05:38:07.5  {"type":"status","seq":21742,"t":21741.001,"sensor":"unavailable","fps":0.000,"player":false,"version":"1"}
+05:38:08.5  {"type":"status","seq":21743,"t":21742.003,"sensor":"unavailable","fps":0.000,"player":false,"version":"1"}
+05:38:09.5  {"type":"status","seq":21744,"t":21743.002,"sensor":"unavailable","fps":0.000,"player":false,"version":"1"}
+05:38:10.5  {"type":"status","seq":21745,"t":21744.001,"sensor":"unavailable","fps":0.000,"player":false,"version":"1"}
+== 7 status heartbeat(s) in 6 s

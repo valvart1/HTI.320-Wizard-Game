@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Wand.Gestures.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The templates shipped with the bridge, for TemplateTests.ShippedTemplates_LoadAndRecognizeSyntheticGestures. -->
+    <None Include="../WandBridge/templates/gestures.txt" Link="shipped-gestures.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The trained model shipped with the bridge ("classifier ml") and its Python check values, for MlStrokeClassifierTests. -->
+    <None Include="../WandBridge/models/gesture-mlp.txt" Link="shipped-gesture-mlp.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestData/gesture-mlp-check.jsonl" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The veto model of the default classifier (TemplatesWithVeto) and its Python check values. -->
+    <None Include="../WandBridge/models/veto.txt" Link="shipped-veto.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestData/veto-check.jsonl" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Wand.Gestures/Wand.Gestures.csproj" />
+    <ProjectReference Include="../Wand.Contracts/Wand.Contracts.csproj" />
+  </ItemGroup>
+</Project>

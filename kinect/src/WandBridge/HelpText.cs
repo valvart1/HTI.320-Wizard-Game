@@ -1,0 +1,161 @@
+namespace WandBridge
+{
+    internal static class HelpText
+    {
+        public const string Text = @"WandBridge - Kinect v2 wand tracking and spell recognition for the wizard game.
+
+Reads the Kinect (or a recording), finds the player, estimates where the wand points, recognizes
+spell gestures and sends JSON messages over UDP to Unity (format: kinect/PROTOCOL.md).
+
+USAGE
+  WandBridge [command] [arguments] [options]        no command = run
+
+COMMANDS
+  run [options]
+      Live Kinect -> Unity. This is what the game uses.
+        --host H            Unity's IP address or host name (default 127.0.0.1 = this PC)
+        --port P            UDP port Unity listens on (default 5065)
+        --left-handed       the wand is held in the left hand (default: right)
+        --templates FILE    gesture templates made by 'train' (default: templates\gestures.txt
+                            next to WandBridge.exe, else the built-in ones)
+        --classifier C      what names the movements (kinect/ml/README.md):
+                            'combined' (default): the templates, and a small trained model may
+                              veto a spell when it thinks the movement is no spell
+                            'templates': the templates alone
+                            'ml': the small neural network trained on the real strokes alone
+        --model FILE        the model file for 'combined' (default: models\veto.txt next to
+                            WandBridge.exe) or 'ml' (default: models\gesture-mlp.txt)
+        --swipe-from-rest   a fast swipe up from the hanging arm that ends above the head counts
+                            as levitate (default: off, because raising the arm also looks like
+                            a swipe up; other movements from the hanging arm stay quiet)
+        --record FILE       also save the raw session as a recording (FILE must not exist yet)
+        --seconds N         stop by itself after N seconds (default: run until Ctrl+C)
+        --verbose           print every message sent, except the 30-per-second wand messages
+        --verbose-wand      like --verbose, and print the wand messages too
+        --skip-mic-check    do not check the Kinect microphone's audio enhancements (see below)
+
+  record FILE [options]
+      Record raw Kinect frames to FILE (format: kinect/RECORDING.md) for training and tests.
+      The recognizer runs along and prints the spells it sees, so you get feedback while recording.
+      Nothing is sent to Unity. Stop with Ctrl+C or --seconds; every frame is saved immediately.
+      At the end it says in how many frames a player was tracked, and warns if nobody was.
+      A recording that got no frames at all is deleted again.
+        --label NAME        the gesture you perform (one word, e.g. circle or swipe_up). Default:
+                            from the file name: circle_01.rec -> circle, swipe_up_2.rec -> swipe_up
+        --seconds N, --left-handed, --templates FILE, --classifier C, --model FILE,
+        --swipe-from-rest, --verbose, --verbose-wand, --skip-mic-check    as for run
+      Tip: stand in front of the sensor before it starts (finding the player takes 0.5 s),
+      perform the gesture 5-10 times and keep the wand still for a moment before and after
+      each one. For a new gesture, bring the arm back slowly (see train).
+
+  replay FILE [options]
+      The same pipeline as run, but the frames come from a recording, in real time (status
+      messages say sensor ""replay""). Lets you test Unity without a Kinect.
+        --speed X           playback speed (default 1; 0.5 = half speed, 2 = double). The stall
+                            and player timeouts below scale with it, so a replay behaves the
+                            same at any speed.
+        --loop              start again at the end (until Ctrl+C or --seconds)
+        --host, --port, --left-handed, --templates, --classifier, --model, --seconds,
+        --swipe-from-rest, --verbose, --verbose-wand   as for run
+      Long sensor stalls in the recording are shortened to 2 s (of recorded time).
+      A recording with ""# hand=left"" is replayed left-handed automatically.
+
+  train OUT_TEMPLATES REC_FILES... [--no-defaults] [--left-handed]
+      Make gesture templates from recordings. Each recording is run through the same player
+      selection and wand estimation as live and cut into movements. For the built-in gestures
+      only the movements that look like the gesture become templates (raising the arm before
+      it and lowering it after are left out); for a new gesture every complete movement does.
+      The gesture comes from the recording's ""# label="" line (written by 'record';
+      label=circle_01 also counts as circle), else from the file name (circle_01.rec -> circle,
+      swipe_up_03.rec -> swipe_up, wave_1.rec -> wave).
+      New names become new gestures (their spell name = the gesture name).
+      Writes OUT_TEMPLATES (text) with the built-in templates plus the new ones. Stops at the
+      first recording it cannot read, and then writes nothing.
+        --no-defaults       leave out the built-in templates (only the recorded ones)
+        --left-handed       treat all recordings as left-handed (""# hand=left"" also does this)
+
+  eval REC_FILES... [--templates FILE] [--classifier C] [--model FILE] [--left-handed] [--swipe-from-rest]
+      Offline check for tuning: runs each recording through the full pipeline (as fast as
+      possible, with the same templates or model as run) and prints every event the game would get,
+      with the classifier's scores, then
+      whether the recording gave only its labeled spell. Exit code 3 if any did not. A file
+      that cannot be read is reported, counts as a mismatch, and eval goes on with the next.
+
+  segments REC_FILES... --out FILE [--templates FILE] [--classifier C] [--model FILE] [--left-handed]
+           [--swipe-from-rest]
+      For building datasets (kinect/ml): runs each recording through the same player selection,
+      wand estimation and recognizer as train and eval, and writes EVERY movement the gesture
+      segmenter found to FILE, one JSON object per line: its wand frames (time, tip, direction,
+      speed, tracked), how the segmenter ended it (completed, too_long, lost_tracking), whether
+      it was quiet (rest_pose: started with the arm hanging; follow_through: less than 1 s after
+      a cast; return: going back the way the previous cast went), what the game got (spell,
+      cast_fail or nothing) and whether that came from joining it with the pieces before it.
+      Fields: kinect/ml/data/README.md.
+
+  synth OUT_FILE GESTURE [--seed N] [--repeat K]
+      Write a SYNTHETIC recording: a person standing 2 m from the sensor performs GESTURE
+      (thrust, circle, zigzag or swipe_up) K times (default 3), with pauses in between. The
+      movement is random but realistic and the same for the same seed (default 1). Use it with
+      replay, eval or train to test everything without a Kinect.
+
+  listen [--port P] [--seconds N]
+      Debugging stand-in for Unity: prints every UDP message that arrives on port P
+      (default 5065) and, at the end, counts by type and gaps in ""seq"". Do not run it while
+      Unity is using the same port.
+
+  help, --help, -h
+      This text.
+
+CONSOLE OUTPUT
+  Once per second a status line: bridge time, sensor (ok / unavailable / replay), frames per
+  second, the player's tracking id, whether the wand hand is tracked, and the last event.
+  Events (cast_start, spell, cast_fail, player and sensor changes) also get a line each.
+  In a console window the status line updates in place; when the output goes to a file or a
+  pipe, every status is a plain line.
+
+KINECT MICROPHONE CHECK (run and record)
+  On Windows 11 the Kinect stalls and resets every 10-15 s while Windows' audio enhancements are
+  on for its microphone (""Microphone Array (Xbox NUI Sensor)""), and Windows Update can turn them
+  back on. So before opening the Kinect, run and record check that setting and turn the
+  enhancements off if they are on. If that fails (it may need administrator rights), they print a
+  warning that says how to fix it by hand (kinect/KINECT-WIN11-NOTES.md) and start anyway.
+
+WHAT IS SENT (details in kinect/PROTOCOL.md)
+  wand        every frame while a player is present (~30 per second)
+  player      when a player appears or leaves (also when the sensor stops delivering frames)
+  cast_start  a gesture started; always followed by exactly one spell or cast_fail
+              (a movement less than 1 s after the previous cast, one that goes back the
+              way the previous cast went within 3 s (e.g. pulling the wand back after a
+              thrust), or one that starts with the arm hanging, i.e. raising the wand into
+              position, is only announced if it is a spell, together with the spell)
+  spell       a gesture was recognized (thrust=bolt, circle=shield, zigzag=lightning,
+              swipe_up=levitate). A movement that is no spell is also tried joined with
+              the movements right before it (less than 0.4 s apart), so a zigzag drawn
+              with a short stop at each corner still counts.
+  cast_fail   the gesture was not recognized, or tracking was lost during it
+  status      once per second, always
+  The sensor counts as unavailable after 1 s without frames (0.2 s when the Kinect itself
+  reports that it is unavailable). A player who disappears for less than 0.5 s is kept, and
+  nobody else can take over meanwhile. A new player must stand 0.8-3.5 m from the sensor, at
+  most 1 m to the side, with the body size of a real person, for 0.5 s (this keeps out the
+  Kinect's phantom bodies). A player who is out of the play area (farther than 3.8 m, or more
+  than 1.3 m to the side) for more than 1.5 s loses the wand, so someone else can take over.
+
+EXAMPLES
+  WandBridge                                          live, to Unity on this PC
+  WandBridge run --host 192.168.1.20 --verbose        live, to Unity on another PC
+  WandBridge record recordings\circle_01.rec --seconds 30
+  WandBridge synth recordings\synth_circle.rec circle --seed 7 --repeat 5
+  WandBridge replay recordings\synth_circle.rec --loop --verbose
+  WandBridge train templates.txt recordings\circle_01.rec recordings\zigzag_01.rec
+  WandBridge eval recordings\*.rec --templates templates.txt
+  WandBridge eval recordings\*.rec --classifier templates the templates without the veto
+  WandBridge eval recordings\*.rec --classifier ml        the trained model instead of templates
+  WandBridge segments recordings\*.rec --out strokes.jsonl
+  WandBridge listen --seconds 10                      (in a 2nd window, then replay something)
+
+EXIT CODES
+  0 ok, 1 error (file, sensor, network), 2 bad command line, 3 eval found a mismatch.
+";
+    }
+}

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b43b533d785edff419b2e47e4da94008, type: 3}
+  m_Name: ArenaAssets
+  m_EditorClassIdentifier: Assembly-CSharp::WandArena.ArenaAssets
+  palette: {fileID: 11400000, guid: 04db9ee4dbc066d4ca46c8e991bb3825, type: 2}
+  glow: {fileID: 2800000, guid: d311b07adaf019347bec362cdc3e5014, type: 3}
+  star: {fileID: 2800000, guid: 41ac1853bb2af7f4b8099eeb1319eadc, type: 3}
+  streak: {fileID: 2800000, guid: a44fb5b2b9ded924aa8c22d0e93caef9, type: 3}
+  ring: {fileID: 2800000, guid: 1b79a0bd95cb1504bad2bb9d67186d52, type: 3}
+  shard: {fileID: 2800000, guid: de6949f01a67dbe4eb96dc2c470fe3d7, type: 3}
+  runeAtlas: {fileID: 2800000, guid: 77333f28f67f6ac4e9896464dc97869d, type: 3}
+  runeRingA: {fileID: 2800000, guid: deb216ff0f4fed648b9e5f6540c4ec2b, type: 3}
+  runeRingB: {fileID: 2800000, guid: 99c22e0fdbd3db847b06ec49879863c3, type: 3}
+  windowGlass: {fileID: 2800000, guid: 9d70139a076a57a439316ef121148dff, type: 3}
+  noise: {fileID: 2800000, guid: e03397650506fcd4987617011358cbfc, type: 3}
+  cardMaterial: {fileID: 2100000, guid: 369fad86ba412b3469e2e88721b6ee57, type: 2}
+  cardFlatMaterial: {fileID: 2100000, guid: 3d067453aefba5c45a8adbb0ef5b09da, type: 2}
+  quad: {fileID: 4300000, guid: 47aa25d4a1e024948a9c652b3d412b90, type: 2}
+  floorQuad: {fileID: 4300000, guid: da8743af27858c14993a8c04be19fa9c, type: 2}

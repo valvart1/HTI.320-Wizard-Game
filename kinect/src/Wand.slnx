@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/libraries/">
+    <Project Path="Wand.Contracts/Wand.Contracts.csproj" />
+    <Project Path="Wand.Core/Wand.Core.csproj" />
+    <Project Path="Wand.Gestures/Wand.Gestures.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="Wand.Core.Tests/Wand.Core.Tests.csproj" />
+    <Project Path="Wand.Gestures.Tests/Wand.Gestures.Tests.csproj" />
+    <Project Path="WandBridge/Tests/WandBridge.Tests.csproj" />
+  </Folder>
+  <Project Path="WandBridge/WandBridge.csproj" />
+</Solution>

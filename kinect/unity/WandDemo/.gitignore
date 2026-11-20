@@ -1,0 +1,20 @@
+# Unity generates these; never commit them.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/Packages/packages-lock.json
+*.csproj
+*.sln
+.vs/
+.vscode/
+.idea/
+.DS_Store
+
+# KinectWand lives in kinect/unity/KinectWand (one copy only). tools/push-demo.sh copies it into
+# Assets/KinectWand on the laptop; if you copy it in by hand on your own machine, it stays out of git.
+/Assets/KinectWand/
+/Assets/KinectWand.meta

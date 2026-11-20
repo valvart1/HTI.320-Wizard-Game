@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tests for WandBridge. The bridge is a .NET Framework exe (Microsoft.Kinect.dll needs that), which a
+    net10.0 test project cannot reference. So the bridge's source files that do not touch the Kinect are
+    compiled into this test project directly (the links below), and the tests use their internal classes.
+    Run: kinect/tools/remote-build.sh <workspace> test WandBridge/Tests/WandBridge.Tests.csproj
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>WandBridge.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../BridgePipeline.cs" Link="Bridge/BridgePipeline.cs" />
+    <Compile Include="../ClassifierOption.cs" Link="Bridge/ClassifierOption.cs" />
+    <Compile Include="../CommandLine.cs" Link="Bridge/CommandLine.cs" />
+    <Compile Include="../ConsoleOutput.cs" Link="Bridge/ConsoleOutput.cs" />
+    <Compile Include="../KinectMicCheck.cs" Link="Bridge/KinectMicCheck.cs" />
+    <Compile Include="../OfflineRecording.cs" Link="Bridge/OfflineRecording.cs" />
+    <Compile Include="../PlayerTracker.cs" Link="Bridge/PlayerTracker.cs" />
+    <Compile Include="../ReplayBodySource.cs" Link="Bridge/ReplayBodySource.cs" />
+    <Compile Include="../StrokeExport.cs" Link="Bridge/StrokeExport.cs" />
+    <Compile Include="../SynthCommand.cs" Link="Bridge/SynthCommand.cs" />
+    <Compile Include="../SyntheticSkeleton.cs" Link="Bridge/SyntheticSkeleton.cs" />
+    <Compile Include="../UdpMessageSink.cs" Link="Bridge/UdpMessageSink.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Real Kinect recordings (copies of kinect/recordings/real/*_162804.rec) for RealRecordingTests. -->
+    <None Include="../../TestData/real/*.rec" Link="TestData/real/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The bridge's default gesture templates, for RealRecordingTests (same place as next to WandBridge.exe). -->
+    <None Include="../templates/gestures.txt" Link="templates/gestures.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The bridge's trained model ("classifier ml"), in the same place as next to WandBridge.exe. -->
+    <None Include="../models/gesture-mlp.txt" Link="models/gesture-mlp.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- ... and the veto model of the default classifier ("classifier combined"). -->
+    <None Include="../models/veto.txt" Link="models/veto.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Wand.Contracts/Wand.Contracts.csproj" />
+    <ProjectReference Include="../../Wand.Core/Wand.Core.csproj" />
+    <ProjectReference Include="../../Wand.Gestures/Wand.Gestures.csproj" />
+  </ItemGroup>
+</Project>

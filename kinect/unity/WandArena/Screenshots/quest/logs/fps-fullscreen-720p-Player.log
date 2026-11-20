@@ -1,0 +1,75 @@
+Mono path[0] = 'C:/Users/Magnus/Desktop/wizard_game/builds/WandArena/WandArena_Data/Managed'
+Mono config path = 'C:/Users/Magnus/Desktop/wizard_game/builds/WandArena/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.28f1 (8f082d2fe476)
+[Subsystems] Discovering subsystems at path C:/Users/Magnus/Desktop/wizard_game/builds/WandArena/WandArena_Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeClientWorkerJobs
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce MX150 (ID=0x1d12)
+    Vendor:   NVIDIA
+    VRAM:     1983 MB
+    Driver:   26.21.14.3187
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.174 seconds
+- Finished resetting the current domain, in  0.003 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+<RI> Initializing input.
+Using Windows.Gaming.Input
+XInput1_3.dll not found. Trying XInput9_1_0.dll instead...
+<RI> Input initialized.
+UnloadTime: 0.565100 ms
+[Quest] test run: listening on 127.0.0.1 only (no Windows Firewall prompt)
+[WandReceiver] Listening for WandBridge on UDP port 5065 (this PC only).
+[WandArena] quality level 0
+[WandReceiver] Listening for WandBridge on UDP port 5066 (this PC only).
+[Quest] AUTOPILOT on: playing by itself through 127.0.0.1:5066
+[WandArena] Started: Unity 6000.3.28f1, GPU NVIDIA GeForce MX150 (Direct3D11), 1280x720, quality 0
+[ArduinoLink] no Arduino found (no serial ports); retrying every 3 s
+[Quest] stage Lantern
+[WandArena] Ready
+[Quest] spell Ignite on Lantern (thrust, 0.92)
+[WandArena] fps avg=160.4 low1=96.0 min=74.7 frames=803 t=5.0
+[Quest] camera 0 -> 1 (5.5 s)
+[WandArena] fps avg=136.0 low1=99.4 min=77.3 frames=680 t=10.0
+[Quest] camera arrived 1
+[Quest] stage Chasm
+[WandArena] fps avg=156.1 low1=127.0 min=124.4 frames=781 t=15.0
+[Quest] spell Levitation on Plank (circle, 0.92)
+[Quest] plank grabbed
+[WandArena] fps avg=151.9 low1=108.7 min=80.6 frames=760 t=20.0
+[Quest] the plank is over the slot
+[Quest] plank placed
+[Quest] camera 1 -> 2 (6.5 s)
+[WandArena] fps avg=152.7 low1=118.9 min=91.1 frames=764 t=25.0
+[Quest] camera arrived 2
+[Quest] stage Barrier
+[WandArena] fps avg=134.3 low1=113.8 min=111.7 frames=672 t=30.0
+[Quest] spell Disintegration on Barrier (zigzag, 0.92)
+[WandArena] fps avg=121.5 low1=107.7 min=100.7 frames=608 t=35.0
+[Quest] camera 2 -> 3 (6.2 s)
+[WandArena] fps avg=128.7 low1=105.9 min=76.8 frames=644 t=40.0
+[Quest] camera arrived 3
+[Quest] stage Crystal
+[WandArena] fps avg=182.2 low1=142.4 min=131.6 frames=911 t=45.0
+[Quest] spell Restoration on Crystal (swipe_up, 0.92)
+[WandArena] fps avg=180.5 low1=139.6 min=133.3 frames=903 t=50.0
+[WandArena] fps avg=174.4 low1=131.9 min=117.8 frames=873 t=55.0
+[Quest] VICTORY
+[Quest] camera 3 -> 4 (6.0 s)
+[WandArena] fps avg=157.4 low1=117.2 min=86.5 frames=787 t=60.0
+[Quest] camera arrived 4
+[Quest] AUTOPILOT DONE
+[WandArena] SUMMARY avg=153.2 low1=109.4 frames=9402 seconds=61.4 gpu=NVIDIA GeForce MX150
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.

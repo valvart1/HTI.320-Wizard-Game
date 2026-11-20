@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Quick hardware check: opens the Kinect and prints body-tracking status once per second. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <KinectSdkDir Condition="'$(KINECTSDK20_DIR)' != ''">$(KINECTSDK20_DIR)</KinectSdkDir>
+    <KinectSdkDir Condition="'$(KINECTSDK20_DIR)' == ''">C:\Program Files\Microsoft SDKs\Kinect\v2.0_1409\</KinectSdkDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.Kinect">
+      <HintPath>$(KinectSdkDir)Assemblies\Microsoft.Kinect.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
