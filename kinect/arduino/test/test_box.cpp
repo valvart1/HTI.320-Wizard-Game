@@ -127,6 +127,31 @@ static bool ledsAre(int red, int blue, int yellow) { return pinLevel[5] == red &
 static bool rgbDark() { return pwm[2] == 0 && pwm[3] == 0 && pwm[4] == 0; }
 static bool allDark() { return ledsAre(0, 0, 0) && rgbDark() && !soundingNow(); }
 
+// The character on the panel: a key glyph, '_' for SHOW CODE's empty slot (the underline), ' ' for dark, '?' else.
+static char panelChar() {
+  uint8_t p[8];
+  panel(p);
+  bool blank = true, underline = p[6] == (0b11111 << 2);
+  for (int r = 0; r < 8; r++) {
+    if (p[r]) blank = false;
+    if (r != 6 && p[r]) underline = false;
+  }
+  if (blank) return ' ';
+  if (underline) return '_';
+  for (int g = 0; g < 16; g++) {
+    bool same = p[7] == 0;
+    for (int r = 0; r < 7 && same; r++) same = p[r] == (uint8_t)(KEY_GLYPHS[g][r] << 2);
+    if (same) return KEY_GLYPH_ORDER[g];
+  }
+  return '?';
+}
+
+// Runs until this many ms after `start`, then says what the panel shows.
+static char charAt(unsigned long start, unsigned long ms) {
+  if (nowMs < start + ms) run(start + ms - nowMs);
+  return panelChar();
+}
+
 static void press(char key, unsigned long holdMs = 80) {
   for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) if (KEYMAP[r][c] == key) { heldRow = r; heldCol = c; }
   run(holdMs);
@@ -192,7 +217,7 @@ int main() {
   CHECK(levels >= 5, "red level changed only %d times in 1 s", levels);
   send("OFF\n"); run(2); takeLines();
 
-  section("HEAL: rising tone, green fades in, arrow rises into place, stays on");
+  section("HEAL (Levitation): rising tone, light blue fades in, arrow rises into place, stays on");
   tones.clear();
   send("heal\r\n");   // lower case and CR LF, as a Serial Monitor sends
   run(3);
@@ -205,12 +230,44 @@ int main() {
   CHECK(!tones.empty() && tones.front().hz == 440 && tones.back().hz >= 1250, "glide range %u..%u Hz",
         tones.empty() ? 0 : tones.front().hz, tones.empty() ? 0 : tones.back().hz);
   CHECK(!soundingNow(), "HEAL tone longer than 1 s");
-  CHECK(pwm[3] > pwm[2] && pwm[3] > pwm[4], "HEAL not green (r%d g%d b%d)", pwm[2], pwm[3], pwm[4]);
+  CHECK(pwm[4] > pwm[3] && pwm[3] > pwm[2] && pwm[2] > 0, "HEAL not light blue (r%d g%d b%d)", pwm[2], pwm[3], pwm[4]);
   CHECK(panelIs(SYM_ARROW), "arrow not in place after 1 s");
   CHECK(ledsAre(0, 0, 0), "HEAL lit a spell LED");
   run(4000);
-  CHECK(pwm[3] > 0, "HEAL green went out by itself");
+  CHECK(pwm[4] > 0, "HEAL light went out by itself");
   send("OFF\n"); run(2); takeLines();
+
+  section("SHIELD is silver-white on the RGB LED (Shield), the blue LED as today");
+  send("SHIELD\n");
+  run(1100);
+  takeLines();
+  // the colour before the LED's gamma and balance (RGB_BALANCE makes it look white on the real part)
+  CHECK(shownRgb[0] > 100 && shownRgb[1] > 100 && shownRgb[2] > 100 && shownRgb[2] >= shownRgb[1] && shownRgb[1] >= shownRgb[0],
+        "SHIELD not silver-white (r%d g%d b%d)", shownRgb[0], shownRgb[1], shownRgb[2]);
+  CHECK(ledsAre(0, 1, 0), "SHIELD should light the blue LED");
+  send("OFF\n"); run(2); takeLines();
+
+  section("OPEN (the right code): check mark drawn in, warm flash, rising chime, then rest without the code");
+  send("SHOW CODE 4721\n");
+  run(5);
+  takeLines();
+  tones.clear();
+  send("OPEN\n");
+  run(3);
+  lines = takeLines();
+  CHECK(lines.size() == 1 && lines[0] == "Spell cast: OPEN", "OPEN answered '%s'", lines.empty() ? "" : lines[0].c_str());
+  run(100);
+  CHECK(ledsAre(1, 1, 1), "OPEN should blink all three LEDs at first");
+  run(300);
+  CHECK(panelIs(SYM_CHECK), "the check mark not drawn in after 0.4 s");
+  CHECK(ledsAre(0, 0, 0), "the LEDs should be off again after 0.3 s");
+  CHECK(pwm[2] > pwm[3] && pwm[3] > pwm[4] && pwm[2] > 100, "OPEN not warm gold (r%d g%d b%d)", pwm[2], pwm[3], pwm[4]);
+  CHECK(tones.size() == 2 && tones[1].hz > tones[0].hz, "OPEN chime: %zu notes", tones.size());
+  run(900);
+  CHECK(allDark() && panelBlank(), "after OPEN the box should rest dark, the code cleared");
+  send("SHOW SHIELD\n"); run(3); send("OPEN\n"); run(1300); takeLines();
+  CHECK(panelIs(SYM_CIRCLE) || !panelBlank(), "OPEN should keep a SHOW symbol (only the code is cleared)");
+  send("SHOW NONE\n"); send("OFF\n"); run(5); takeLines();
 
   section("WIN: at most 3 s, every part takes part, ends dark");
   tones.clear();
@@ -264,6 +321,107 @@ int main() {
   CHECK(panelBlank(), "SHOW NONE did not clear");
   send("SHOW HEAL\nWIN\n"); run(3100);
   CHECK(panelBlank(), "WIN should clear the SHOW symbol at the end");
+  takeLines();
+
+  section("LIGHT is violet on the RGB LED (Disintegration), the yellow LED as today");
+  send("LIGHT\n"); run(5); takeLines();
+  CHECK(ledsAre(0, 0, 1) && pwm[2] > 0 && pwm[4] > pwm[2] && pwm[3] == 0, "LIGHT not violet (r%d g%d b%d)", pwm[2], pwm[3], pwm[4]);
+  send("OFF\n"); run(2); takeLines();
+
+  section("SHOW CODE: the four digits cycle, steady; dark between them and in the pause");
+  unsigned long t0 = nowMs;
+  send("SHOW CODE 4721\n");
+  run(2);
+  lines = takeLines();
+  CHECK(lines.size() == 1 && lines[0] == "Spell cast: SHOW CODE 4721", "SHOW CODE answered '%s'", lines.empty() ? "" : lines[0].c_str());
+  std::string cycle;
+  for (unsigned long at : {300UL, 700UL, 1100UL, 1500UL, 1900UL, 2300UL, 2700UL, 3300UL, 3700UL, 4300UL}) cycle += charAt(t0, at);
+  CHECK(cycle == "4 7 2 1  4", "the code cycles as '%s' (want '4 7 2 1  4': 0.6 s each, 0.2 s dark, 1.0 s pause)", cycle.c_str());
+  charAt(t0, 4300);
+  CHECK(maxRegs[0x0A] == MATRIX_BRIGHTNESS, "the code should not breathe (brightness %d)", maxRegs[0x0A]);
+  CHECK(ledsAre(0, 0, 0) && rgbDark() && !soundingNow(), "SHOW CODE lit or sounded something");
+
+  section("SHOW CODE survives OFF and HIT; the key echo covers it for 0.4 s, then it comes back");
+  send("OFF\n"); run(2); takeLines();
+  t0 = nowMs - (nowMs - t0) % 4000;                // the cycle keeps its phase through OFF
+  CHECK(charAt(t0, 4000 + 1100) == '7', "OFF ended the code");
+  send("HIT\n"); run(60); takeLines();
+  { uint8_t hp[8]; panel(hp); CHECK(hp[0] == 0xFF, "HIT did not flash over the code"); }
+  run(500);
+  t0 = nowMs - (nowMs - t0) % 4000;
+  CHECK(charAt(t0, 4000 + 1900) == '2', "after HIT the code did not come back");
+  heldRow = 2; heldCol = 2; run(60);               // '9', look while held
+  lines = takeLines();
+  CHECK(lines.size() == 1 && lines[0] == "KEY 9", "key 9 not reported over the code");
+  CHECK(panelChar() == '9', "the key echo does not cover the code (shows '%c')", panelChar());
+  heldRow = heldCol = -1;
+  run(450);
+  t0 = nowMs - (nowMs - t0) % 4000;
+  CHECK(charAt(t0, 4000 + 2700) == '1', "the code did not come back after the key echo");
+
+  section("SHOW CODE ____: four empty slots, each a blinking underline");
+  t0 = nowMs;
+  send("show code ____\r\n");
+  run(2);
+  lines = takeLines();
+  CHECK(lines.size() == 1 && lines[0] == "Spell cast: SHOW CODE ____", "SHOW CODE ____ answered '%s'", lines.empty() ? "" : lines[0].c_str());
+  std::string blink;
+  for (unsigned long at : {100UL, 300UL, 500UL, 700UL, 900UL, 1100UL, 2500UL, 2700UL, 2900UL, 3500UL}) blink += charAt(t0, at);
+  CHECK(blink == "_ _ _ _ _ ", "empty slots show as '%s' (want '_ _ _ _ _ ': on 0.2 s, off 0.2 s, dark between)", blink.c_str());
+  send("OFF\n"); run(2); takeLines();
+  CHECK(charAt(t0, 4000 + 1700) == '_', "OFF ended SHOW CODE ____");
+
+  section("SHOW CODE: wrong forms are unknown and change nothing");
+  send("SHOW CODE 47\nSHOW CODE 4x21\nSHOW CODE 4021\nSHOW CODE 47211\nSHOW CODE\n");
+  run(5);
+  lines = takeLines();
+  CHECK(lines.size() == 5 && lines[0] == "Unknown command: SHOW CODE 47" && lines[1] == "Unknown command: SHOW CODE 4X21" &&
+        lines[2] == "Unknown command: SHOW CODE 4021" && lines[3] == "Unknown command: SHOW CODE 47211" &&
+        lines[4] == "Unknown command: SHOW CODE", "wrong SHOW CODE answers wrong (%zu lines, first '%s')", lines.size(), lines.empty() ? "" : lines[0].c_str());
+  CHECK(charAt(t0, 8000 + 100) == '_', "a wrong SHOW CODE changed the display");
+
+  section("SHOW CODE: another SHOW replaces it, SHOW NONE clears it, the end of WIN clears it");
+  send("SHOW SHIELD\n"); run(5); takeLines();
+  CHECK(panelIs(SYM_CIRCLE), "SHOW SHIELD did not replace the code");
+  run(4000);
+  CHECK(panelIs(SYM_CIRCLE), "the code came back after SHOW SHIELD");
+  send("SHOW CODE 4721\n"); run(5); takeLines();
+  send("SHOW NONE\n"); run(5); takeLines();
+  bool dark = true;
+  for (int i = 0; i < 4000; i++) { run(1); if (!panelBlank()) dark = false; }
+  CHECK(dark, "SHOW NONE did not clear the code");
+  send("SHOW CODE 4721\nWIN\n"); run(3100); takeLines();
+  dark = true;
+  for (int i = 0; i < 4000; i++) { run(1); if (!panelBlank()) dark = false; }
+  CHECK(dark, "the end of WIN did not clear the code");
+
+  section("SHOW BAR: the dragon's health bar is the resting display (the long fight)");
+  send("SHOW BAR 5\n"); run(5);
+  lines = takeLines();
+  CHECK(lines.size() == 1 && lines[0] == "Spell cast: SHOW BAR 5", "SHOW BAR answered '%s'", lines.empty() ? "" : lines[0].c_str());
+  panel(p);
+  CHECK(p[0] == 0 && p[1] == 0xFF && p[2] == 0xF8 && p[3] == 0xF8 && p[5] == 0xF8 && p[6] == 0xFF && p[7] == 0, "SHOW BAR 5 is not a frame with 5 columns lit");
+  send("HIT\n"); run(500); panel(p);
+  CHECK(p[3] == 0xF8, "after HIT the bar did not come back");
+  send("OFF\n"); run(5); panel(p);
+  CHECK(p[3] == 0xF8, "OFF cleared the bar");
+  send("SHOW BAR 0\n"); run(5); panel(p);
+  CHECK(p[1] == 0xFF && p[2] == 0 && p[3] == 0 && p[5] == 0 && p[6] == 0xFF, "SHOW BAR 0 is not the empty frame");
+  send("SHOW BAR 1\n"); run(5); panel(p);
+  CHECK(p[1] == 0xFF && p[2] == 0x80 && p[3] == 0x80 && p[5] == 0x80, "SHOW BAR 1 is not one column (it must differ from 0)");
+  uint8_t q[8];
+  send("SHOW BAR 7\n"); run(5); panel(p);
+  send("SHOW BAR 8\n"); run(5); panel(q);
+  CHECK(p[3] == 0xFE && q[3] == 0xFF && p[2] == 0xFE && q[2] == 0xFF, "SHOW BAR 7 is not seven columns (it must differ from 8)");
+  takeLines();
+  send("SHOW BAR 9\nSHOW BAR\nSHOW BAR 12\n"); run(5);
+  lines = takeLines();
+  CHECK(lines.size() == 3 && lines[0] == "Unknown command: SHOW BAR 9" && lines[1] == "Unknown command: SHOW BAR" &&
+        lines[2] == "Unknown command: SHOW BAR 12", "wrong SHOW BAR forms not refused (%zu lines)", lines.size());
+  send("SHOW SHIELD\n"); run(5);
+  CHECK(panelIs(SYM_CIRCLE), "another SHOW did not replace the bar");
+  send("SHOW BAR 8\nSHOW NONE\n"); run(5);
+  CHECK(panelBlank(), "SHOW NONE did not clear the bar");
   takeLines();
 
   section("unknown commands change nothing and say so");
