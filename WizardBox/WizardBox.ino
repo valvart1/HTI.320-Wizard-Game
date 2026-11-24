@@ -7,13 +7,25 @@
   Wiring: see the pin list below.
 
   Protocol (USB serial, 9600 baud, one command per line, upper or lower case)
-    game -> box   FIRE  SHIELD  LIGHT    red / blue / yellow, 220 / 523 / 880 Hz, rune on the matrix  (as today)
+    game -> box   FIRE  SHIELD  LIGHT    red / blue / yellow, 220 / 523 / 880 Hz, rune on the matrix  (as today;
+                                         the RGB LED: red-orange / silver-white / violet: Ignite (thrust) /
+                                         Shield (circle) / Disintegration (zigzag), as on the screen)
                   OFF                    LEDs and sound off; the matrix goes back to its SHOW symbol    (as today)
-                  HEAL                   green, a rising tone, the arrow rises on the matrix            (new)
+                  HEAL                   Levitation (swipe up): light blue, a rising tone, the arrow rises
+                                         on the matrix                                                  (new)
                   WIN                    a 3 s show on everything with a short tune, then dark          (new)
                   HIT                    a ward hit: red double flash and a low buzz, then OFF          (new)
+                  OPEN                   the right code (the code door): a check mark, a warm flash and a
+                                         rising chime, then the resting display (the code is cleared)   (new)
                   SHOW FIRE|SHIELD|LIGHT|HEAL|NONE   the matrix's resting symbol (the next rune, an
                                          enemy's weakness). Kept through OFF; NONE or WIN clears it     (new)
+                  SHOW CODE cccc         four characters, each 1-9 or _ : the resting display cycles them
+                                         (the code door). _ is an empty slot, a blinking underline, so
+                                         SHOW CODE ____ means "type now". Kept through OFF and under the
+                                         key echo; any other SHOW, or the end of WIN, clears it          (new)
+                  SHOW BAR n             the dragon's health as the resting display: a framed bar with n
+                                         of 8 columns lit (n = 0-8), steady. Kept through OFF and HIT; any
+                                         other SHOW, NONE or the end of WIN clears it                    (new)
                   TEST                   plays every effect once (about 9 s)                            (new)
     box -> game   Spell cast: <line>     the answer to every known command (the game finds the board by
                                          sending OFF and waiting for this)
@@ -26,7 +38,7 @@
     - Any command ends the running effect at once. LEDs of FIRE, SHIELD, LIGHT and HEAL stay on until the next
       command, as the game expects (it sends OFF itself).
     - Without a game (no command since power-up or reset) the keypad tests the box on its own:
-      1 FIRE  2 SHIELD  3 LIGHT  4 HEAL  5 HIT  6 WIN  0 OFF  D TEST. Press the reset button to get back here.
+      1 FIRE  2 SHIELD  3 LIGHT  4 HEAL  5 HIT  6 WIN  7 OPEN  0 OFF  D TEST. Press the reset button to get back here.
 
   No libraries needed: the matrix and the keypad are driven directly.
 */
@@ -66,16 +78,17 @@ const bool MATRIX_MIRROR = false;                   // if they appear mirrored
 
 // Spell colours on the RGB LED (before balance), the same as the LEDs and the runes on screen.
 const uint8_t COLOR_FIRE[3] = {255, 40, 0};
-const uint8_t COLOR_SHIELD[3] = {0, 60, 255};
-const uint8_t COLOR_LIGHT[3] = {255, 170, 0};
-const uint8_t COLOR_HEAL[3] = {20, 255, 110};
+const uint8_t COLOR_SHIELD[3] = {170, 200, 255};  // silver-white: Shield (circle), as on the screen
+const uint8_t COLOR_LIGHT[3] = {170, 0, 255};     // violet: Disintegration (zigzag); on screen #B98CFF, saturated for an LED
+const uint8_t COLOR_HEAL[3] = {60, 160, 255};     // light blue: Levitation (swipe up), as on the screen
 const uint8_t COLOR_HIT[3] = {255, 0, 0};
+const uint8_t COLOR_OPEN[3] = {255, 190, 90};     // warm gold: the right code (OPEN), no spell's colour
 
 // ------------------------------------------------------------------ matrix pictures (row 0 = top, bit 7 = left)
 
 enum Symbol : uint8_t {
   SYM_NONE, SYM_FLAME, SYM_FLAME2, SYM_CIRCLE, SYM_ZIGZAG, SYM_ARROW,
-  SYM_SUN, SYM_RING1, SYM_RING2, SYM_RING3, SYM_RING4, SYM_FULL, SYM_COUNT
+  SYM_SUN, SYM_RING1, SYM_RING2, SYM_RING3, SYM_RING4, SYM_FULL, SYM_CHECK, SYM_COUNT
 };
 
 const uint8_t SYMBOLS[SYM_COUNT][8] PROGMEM = {
@@ -100,7 +113,7 @@ const uint8_t SYMBOLS[SYM_COUNT][8] PROGMEM = {
     0b01100110,
     0b00111100,
   },
-  {                          // CIRCLE: Levitation (circle), SHIELD
+  {                          // CIRCLE: Shield (circle), SHIELD
     0b00111100,
     0b01000010,
     0b10000001,
@@ -120,7 +133,7 @@ const uint8_t SYMBOLS[SYM_COUNT][8] PROGMEM = {
     0b01100000,
     0b11111111,
   },
-  {                          // ARROW: Restoration (swipe up), HEAL
+  {                          // ARROW: Levitation (swipe up), HEAL
     0b00011000,
     0b00111100,
     0b01111110,
@@ -145,6 +158,16 @@ const uint8_t SYMBOLS[SYM_COUNT][8] PROGMEM = {
   {0, 0b01111110, 0b01000010, 0b01000010, 0b01000010, 0b01000010, 0b01111110, 0},  // RING3
   {0xFF, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0xFF},                                // RING4
   {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF},                                // FULL
+  {                          // CHECK: the right code (OPEN)
+    0b00000000,
+    0b00000001,
+    0b00000011,
+    0b00000110,
+    0b10001100,
+    0b11011000,
+    0b01110000,
+    0b00100000,
+  },
 };
 
 // Keypad keys as 5x7 letters (shown briefly when pressed), in the order of KEY_GLYPH_ORDER.
@@ -189,6 +212,7 @@ const Note SOUND_SHIELD[] = {{0, 523, 800, 0}};
 const Note SOUND_LIGHT[] = {{0, 880, 500, 0}};
 const Note SOUND_HEAL[] = {{0, 440, 900, 1320}};
 const Note SOUND_HIT[] = {{0, 110, 160, 0}, {200, 90, 220, 0}};
+const Note SOUND_OPEN[] = {{0, 784, 120, 0}, {130, 1175, 320, 0}};   // a lock clicks open: a rising fifth
 const Note SOUND_WIN[] = {
   {0, 523, 140, 0}, {150, 659, 140, 0}, {300, 784, 140, 0}, {450, 1047, 380, 0},
   {900, 784, 120, 0}, {1030, 1047, 500, 0},
@@ -196,20 +220,28 @@ const Note SOUND_WIN[] = {
 
 // ------------------------------------------------------------------ state
 
-enum Effect : uint8_t { FX_NONE, FX_BOOT, FX_FIRE, FX_SHIELD, FX_LIGHT, FX_HEAL, FX_HIT, FX_WIN };
+enum Effect : uint8_t { FX_NONE, FX_BOOT, FX_FIRE, FX_SHIELD, FX_LIGHT, FX_HEAL, FX_HIT, FX_WIN, FX_OPEN };
 
 const uint8_t LED_RED = 1, LED_BLUE = 2, LED_YELLOW = 4;
 
 const uint16_t BOOT_MS = 600;     // the self-check sweep at power-up / when the game connects (silent)
 const uint16_t HIT_MS = 450;
 const uint16_t WIN_MS = 3000;
+const uint16_t OPEN_MS = 1200;    // OPEN: then back to the resting display
 const uint16_t KEY_ECHO_MS = 400;
+const uint16_t CODE_CHAR_MS = 600;   // SHOW CODE: each character shows 0.6 s,
+const uint16_t CODE_STEP_MS = 800;   //   then 0.2 s dark before the next,
+const uint16_t CODE_CYCLE_MS = 4000; //   and after the fourth a pause of 1.0 s (4 x 0.8 - 0.2 + 1.0)
+const uint16_t CODE_BLINK_MS = 200;  // an empty slot's underline blinks: 0.2 s on, 0.2 s off
 const uint8_t KEY_SCAN_MS = 10;
 const uint8_t KEY_STABLE_SCANS = 3;
 
 Effect fx = FX_NONE;
 uint32_t fxStart = 0;
 Symbol pinned = SYM_NONE;         // the matrix's resting symbol (SHOW)
+char code[5] = "";                // SHOW CODE: the four characters the resting display cycles ("" = none)
+int8_t pinnedBar = -1;            // SHOW BAR n: the dragon's health as n lit columns (0-8); -1 = none
+uint32_t codeStart = 0;
 
 const Note* song = 0;
 uint8_t songLength = 0;
@@ -281,6 +313,47 @@ void loadSymbol(Symbol symbol, uint8_t frame[8]) {
 void loadGlyph(int8_t glyph, uint8_t frame[8]) {
   for (uint8_t row = 0; row < 7; row++) frame[row] = pgm_read_byte(&KEY_GLYPHS[glyph][row]) << 2;
   frame[7] = 0;
+}
+
+// SHOW CODE's resting display at this moment: one character after the other, with the key echo's digit glyphs; an
+// empty slot ('_') is an underline in the glyphs' bottom row that blinks. Dark between characters and in the pause.
+void loadCode(uint32_t now, uint8_t frame[8]) {
+  for (uint8_t row = 0; row < 8; row++) frame[row] = 0;
+  uint32_t t = (now - codeStart) % CODE_CYCLE_MS;
+  uint8_t slot = (uint8_t)(t / CODE_STEP_MS);
+  if (slot >= 4 || t % CODE_STEP_MS >= CODE_CHAR_MS) return;
+  char c = code[slot];
+  if (c == '_') {
+    if ((t % CODE_STEP_MS) / CODE_BLINK_MS % 2 == 0) frame[6] = 0b11111 << 2;
+    return;
+  }
+  const char* at = strchr(KEY_GLYPH_ORDER, c);
+  if (at) loadGlyph((int8_t)(at - KEY_GLYPH_ORDER), frame);
+}
+
+// The health bar (SHOW BAR n): a frame on rows 1 and 6, rows 2-5 filled from the left for n columns. No side edges,
+// so all nine levels look different (1 is not the empty frame, 7 is not the full bar).
+void loadBar(uint8_t columns, uint8_t frame[8]) {
+  uint8_t fill = columns >= 8 ? 0xFF : (uint8_t)(0xFF << (8 - columns));
+  for (uint8_t row = 0; row < 8; row++) frame[row] = 0;
+  frame[1] = 0xFF;
+  frame[6] = 0xFF;
+  for (uint8_t row = 2; row <= 5; row++) frame[row] = fill;
+}
+
+// What the matrix shows at rest (no effect running): the code, else the health bar (both steady), else the SHOW
+// symbol (which breathes).
+void loadResting(uint32_t now, uint8_t frame[8], uint8_t* intensity) {
+  if (code[0]) {
+    loadCode(now, frame);                                  // steady brightness: the digits must be easy to read
+  } else if (pinnedBar >= 0) {
+    loadBar((uint8_t)pinnedBar, frame);                    // the dragon's health: steady, so the class can read it
+  } else if (pinned != SYM_NONE) {                         // the resting symbol breathes: waiting for a spell
+    loadSymbol(pinned, frame);
+    uint16_t phase = now % 1600;
+    uint16_t tri = phase < 800 ? phase : 1600 - phase;
+    *intensity = (uint8_t)(1 + (uint32_t)(MATRIX_BRIGHTNESS - 1) * tri / 800);
+  }
 }
 
 // ------------------------------------------------------------------ serial out (never blocks)
@@ -459,6 +532,7 @@ void startEffect(Effect effect, uint32_t now) {
     case FX_HEAL: playSong(SOUND_HEAL, 1, now); break;
     case FX_HIT: playSong(SOUND_HIT, 2, now); break;
     case FX_WIN: playSong(SOUND_WIN, 6, now); break;
+    case FX_OPEN: playSong(SOUND_OPEN, 2, now); break;
     default: stopSound(); break;
   }
 }
@@ -474,7 +548,8 @@ void endFinishedEffect(uint32_t now) {
   uint32_t t = now - fxStart;
   if (fx == FX_BOOT && t >= BOOT_MS) fx = FX_NONE;
   if (fx == FX_HIT && t >= HIT_MS) fx = FX_NONE;                       // back to the SHOW symbol
-  if (fx == FX_WIN && t >= WIN_MS) { fx = FX_NONE; pinned = SYM_NONE; }  // the run is over: dark
+  if (fx == FX_OPEN && t >= OPEN_MS) fx = FX_NONE;                     // back to the resting display
+  if (fx == FX_WIN && t >= WIN_MS) { fx = FX_NONE; pinned = SYM_NONE; code[0] = 0; pinnedBar = -1; }  // the run is over: dark
 }
 
 void startTest(uint32_t now) {
@@ -544,7 +619,8 @@ void render(uint32_t now) {
         scaleColor(COLOR_HIT, 255, color);
         loadSymbol(SYM_FULL, frame);
       } else {
-        loadSymbol(pinned, frame);
+        loadResting(now, frame, &intensity);
+        intensity = MATRIX_BRIGHTNESS;
       }
       break;
     }
@@ -565,14 +641,20 @@ void render(uint32_t now) {
       else if (t < 2800) loadSymbol(SYM_SUN, frame);
       break;
     }
+    case FX_OPEN: {   // the right code: a check mark drawn in from the left, a warm flash that fades
+      if (t < 300) leds = LED_RED | LED_BLUE | LED_YELLOW;
+      scaleColor(COLOR_OPEN, t >= OPEN_MS ? 0 : (uint8_t)((uint32_t)(OPEN_MS - t) * 255 / OPEN_MS), color);
+      uint8_t columns = t >= 280 ? 8 : (uint8_t)(t / 35 + 1);
+      uint8_t mask = columns >= 8 ? 0xFF : (uint8_t)(0xFF << (8 - columns));
+      loadSymbol(SYM_CHECK, frame);
+      for (uint8_t row = 0; row < 8; row++) frame[row] &= mask;
+      break;
+    }
     case FX_NONE:
       if (echoGlyph >= 0 && !reached(now, echoUntil)) {
-        loadGlyph(echoGlyph, frame);
-      } else if (pinned != SYM_NONE) {   // the resting symbol breathes: the box is waiting for a spell
-        loadSymbol(pinned, frame);
-        uint16_t phase = now % 1600;
-        uint16_t tri = phase < 800 ? phase : 1600 - phase;
-        intensity = (uint8_t)(1 + (uint32_t)(MATRIX_BRIGHTNESS - 1) * tri / 800);
+        loadGlyph(echoGlyph, frame);     // a key's echo covers the resting display for 0.4 s
+      } else {
+        loadResting(now, frame, &intensity);
       }
       break;
   }
@@ -622,6 +704,7 @@ void onKey(char key, uint32_t now) {
     case '4': testStep = -1; startEffect(FX_HEAL, now); break;
     case '5': testStep = -1; startEffect(FX_HIT, now); break;
     case '6': testStep = -1; startEffect(FX_WIN, now); break;
+    case '7': testStep = -1; startEffect(FX_OPEN, now); break;
     case 'D': startTest(now); break;
     default: testStep = -1; echoKey(key, now); break;
   }
@@ -653,11 +736,37 @@ Symbol symbolNamed(const char* name) {
   return SYM_COUNT;                                 // not a symbol
 }
 
+// SHOW CODE cccc: exactly four characters, each a digit 1-9 or '_'. Replaces the SHOW symbol; the cycle starts over.
+bool showCode(const char* text, uint32_t now) {
+  while (*text == ' ') text++;
+  if (strlen(text) != 4) return false;
+  for (uint8_t i = 0; i < 4; i++) {
+    if (!((text[i] >= '1' && text[i] <= '9') || text[i] == '_')) return false;
+  }
+  strcpy(code, text);
+  codeStart = now;
+  pinned = SYM_NONE;
+  pinnedBar = -1;
+  return true;
+}
+
 bool runCommand(const char* command, const char* argument, uint32_t now) {
   if (!strcmp(command, "SHOW")) {
+    if (!strncmp(argument, "CODE ", 5)) return showCode(argument + 5, now);
+    // SHOW BAR n (n = one digit 0-8): the dragon's health bar as the resting display.
+    if (!strncmp(argument, "BAR ", 4)) {
+      const char* n = argument + 4;
+      if (n[0] < '0' || n[0] > '8' || n[1] != 0) return false;
+      pinnedBar = (int8_t)(n[0] - '0');
+      pinned = SYM_NONE;
+      code[0] = 0;
+      return true;
+    }
     Symbol symbol = symbolNamed(argument);
     if (symbol == SYM_COUNT) return false;
     pinned = symbol;
+    code[0] = 0;                                    // any other SHOW ends the code
+    pinnedBar = -1;                                 // and the health bar
     return true;
   }
   if (*argument) return false;
@@ -668,6 +777,7 @@ bool runCommand(const char* command, const char* argument, uint32_t now) {
   else if (!strcmp(command, "HEAL")) effect = FX_HEAL;
   else if (!strcmp(command, "HIT")) effect = FX_HIT;
   else if (!strcmp(command, "WIN")) effect = FX_WIN;
+  else if (!strcmp(command, "OPEN")) { effect = FX_OPEN; code[0] = 0; }   // the door is open: the code is done
   else if (!strcmp(command, "OFF")) { stopEverything(); return true; }
   else if (!strcmp(command, "TEST")) { startTest(now); return true; }
   else return false;

@@ -1,46 +1,29 @@
 # Wizard Game: Arduino box
 
-Arduino Mega 2560 sketch for the Wizard Quest box. Open `WizardBox/WizardBox.ino` in the Arduino IDE, choose the
-board **Arduino Mega or Mega 2560**, and upload. No libraries needed.
-
-## Pins
-
-| Part | Mega pins | Connect |
-|---|---|---|
-| Red LED | 5 | through its resistor to GND (as in the first sketch) |
-| Blue LED | 8 | through its resistor to GND |
-| Yellow LED | 10 | through its resistor to GND |
-| Passive buzzer | 13 | other leg to GND |
-| RGB LED red / green / blue | 2 / 3 / 4 | 220 Ω on each; the long leg to GND |
-| Matrix module (MAX7219) | DIN 23, CS 25, CLK 27 | VCC to 5V, GND to GND |
-| 4x4 keypad, pins 1-8 left to right | 22, 24, 26, 28, 30, 32, 34, 36 | no resistors |
-| Do not use | 0, 1 | the USB link to the laptop |
-
-RGB LED with the long leg to 5V (common anode)? Set `RGB_COMMON_ANODE = true` in the sketch. Matrix pictures turned
-or mirrored? Change `MATRIX_ROTATION` or `MATRIX_MIRROR`.
+Arduino Mega 2560 sketch for the Wizard Quest box: open `WizardBox/WizardBox.ino` in the Arduino IDE, board
+**Arduino Mega or Mega 2560**, upload. No libraries needed. The pins (and the RGB LED type, the matrix orientation)
+are set at the top of the sketch: change them there.
 
 ## Commands
 
-Serial Monitor at 9600 baud, line ending "Newline", upper or lower case. The box answers each command with
-`Spell cast: <command>`, or `Unknown command: <line>` for anything else.
+Serial at 9600 baud, one command per line, any case. The box answers `Spell cast: <command>`, or
+`Unknown command: <line>`.
 
-| Command | What happens |
+| Command | What it shows |
 |---|---|
-| `FIRE` | red LED, red RGB, flame on the matrix, 220 Hz. Stays on until the next command |
-| `SHIELD` | blue LED, blue RGB, circle on the matrix, 523 Hz. Stays on |
-| `LIGHT` | yellow LED, yellow RGB, Z on the matrix, 880 Hz. Stays on |
-| `HEAL` | green RGB, an arrow rises on the matrix, rising tone. Stays on |
-| `HIT` | red double flash and a low buzz, then back to rest |
-| `WIN` | a 3 s show on everything with a tune, then dark |
-| `OFF` | everything off; the matrix goes back to its `SHOW` symbol, if one is set |
-| `SHOW FIRE` / `SHIELD` / `LIGHT` / `HEAL` | keeps that symbol on the matrix, breathing, when nothing else plays |
-| `SHOW NONE` | clears the symbol |
-| `TEST` | plays every effect in turn (about 9 s) |
+| `FIRE` | Ignite (thrust): red LED, orange RGB, flame, 220 Hz |
+| `SHIELD` | Shield (circle): blue LED, silver-white RGB, circle, 523 Hz |
+| `LIGHT` | Disintegration (zigzag): yellow LED, violet RGB, zigzag, 880 Hz |
+| `HEAL` | Levitation (swipe up): light blue RGB, rising arrow, rising tone |
+| `OFF` | everything off (the `SHOW` picture stays) |
+| `HIT` | red flash and a low buzz (a ward hit) |
+| `OPEN` | the right code: check mark, gold flash, chime |
+| `WIN` | 3 s light show and tune, then dark |
+| `SHOW FIRE` / `SHIELD` / `LIGHT` / `HEAL` / `NONE` | the matrix's resting symbol |
+| `SHOW CODE 4721` | the code's digits cycle on the matrix (`_` = empty slot) |
+| `SHOW BAR 5` | the dragon's health bar (0-8 columns) |
+| `TEST` | every effect once |
 
-Keypad:
-
-- Right after power-up or reset, before any command: `1` FIRE, `2` SHIELD, `3` LIGHT, `4` HEAL, `5` HIT, `6` WIN,
-  `0` OFF, `D` plays everything. Tests the box without the game.
-- After the first command, every key is sent to the game as `KEY A`, `KEY 1`, ... and does nothing on the box.
-
-![Wiring](wiring.png)
+FIRE, SHIELD, LIGHT and HEAL stay on until the next command. Keypad keys are sent as `KEY 4`, `KEY *` and so on.
+Without a game connected the keypad tests the box: `1`-`7` = FIRE, SHIELD, LIGHT, HEAL, HIT, WIN, OPEN, `0` = OFF,
+`D` = TEST.
