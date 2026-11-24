@@ -3,6 +3,19 @@
 Status: **built and tested** (2026-11-19): the launcher opens the quest. How to play, change and test it:
 `unity/WandArena/QUEST-README.md`. Detailed technical spec: `unity/WandArena/QUEST-SPEC.md`.
 
+> **Superseded in part (2026-11-23, decision 48: one gesture, one spell).** The quest has grown into the dragon
+> storyline (`unity/WandArena/QUEST-SPEC-ACTS-2-3.md`), and each gesture now casts one story spell everywhere:
+>
+> | Gesture | Story spell | Used for | Arduino (basic box / wizard box) |
+> |---|---|---|---|
+> | thrust | **Ignite** | the lantern, both crystals ("Wake the crystal with light"), the diving dragon | `FIRE` (the crystals pulse it six times) / `FIRE` |
+> | circle | **Shield** | the dragons' fireballs, breaths and fire slashes | `SHIELD` / `SHIELD` |
+> | zigzag | **Disintegration** | the barrier, the dragon's armour, the chain that holds the portcullis | `LIGHT` / `LIGHT` |
+> | swipe up | **Levitation** | the plank over the gap, the gate key | `SHIELD` / `HEAL` (the rising arrow) |
+>
+> **Restoration is retired**: the crystal below is woken with Ignite, and the plank is lifted with the swipe up, not
+> the circle. The tables and the flow below are the first plan of 19 Nov.
+
 ## Story
 
 The wizard's mission is to restore the crystal's magic and bring its power back to the magical world. The

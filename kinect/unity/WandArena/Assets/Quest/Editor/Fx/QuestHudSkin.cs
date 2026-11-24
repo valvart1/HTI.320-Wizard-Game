@@ -230,11 +230,13 @@ public static class QuestHudSkin
         Panel(presence, atlas, null);
         if (presence != null) AddText(presence.Find("Title"), serif);
         Transform card = root.Find("ObjectiveCard");
+        var pipOf = new List<GameObject>();
+        var pipDecor = new List<GameObject>();
         if (card != null)
         {
             Panel(card, atlas, accents);
             Medallion(card, atlas, accents);
-            Pips(card, atlas);
+            Pips(card, atlas, pipOf, pipDecor);
             AddText(card.Find("SpellLine"), serif);
         }
         Victory(root.Find("Victory"), atlas, serif);
@@ -243,6 +245,8 @@ public static class QuestHudSkin
         var tint = canvas.gameObject.AddComponent<QuestHudSkinTint>();
         tint.accents = accents.ToArray();
         tint.serifTexts = serif.ToArray();
+        tint.pipOf = pipOf.ToArray();
+        tint.pipDecor = pipDecor.ToArray();
         Debug.Log("[QuestHudSkin] Skinned the HUD: " + accents.Count + " accent(s), " + serif.Count + " serif text(s)");
     }
 
@@ -322,14 +326,27 @@ public static class QuestHudSkin
         accents.Add(Beside("IconMedallionGlow", icon, atlas, MedallionGlowCell, 1.36f, true, new Color(1f, 1f, 1f, 0.8f)));
     }
 
-    private static void Pips(Transform card, Texture2D atlas)
+    // Pip0, Pip1, ... (today's four) and PipMore0, PipMore1 (the gameplay's two extra pips for an act of six stages,
+    // hidden in short). The HUD switches pips on and off by act, so each socket and glint follows its pip
+    // (QuestHudSkinTint.pipDecor); short's four are always on, so its card stays as it was.
+    private static void Pips(Transform card, Texture2D atlas, List<GameObject> pipOf, List<GameObject> pipDecor)
     {
-        for (int i = 0; ; i++)
+        foreach (string prefix in new[] { "Pip", "PipMore" })
         {
-            var pip = card.Find("Pip" + i) as RectTransform;
-            if (pip == null) break;
-            Beside("PipSocket" + i, pip, atlas, SocketCell, 1.9f, true, Color.white);
-            Beside("PipGlint" + i, pip, atlas, GlintCell, 1f, false, new Color(1f, 1f, 1f, 0.9f));
+            for (int i = 0; ; i++)
+            {
+                var pip = card.Find(prefix + i) as RectTransform;
+                if (pip == null) break;
+                string suffix = (prefix == "Pip" ? "" : "More") + i;
+                RawImage socket = Beside("PipSocket" + suffix, pip, atlas, SocketCell, 1.9f, true, Color.white);
+                RawImage glint = Beside("PipGlint" + suffix, pip, atlas, GlintCell, 1f, false, new Color(1f, 1f, 1f, 0.9f));
+                foreach (RawImage decor in new[] { socket, glint })
+                {
+                    decor.gameObject.SetActive(pip.gameObject.activeSelf);
+                    pipOf.Add(pip.gameObject);
+                    pipDecor.Add(decor.gameObject);
+                }
+            }
         }
     }
 

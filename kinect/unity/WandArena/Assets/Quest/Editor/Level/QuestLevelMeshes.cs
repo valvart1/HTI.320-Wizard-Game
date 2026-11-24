@@ -29,9 +29,15 @@ public static partial class QuestLevelMeshes
         Chasm();
         Corridor();
         Sanctum();
+        Act2Meshes();
+        Act3Meshes();
         AssetDatabase.SaveAssets();
         Debug.Log("[QuestLevel] Generated the meshes in " + Folder);
     }
+
+    // Acts II and III's meshes (QuestLevelMeshes.Stairs.cs, .Gate.cs / .Yard.cs, .Cave.cs; partial methods).
+    static partial void Act2Meshes();
+    static partial void Act3Meshes();
 
     public static Mesh Load(string name)
     {

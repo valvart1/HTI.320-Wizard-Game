@@ -7,7 +7,7 @@ using UnityEngine;
 /// M_ClothDark, M_Statue, M_Flame, M_FxHalo, ...).
 /// Materials are overwritten in place, so references from the scene stay valid.
 /// </summary>
-public static class QuestLevelMaterials
+public static partial class QuestLevelMaterials
 {
     public static readonly string Folder = QuestPaths.Folder("Materials", "Level");
 
@@ -19,8 +19,15 @@ public static class QuestLevelMaterials
         ArenaEditorUtil.EnsureFolder(Folder);
         Surfaces();
         Glows();
+        Story();
+        Act2Materials();
+        Act3Materials();
         AssetDatabase.SaveAssets();
     }
+
+    // Acts II and III's own materials (QuestLevelMaterials.Act2.cs, .Act3.cs; partial methods).
+    static partial void Act2Materials();
+    static partial void Act3Materials();
 
     public static Material Load(string name)
     {
@@ -127,6 +134,78 @@ public static class QuestLevelMaterials
         Additive("M_QChannel", ArenaMaterialGen.Generated("T_Ribbon"), ArenaEditorUtil.HexHdr(CrystalTeal, 2.4f), 0f);
         Additive("M_QDaisRunes", ArenaMaterialGen.Generated("T_RuneAtlas"), ArenaEditorUtil.HexHdr(CrystalTeal, 1.6f), 0f);
         Additive("M_QCrystalGlow", ArenaMaterialGen.Generated("T_Glow"), ArenaEditorUtil.HexHdr(CrystalTeal, 0.8f), 0f);
+    }
+
+    // ------------------------------------------------------------------ the dragon storyline's parts of Act I
+
+    /// <summary>The code door's and the young dragon's materials (QUEST-SPEC-ACTS-2-3.md 8.3).</summary>
+    private static void Story()
+    {
+        // The fireball target's core: a small glowing ember (QuestTarget.visuals). FX builds the real fire under Body.
+        Material core = Plain("M_QFireballCore", 0x1A0700, 0f, 0.2f);
+        core.SetColor("_EmissionColor", ArenaEditorUtil.HexHdr(0xFF6A1A, 3.5f));
+        core.EnableKeyword("_EMISSION");
+        core.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        EditorUtility.SetDirty(core);
+        // The code numerals' cards as LEVEL leaves them: additive black, so nothing shows until FX gives them
+        // its own material and draws the run's digits (QuestCodeDoorFx).
+        Additive("M_QCodeNumeral", ArenaMaterialGen.Generated("T_Glow"), Color.black, 0f);
+        // For the level tour only: the four numerals "4721" burning amber-white, one card each, so the tour shot
+        // hall-door-code shows what the player will read. Never used in the game.
+        Texture2D digits = CodeTourTexture();
+        for (int i = 0; i < 4; i++)
+        {
+            Material m = Additive("M_QCodeTour" + (i + 1), digits, ArenaEditorUtil.HexHdr(0xFFC982, 2.2f), 0f);
+            m.SetTextureScale("_MainTex", new Vector2(0.25f, 1f));
+            m.SetTextureOffset("_MainTex", new Vector2(i * 0.25f, 0f));
+        }
+    }
+
+    /// <summary>
+    /// "4721" in four cells of a 512 x 192 texture, drawn as glowing strokes (a soft halo round a bright core):
+    /// the level tour's stand-in for FX's numerals. Saved as an asset beside the materials.
+    /// </summary>
+    private static Texture2D CodeTourTexture()
+    {
+        // The digits as strokes in a cell of 0..1 (x right, y up), a plain hand like the runes on the walls.
+        var strokes = new System.Collections.Generic.Dictionary<char, Vector2[]>
+        {
+            { '4', new[] { new Vector2(0.66f, 0.04f), new Vector2(0.66f, 0.96f), new Vector2(0.16f, 0.32f), new Vector2(0.86f, 0.32f) } },
+            { '7', new[] { new Vector2(0.16f, 0.94f), new Vector2(0.84f, 0.94f), new Vector2(0.42f, 0.04f) } },
+            { '2', new[] { new Vector2(0.18f, 0.74f), new Vector2(0.32f, 0.92f), new Vector2(0.62f, 0.95f), new Vector2(0.82f, 0.78f),
+                           new Vector2(0.78f, 0.56f), new Vector2(0.18f, 0.06f), new Vector2(0.86f, 0.06f) } },
+            { '1', new[] { new Vector2(0.3f, 0.78f), new Vector2(0.52f, 0.95f), new Vector2(0.52f, 0.05f) } },
+        };
+        const int cell = 128, height = 192;
+        const string code = "4721";
+        var pixels = new Color32[cell * 4 * height];
+        for (int c = 0; c < 4; c++)
+        {
+            Vector2[] line = strokes[code[c]];
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < cell; x++)
+                {
+                    // The cell is 128 x 192 pixels for a card of 0.3 x 0.45 m: the digit fills 80 % of it.
+                    var p = new Vector2((x + 0.5f) / cell, (y + 0.5f) / height);
+                    p = new Vector2((p.x - 0.1f) / 0.8f, (p.y - 0.1f) / 0.8f);
+                    float d = float.MaxValue;
+                    for (int i = 0; i + 1 < line.Length; i++)
+                    {
+                        Vector2 a = line[i], b = line[i + 1], ab = b - a;
+                        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                        Vector2 q = a + ab * t - p;
+                        d = Mathf.Min(d, new Vector2(q.x * 0.66f, q.y).magnitude);     // a cell is taller than wide
+                    }
+                    float edge = Mathf.Clamp01((d - 0.045f) / 0.02f);
+                    float core = 1f - edge * edge * (3f - 2f * edge), halo = Mathf.Exp(-d * d / 0.012f) * 0.35f;
+                    byte v = (byte)Mathf.Clamp(Mathf.RoundToInt((core + halo) * 255f), 0, 255);
+                    pixels[y * cell * 4 + c * cell + x] = new Color32(v, v, v, v);
+                }
+        }
+        var texture = new Texture2D(cell * 4, height, TextureFormat.RGBA32, true) { name = "T_QCodeTour", wrapMode = TextureWrapMode.Clamp };
+        texture.SetPixels32(pixels);
+        texture.Apply(true, false);
+        return ArenaEditorUtil.SaveAsset(texture, QuestLevelTextures.Folder + "/T_QCodeTour.asset");
     }
 
     private static Material Additive(string name, Texture texture, Color hdrTint, float softFade)

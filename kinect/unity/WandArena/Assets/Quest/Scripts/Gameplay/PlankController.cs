@@ -19,16 +19,22 @@ namespace WandQuest
     /// The snap zone is measured on screen, because that is what the player sees: the plane runs away from the
     /// camera, so a hand stopping 5 cm short leaves the plank a metre short in depth, which a flat picture does
     /// not show. The plank is in the zone when its centre is within snapScreenRadius (screen heights) of the snap
-    /// point on screen, or within snapDistance in the world. Near the zone a magnet pulls the goal in, and the HUD
-    /// draws the zone as a ring (SnapZoneRadius) that lights up when the plank enters it (InSnapZone).
-    /// A struggling player gets more help: the zone grows, then the goal is pulled toward the slot, and after
-    /// 'autoPlaceSeconds' the plank goes in by itself, so the chasm can never stop the game.
+    /// point on screen, or within snapDistance in the world; the HUD draws the zone as a ring (SnapZoneRadius)
+    /// that lights up when the plank enters it (InSnapZone).
+    /// THE PLAYER DOES IT (21 Nov 2026): the player brings the object to its slot. A struggling player gets a drop
+    /// zone that grows (widenFrom..widenTo seconds after the grab, to widenedScreenRadius / widenedSnapDistance:
+    /// AtWidestZone), but the object is never pulled toward the slot and never places itself; only the operator's
+    /// Enter (QuestDirector.Skip: SnapNow) does. The carry's pullFrom, pullTo and autoPlaceSeconds are not read.
+    /// The object, its slot, plane, bounds, hover and snap heights and the zone's times come from a QuestCarry of
+    /// QuestLevel.carries (carryIndex: 0 = the plank, with today's values; Build 2 adds an instance for the key).
     /// </summary>
     public class PlankController : MonoBehaviour
     {
         [Header("Scene references")]
         public QuestLevel level;
         public Camera viewCamera;
+        [Tooltip("Which of QuestLevel.carries this controller moves (0 = the plank). Its values replace the fields below at start.")]
+        public int carryIndex;
 
         [Header("Rise")]
         [Tooltip("Seconds the plank trembles before it rises.")]
@@ -56,21 +62,12 @@ namespace WandQuest
         public float snapHoldSeconds = 0.25f;
         [Tooltip("Seconds of the glide into the slot.")]
         public float snapSeconds = 0.7f;
-        [Tooltip("Within this many times the zone's radius, the goal is pulled toward the snap point (a magnet)...")]
-        public float magnetRange = 1.5f;
-        [Tooltip("...by up to this much (0..1) at the zone's edge.")]
-        public float magnetStrength = 0.6f;
 
-        [Header("Help for a struggling player (seconds since the plank was grabbed)")]
+        [Header("Help for a struggling player (seconds since the plank was grabbed): the zone grows, nothing more")]
         public float widenFrom = 4f, widenTo = 16f;
         [Tooltip("The zone at widenTo: radius on screen (screen heights) and distance in the world (metres).")]
         public float widenedScreenRadius = 0.26f;
         public float widenedSnapDistance = 2.5f;
-        public float pullFrom = 12f, pullTo = 24f;
-        [Tooltip("How much the goal is pulled toward the slot at pullTo (0..1).")]
-        public float maxPull = 0.85f;
-        [Tooltip("At this many seconds the plank goes into the slot by itself.")]
-        public float autoPlaceSeconds = 28f;
 
         public PlankState State { get; private set; } = PlankState.Resting;
 
@@ -86,11 +83,29 @@ namespace WandQuest
         /// <summary>The snap zone's radius on screen now, in screen heights (it grows for a struggling player).</summary>
         public float SnapZoneRadius { get; private set; }
 
+        /// <summary>Seconds the object has followed the wand (0 when not following).</summary>
+        public float SteerSeconds => State == PlankState.Following ? Time.unscaledTime - stateStartedAt : 0f;
+
+        /// <summary>True while following with the drop zone at its widest (widenTo reached): the carry's highest help.</summary>
+        public bool AtWidestZone => State == PlankState.Following && SteerSeconds >= widenTo;
+
         /// <summary>The plank has just entered the snap zone (the moment to flash the outline and tick).</summary>
         public event Action EnteredSnapZone;
 
         /// <summary>The point above the slot the plank has to be brought to.</summary>
-        public Vector3 SnapPoint => level.plankSlot.position + Vector3.up * snapHeight;
+        public Vector3 SnapPoint => Slot.position + Vector3.up * snapHeight;
+
+        /// <summary>The carried object's target (the plank).</summary>
+        public QuestTarget Carried { get; private set; }
+
+        // The carry's geometry (from QuestLevel.carries[carryIndex], or the level's plank fields).
+        private Transform Slot => carrySet ? carry.slot : level.plankSlot;
+        private Transform Plane => carrySet ? carry.plane : level.plankPlane;
+        private Vector2 PlaneMin => carrySet ? carry.planeMin : level.plankPlaneMin;
+        private Vector2 PlaneMax => carrySet ? carry.planeMax : level.plankPlaneMax;
+        private float Hover => carrySet ? carry.hover : level.plankHover;
+        private QuestCarry carry;
+        private bool carrySet;
 
         private Transform plank;
         private Vector3 restPosition, liftedPosition, goal, velocity, snapFromPosition;
@@ -102,7 +117,21 @@ namespace WandQuest
         private void Start()
         {
             wand = WandInput.Instance;
-            if (level != null && level.plank != null) plank = level.plank.transform;
+            if (level == null) return;
+            if (carryIndex >= 0 && carryIndex < level.carries.Length && level.carries[carryIndex].IsSet)
+            {
+                carry = level.carries[carryIndex];
+                carrySet = true;
+                snapHeight = carry.snapHeight;
+                widenFrom = carry.widenFrom;
+                widenTo = carry.widenTo;
+                Carried = carry.target;
+            }
+            else
+            {
+                Carried = level.plank;
+            }
+            if (Carried != null) plank = Carried.transform;
         }
 
         // ---------------------------------------------------------------- called by QuestDirector
@@ -113,7 +142,7 @@ namespace WandQuest
             if (plank == null || State != PlankState.Resting) return;
             restPosition = plank.position;
             restRotation = plank.rotation;
-            liftedPosition = restPosition + Vector3.up * level.plankHover;
+            liftedPosition = restPosition + Vector3.up * Hover;
             riseSeconds = Mathf.Max(trembleSeconds + 0.2f, seconds);
             Enter(PlankState.Rising);
         }
@@ -133,7 +162,7 @@ namespace WandQuest
             Enter(PlankState.Following);
         }
 
-        /// <summary>Glide into the slot now (the help timer, or N for whoever runs the demo).</summary>
+        /// <summary>Glide into the slot now: only the operator's skip (Enter, N) calls this; the player's own carry snaps in the zone.</summary>
         public void SnapNow()
         {
             if (plank == null || State == PlankState.Snapping || State == PlankState.Placed) return;
@@ -181,55 +210,47 @@ namespace WandQuest
             if (wand == null) wand = WandInput.Instance;
             if (wand != null && wand.IsTracked && viewCamera != null &&
                 PlaneGoal(viewCamera.ViewportPointToRay(new Vector3(wand.ScreenPoint.x, wand.ScreenPoint.y, 0f)),
-                          level.plankPlane, level.plankPlaneMin, level.plankPlaneMax, out Vector3 hit))
+                          Plane, PlaneMin, PlaneMax, out Vector3 hit))
             {
                 goal = hit;
             }
 
-            // The zone for this moment (it grows for a struggling player).
+            // The zone for this moment (it grows for a struggling player). The object goes where the wand points:
+            // nothing pulls it toward the slot (THE PLAYER DOES IT).
             float progress = QuestEase.Remap01(t, widenFrom, widenTo);
             SnapZoneRadius = Mathf.Lerp(snapScreenRadius, widenedScreenRadius, progress);
             float zoneMetres = Mathf.Lerp(snapDistance, widenedSnapDistance, progress);
 
-            // A magnet near the zone, and the help: the goal is pulled toward the slot more and more.
-            float magnet = magnetStrength * QuestEase.Smoothstep(QuestEase.Remap01(ScreenDistance(goal), magnetRange * SnapZoneRadius, SnapZoneRadius));
-            float pull = Mathf.Max(magnet, maxPull * QuestEase.Smoothstep(QuestEase.Remap01(t, pullFrom, pullTo)));
-            Vector3 target = Vector3.Lerp(goal, SnapPoint, pull);
-
-            floatPosition = Vector3.SmoothDamp(floatPosition, target, ref velocity, followSmoothing, maxSpeed, dt);
+            floatPosition = Vector3.SmoothDamp(floatPosition, goal, ref velocity, followSmoothing, maxSpeed, dt);
 
             // Yaw turns from the start's toward the slot's as the plank comes closer; it banks with its speed.
             float distance = Vector3.Distance(floatPosition, SnapPoint);
             float near = snapDistance * 0.5f;     // 0 at the grab, 1 this close to the snap point
             Closeness = 1f - Mathf.Clamp01((distance - near) / Mathf.Max(0.1f, startDistance - near));
-            Quaternion yaw = Quaternion.Slerp(restRotation, level.plankSlot.rotation, QuestEase.Smoothstep(Closeness));
+            Quaternion yaw = Quaternion.Slerp(restRotation, Slot.rotation, QuestEase.Smoothstep(Closeness));
             Vector3 local = Quaternion.Inverse(yaw) * velocity;
             float roll = Mathf.Clamp(-local.x * bankPerSpeed, -maxBank, maxBank);
             float pitch = Mathf.Clamp(local.z * bankPerSpeed * 0.6f - velocity.y * bankPerSpeed * 0.4f, -maxBank, maxBank);
             plank.SetPositionAndRotation(floatPosition + Bob(t), yaw * Quaternion.Euler(pitch, 0f, roll));
 
-            // Snap when it has been in the zone for a moment, or by itself after autoPlaceSeconds.
+            // Snap when the player has held it in the zone for a moment (never by itself).
             bool inZone = ScreenDistance(floatPosition) <= SnapZoneRadius || distance <= zoneMetres;
             SetInZone(inZone);
             nearSeconds = inZone ? nearSeconds + dt : 0f;
-            if (nearSeconds >= snapHoldSeconds || t >= autoPlaceSeconds)
-            {
-                if (t >= autoPlaceSeconds) Debug.Log("[Quest] the plank goes into place by itself (" + autoPlaceSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " s)");
-                SnapNow();
-            }
+            if (nearSeconds >= snapHoldSeconds) SnapNow();
         }
 
         private void Snap(float t)
         {
             float u = QuestEase.Smootherstep(t / Mathf.Max(0.05f, snapSeconds));
-            Vector3 position = Vector3.Lerp(snapFromPosition, level.plankSlot.position, u);
+            Vector3 position = Vector3.Lerp(snapFromPosition, Slot.position, u);
             // A small arc: it settles down onto the ledges rather than sliding in.
             position.y += Mathf.Sin(u * Mathf.PI) * 0.08f;
-            plank.SetPositionAndRotation(position, Quaternion.Slerp(snapFromRotation, level.plankSlot.rotation, u));
+            plank.SetPositionAndRotation(position, Quaternion.Slerp(snapFromRotation, Slot.rotation, u));
             Closeness = 1f;
             if (u >= 1f)
             {
-                plank.SetPositionAndRotation(level.plankSlot.position, level.plankSlot.rotation);
+                plank.SetPositionAndRotation(Slot.position, Slot.rotation);
                 Enter(PlankState.Placed);
             }
         }
@@ -250,8 +271,11 @@ namespace WandQuest
             if (inZone == InSnapZone) return;
             InSnapZone = inZone;
             if (!inZone) return;
-            Debug.Log("[Quest] the plank is over the slot");
+            // The carried thing by name (polish, 22 Nov): the key's carry is not "the plank"; Act I's line stays as it was.
+            bool key = Carried != null && Carried.stage == QuestStage.GateKey;
+            Debug.Log(key ? "[Quest] the GateKey is over the slot" : "[Quest] the plank is over the slot");
             EnteredSnapZone?.Invoke();
+            if (QuestEvents.Instance != null) QuestEvents.Instance.RaiseCarryEnteredZone(Carried);
         }
 
         /// <summary>Screen distance (screen heights) between a world point and the snap point; infinite if either is behind the camera.</summary>

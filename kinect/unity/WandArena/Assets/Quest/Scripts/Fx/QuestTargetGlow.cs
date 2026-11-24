@@ -8,8 +8,10 @@ namespace WandQuest
     /// the colour of the spell that target needs. Other effects add to the same overlays through it:
     ///   Flash(target)   one bright pulse (a spell missed the target, the plank landed)
     ///   Aura(target, x) a soft aura while called every frame (the levitated plank)
-    /// A target without overlays (the barrier) draws its highlight in its own shader: QuestBarrierFx asks
-    /// Level(target) for the number.
+    /// A target without overlays (the barrier, the dragon's and the Shades' moving targets) draws its highlight in
+    /// its own shader or effect: QuestBarrierFx, QuestDragonFx and QuestEnemyFx ask Level(target) for the number.
+    /// It serves every target of the level (QuestLevel.AllTargets); each target's rim values are its own
+    /// (QuestTarget.rimPower, rimStrength), and its colour is that of the spell its step needs.
     /// </summary>
     public class QuestTargetGlow : MonoBehaviour
     {
@@ -21,14 +23,6 @@ namespace WandQuest
         [Tooltip("Brightness of the whole surface while the target is aimed at. Kept very low: a fill turns a dark, " +
                  "many-sided target (the lantern in the dark hall) into one flat colour.")]
         public float fill = 0.008f;
-        [Tooltip("How tight the rim is on each target (the overlay's _RimPower): higher = a thinner outline, so the " +
-                 "target keeps its own shading inside it. The lantern is all thin bars and slanted faces and needs the tightest.")]
-        public float[] targetRimPower = { 5f, 2.5f, 2.5f, 3.5f };
-        [Tooltip("How strongly the aim highlight shows on each target's overlay (Lantern, Plank, Barrier, Crystal). The " +
-                 "overlay's rim lights whole faces that are seen at a flat angle: the plank's top would turn pale, so " +
-                 "its highlight is drawn as an outline by QuestPlankAura instead and the overlay only adds a breath. " +
-                 "The faceted crystal's is soft too: at full strength the dull crystal would look already restored.")]
-        public float[] targetStrength = { 0.6f, 0.1f, 1f, 0.2f };
         public float flashSeconds = 0.45f;
 
         private class State
@@ -53,15 +47,24 @@ namespace WandQuest
         private void Awake()
         {
             block = new MaterialPropertyBlock();
-            QuestTarget[] targets = { level.lantern, level.plank, level.barrier, level.crystal };
+            QuestTarget[] targets = level.AllTargets().ToArray();
             states = new State[targets.Length];
             for (int i = 0; i < targets.Length; i++)
             {
-                // A target may come without overlays (the barrier).
-                states[i] = new State { target = targets[i], overlays = targets[i].overlays ?? new Renderer[0], color = Vector4.one };
-                if (targetStrength != null && i < targetStrength.Length) states[i].strength = targetStrength[i];
-                if (targetRimPower != null && i < targetRimPower.Length) states[i].rimPower = targetRimPower[i];
-                foreach (Renderer overlay in states[i].overlays) overlay.enabled = false;
+                // A target may come without overlays (the barrier, the moving targets). Its rim: how tight
+                // (_RimPower; the lantern's thin bars need the tightest) and how strong (the plank's and the
+                // crystal's are soft, see QuestLevelBuilder's targets).
+                // The dragon's and the Shades' targets are left alone (8.4): QuestDragonFx and QuestEnemyFx draw their
+                // highlight from Level(target); their overlays, if any, stay off.
+                Renderer[] overlays = targets[i].overlays ?? new Renderer[0];
+                foreach (Renderer overlay in overlays) if (overlay != null) overlay.enabled = false;
+                bool leftAlone = targets[i].enemy != QuestEnemyKind.None || targets[i].id == QuestNames.DragonBreath ||
+                                 targets[i].id == QuestNames.DragonChest || targets[i].id == QuestNames.DragonHead;
+                states[i] = new State
+                {
+                    target = targets[i], overlays = leftAlone ? new Renderer[0] : overlays, color = Vector4.one,
+                    strength = targets[i].rimStrength, rimPower = targets[i].rimPower,
+                };
             }
         }
 
@@ -72,7 +75,7 @@ namespace WandQuest
             if (spells == null) return;
             foreach (State state in states)
             {
-                QuestSpellEntry spell = spells.ForStage(state.target.stage);
+                QuestSpellEntry spell = spells.ForStep(state.target.stage, state.target.step);
                 if (spell != null) state.color = spell.tint.Hdr;
             }
         }

@@ -42,7 +42,7 @@ namespace WandQuest
         {
             // After the last obstacle the tip keeps the last spell's colour.
             QuestSpellTable spells = QuestEvents.Instance.spells;
-            QuestSpellEntry spell = spells != null ? spells.ForStage(stage == QuestStage.Victory ? QuestStage.Crystal : stage) : null;
+            QuestSpellEntry spell = spells != null && stage != QuestStage.Victory ? spells.ForStage(stage) : null;
             if (spell != null) target = Color.Lerp(spell.tint.color, Color.white, towardWhite);
         }
 
@@ -53,7 +53,8 @@ namespace WandQuest
             tip.color.intensity = intensity;
 
             FxLibrary fx = FxLibrary.Instance;
-            if (fx == null || !rig.Tracked || rig.Speed < sparkleSpeed) return;
+            // No sparkles from a tip that is switched off (the title hides the wand from its start to its end).
+            if (fx == null || !tip.enabled || !rig.Tracked || rig.Speed < sparkleSpeed) return;
             sparkleCarry += rig.Speed * dt * sparklesPerMetre;
             if (sparkleCarry < 1f) return;
             sparkleCarry = 0f;

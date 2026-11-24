@@ -14,58 +14,1203 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WandQuest.QuestSpellTable
   spells:
   - spell: 1
-    stage: 0
     gesture: thrust
     displayName: Ignite
     gestureLabel: thrust the wand forward
-    targetName: lantern
-    objective: Light the lantern
-    hint: Point the wand at the lantern, then thrust it forward
     arduinoCommand: FIRE
-    arduinoPulses: 1
+    showCommand: SHOW FIRE
     tint:
       color: {r: 1, g: 0.5411765, b: 0.16470589, a: 1}
       intensity: 5
-    successSeconds: 3
   - spell: 2
-    stage: 1
     gesture: circle
     displayName: Levitation
     gestureLabel: draw a circle
-    targetName: plank
-    objective: Bridge the gap with the plank
-    hint: Point the wand at the plank, then draw a circle
     arduinoCommand: SHIELD
-    arduinoPulses: 1
+    showCommand: SHOW SHIELD
     tint:
       color: {r: 0.30980393, g: 0.72156864, b: 1, a: 1}
       intensity: 3.5
-    successSeconds: 1.6
   - spell: 3
-    stage: 2
     gesture: zigzag
     displayName: Disintegration
     gestureLabel: draw a zigzag downward
-    targetName: barrier
-    objective: Break the magical barrier
-    hint: Point the wand at the barrier, then draw a zigzag downward
     arduinoCommand: LIGHT
-    arduinoPulses: 1
+    showCommand: SHOW LIGHT
     tint:
       color: {r: 0.7254902, g: 0.54901963, b: 1, a: 1}
       intensity: 5
-    successSeconds: 2.8
   - spell: 4
-    stage: 3
     gesture: swipe_up
     displayName: Restoration
     gestureLabel: sweep the wand upward
-    targetName: crystal
-    objective: Restore the crystal's magic
-    hint: Point the wand at the crystal, then sweep it upward
     arduinoCommand: LIGHT
-    arduinoPulses: 6
+    showCommand: SHOW HEAL
     tint:
       color: {r: 0.49803922, g: 1, b: 0.8784314, a: 1}
       intensity: 4
+  - spell: 5
+    gesture: circle
+    displayName: Shield
+    gestureLabel: draw a circle
+    arduinoCommand: SHIELD
+    showCommand: SHOW SHIELD
+    tint:
+      color: {r: 0.93333334, g: 0.9411765, b: 0.95686275, a: 1}
+      intensity: 3
+  stages:
+  - stage: 0
+    act: 1
+    kind: 0
+    steps:
+    - spell: 1
+      targetName: lantern
+      objective: Light the lantern
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+    station: 0
+    victoryStation: -1
+    successSeconds: 3
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 23
+    hintSeconds: 20
+    aimAnywhereSeconds: 45
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The temple lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 0
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 1
+    act: 1
+    kind: 1
+    steps:
+    - spell: 2
+      targetName: plank
+      objective: Bridge the gap with the plank
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+    station: 1
+    victoryStation: -1
+    successSeconds: 1.6
+    reactSeconds: 0
+    placedSeconds: 1.2
+    arduinoPulses: 1
+    liveSeconds: 32
+    hintSeconds: 20
+    aimAnywhereSeconds: 45
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 1
+    helpedText: The temple lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 0
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 2
+    act: 1
+    kind: 0
+    steps:
+    - spell: 3
+      targetName: barrier
+      objective: Break the magical barrier
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+    station: 2
+    victoryStation: -1
+    successSeconds: 2.8
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 20
+    hintSeconds: 20
+    aimAnywhereSeconds: 45
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The temple lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 0
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 3
+    act: 1
+    kind: 0
+    steps:
+    - spell: 4
+      targetName: crystal
+      objective: Restore the crystal's magic
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+    station: 3
+    victoryStation: 4
     successSeconds: 7
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 6
+    liveSeconds: 26
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000001000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 1
+    shortHelp:
+      hintSeconds: 20
+      aimAnywhereSeconds: 45
+      anyCastSeconds: -1
+      solveSeconds: -1
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The temple lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 4
+    endingWalkAt: 9
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 0
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 4
+    act: 1
+    kind: 2
+    steps:
+    - spell: 0
+      targetName: door
+      objective: Type the code on the box
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+    station: 5
+    victoryStation: -1
+    successSeconds: 0.1
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 0
+    liveSeconds: 21
+    hintSeconds: -1
+    aimAnywhereSeconds: -1
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 1
+    waitForPlayer: 0
+    helpedText: 
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 0
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 4
+    codeHelpSeconds: 40
+    codeSelfOpenSeconds: -1
+    noKeypadSeconds: -1
+    codeHelpWrong: 2
+  - stage: 5
+    act: 1
+    kind: 3
+    steps:
+    - spell: 5
+      targetName: fireball
+      objective: Turn its fire back
+      enemy: 0
+      attack: 1
+      secondsToHalt: 0
+    - spell: 5
+      targetName: fireball
+      objective: Turn its fire back
+      enemy: 0
+      attack: 1
+      secondsToHalt: 0
+    station: 6
+    victoryStation: -1
+    successSeconds: 5
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 29
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000002000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The temple lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 1
+    slowWindUp: 1.5
+    flight: 3
+    slowFlight: 4.5
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0.6
+    landsBeforeFireEnds: 0
+    nearestMetres: 6
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 1
+    dragon:
+      scale: 0.35
+      fallbackScale: 0.31
+      animatorSpeed: 1.15
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 6
+    act: 2
+    kind: 4
+    steps:
+    - spell: 1
+      targetName: Shade
+      objective: Burn the Shades
+      enemy: 1
+      attack: 0
+      secondsToHalt: 18
+    - spell: 1
+      targetName: Shade
+      objective: Burn the Shades
+      enemy: 1
+      attack: 0
+      secondsToHalt: 15
+    station: 7
+    victoryStation: -1
+    successSeconds: 1.2
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 30
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000002000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The crystal's light lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 0
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 7
+    act: 2
+    kind: 1
+    steps:
+    - spell: 2
+      targetName: key
+      objective: Bring down the key and unlock the gate
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+    station: 7
+    victoryStation: -1
+    successSeconds: 1.2
+    reactSeconds: 0
+    placedSeconds: 3.1
+    arduinoPulses: 1
+    liveSeconds: 44
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000002000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The crystal's light lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 0
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 8
+    act: 3
+    kind: 3
+    steps:
+    - spell: 5
+      targetName: fire
+      objective: Turn its fire back
+      enemy: 0
+      attack: 2
+      secondsToHalt: 0
+    station: 8
+    victoryStation: -1
+    successSeconds: 1
+    reactSeconds: 5
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 15
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000002000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The crystal's light lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 1.2
+    slowWindUp: 2.4
+    flight: 2
+    slowFlight: 2
+    rest: 3
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0.6
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 1
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 9
+    act: 3
+    kind: 0
+    steps:
+    - spell: 3
+      targetName: armour
+      objective: Shatter its armour
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+    station: 8
+    victoryStation: -1
+    successSeconds: 2
+    reactSeconds: 5
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 19
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000002000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The crystal's light lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 1
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 10
+    act: 3
+    kind: 3
+    steps:
+    - spell: 1
+      targetName: dragon
+      objective: Blind it as it dives
+      enemy: 0
+      attack: 3
+      secondsToHalt: 0
+    station: 8
+    victoryStation: -1
+    successSeconds: 0.1
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 17
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000002000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The crystal's light lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 1
+    slowWindUp: 1
+    flight: 3
+    slowFlight: 4.5
+    rest: 4
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 4
+    busyCircleSeconds: 2.5
+    usesDragon: 1
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 11
+    act: 3
+    kind: 0
+    steps:
+    - spell: 2
+      targetName: portcullis
+      objective: Bring down the portcullis
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+    station: 9
+    victoryStation: -1
+    successSeconds: 5.3
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 27
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000002000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The crystal's light lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 1
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 2.2
+    heaveSeconds: 6
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 12
+    act: 3
+    kind: 4
+    steps:
+    - spell: 1
+      targetName: Shade
+      objective: Burn the Shades
+      enemy: 1
+      attack: 0
+      secondsToHalt: 18
+    - spell: 1
+      targetName: Shade
+      objective: Burn the Shades
+      enemy: 1
+      attack: 0
+      secondsToHalt: 15
+    station: 10
+    victoryStation: -1
+    successSeconds: 1.2
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 30
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000002000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The crystal's light lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 0
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  - stage: 13
+    act: 3
+    kind: 0
+    steps:
+    - spell: 4
+      targetName: crystal
+      objective: Wake the final crystal
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+    station: 10
+    victoryStation: 11
+    successSeconds: 3
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 6
+    liveSeconds: 21
+    hintSeconds: 8
+    aimAnywhereSeconds: 20
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000001000000ffffffff
+    nearMissFromStart: 1
+    aimAnywhereFromStart: 1
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The crystal answers your light
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 6
+    windUp: 0
+    slowWindUp: 0
+    flight: 0
+    slowFlight: 0
+    rest: 2.5
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 0
+    busyCircleSeconds: 0
+    usesDragon: 0
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
+  enemies:
+  - kind: 1
+    haltMetres: 4
+    wardMetres: 1.5
+    slowPerMiss: 0.5
+    flinchMetres: 1.5
+    recoilMetres: 2
+    strikeStillSeconds: 4
+    maxStrikes: 2
+    firstHoldSeconds: 5
+    burnSeconds: 1.2
+    beatSeconds: 2.5
+    aimRadius: 0.9
+    rimPower: 2.5
+    rimStrength: 1
+  shortStages: 00000000010000000200000003000000
+  mediumStages: 0000000004000000010000000200000005000000030000000700000008000000090000000a0000000b0000000d000000
+  fullStages: 000000000400000001000000020000000500000003000000060000000700000008000000090000000a0000000b0000000c0000000d000000
+  budgetBehindSeconds: 60
+  budgetMisses: 8
+  budgetHelpFactor: 1
+  healCommand: HEAL
+  winCommand: WIN
+  hitCommand: HIT
+  showNoneCommand: SHOW NONE
+  codeShowCommand: SHOW CODE {0}
+  codeWrongCommand: HIT
+  codeRightCommand: HEAL
+  wardHitsShownPerStage: 2
+  keypadDoubleSeconds: 2
+  lowerWandRestSeconds: 4

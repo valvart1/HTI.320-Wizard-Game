@@ -248,6 +248,13 @@ and it answers every command with `Spell cast: <command>`.
 | levitate | `LIGHT` | yellow LED, 880 Hz (the sketch has no own levitate effect yet) |
 | failed cast, player leaves, game quits | `OFF` | everything off |
 
+The **wizard box** (`kinect/arduino/wizard_box/wizard_box.ino`, the same three LEDs and buzzer plus an RGB LED, an 8x8
+matrix and a keypad) answers the same way and understands more: `HEAL` (green, rising tone), `WIN` (a 3 s show, then
+dark), `HIT` (a ward hit: red double flash, low buzz), `SHOW FIRE|SHIELD|LIGHT|HEAL|NONE` (the matrix's resting
+symbol) and `TEST`; anything else gets `Unknown command: <line>`. `ArduinoLink.Send` passes any command text on, so
+these need no change here: the Wizard Quest sends them (`QuestArduino`, with `-quest-box wizard`; see the WandArena
+project's `QUEST-README.md`, "The Arduino"). With no board, `WandArena/Tools/fake-box/` stands in for it on the Mac.
+
 Setup:
 
 1. Add an empty GameObject with **Arduino Link** (WandArena already has one under `Systems`).
@@ -256,7 +263,10 @@ Setup:
    compiles, but only logs a warning.
 3. Plug in the Arduino and start the game. With **Port Name** `auto` it finds the board by itself: it
    opens each serial port, waits for the board's reset (about 2 s) and keeps the first one that answers
-   like the wizard sketch. You can also type the port, e.g. `COM3`.
+   like the wizard sketch. You can also type the port, e.g. `COM3`. On Windows `auto` tries every COM port;
+   elsewhere (the Mac) only USB serial ports, `/dev/cu.usbmodem*`, `/dev/cu.usbserial*` and
+   `/dev/cu.wchusbserial*` (never a terminal or a Bluetooth port). The player switch
+   `-arduino-port <name|auto|none>` overrides Port Name; `none` opens no port at all.
 
 Behaviour:
 
@@ -269,7 +279,16 @@ Behaviour:
 - **Spell Commands** maps spells to commands in the Inspector; a new spell or command needs no code change.
 - **Off After Seconds** (3 s): the sketch leaves a spell's LED on until the next command, so the link sends
   `OFF` this long after each spell. Set it to 0 to keep the LED on until the next spell.
-- `IsConnected`, `ConnectedPort` and `LastReply` show the link's state, e.g. for a HUD.
+- `IsConnected`, `ConnectedPort`, `PortSetting` and `LastReply` (the last answer to a command) show the link's
+  state, e.g. for a HUD.
+- **Lines the board sends by itself** (the wizard box's keypad: `KEY 4`, `KEY *`, `KEY A`) are queued on the
+  serial thread and raised in `Update`, on the main thread and in order, as `event Action<string> LineReceived`
+  (the line trimmed; answers like `Spell cast: ...` are not raised). The probe's `OFF` skips `KEY` lines for up to
+  1.5 s. `SplitLines`, `IsKeyLine`, `IsAnswer`, `PortFromCommandLine` and `IsUsbSerialName` are pure static
+  helpers, for tests without a board.
+- At most 8 commands wait; one more is dropped and logged (`[ArduinoLink] dropped <command>`).
+- Off Windows the link checks every 0.5 s that its device still exists, so an unplugged board is noticed even
+  while nothing is sent (`lost the Arduino on ... is gone (unplugged)`).
 - **Log Traffic** prints every command and answer to the Console / Player.log (`[ArduinoLink] -> FIRE`,
   `[ArduinoLink] <- Spell cast: FIRE`).
 - Only one program can use a serial port at a time: close the Arduino IDE's Serial Monitor while the game
@@ -305,3 +324,37 @@ Behaviour:
 There is no `.asmdef` on purpose: the scripts compile into your game's normal assembly and use the
 Input System package automatically if it is installed. Entering Play mode with domain reload turned off
 (Enter Play Mode Options) is fine too.
+
+## The .meta files (keep their GUIDs)
+
+The `.meta` files next to the scripts keep the GUIDs the scenes use: `WandArena`'s `Arena.unity` and `Quest.unity`
+name each component's script by GUID, not by file name. Copy them along with the scripts (the WandArena tools do:
+`Tools/mac-setup.sh`, `push-arena.sh`, `quest-check.sh`), and never let Unity make new ones: a script with a new
+GUID is a "missing script" in those scenes, and the practice arena would lose its `WandInput` and `ArduinoLink`.
+
+They were reconstructed on the Mac from the scenes' references (on 21 Nov, while the Kinect laptop was offline),
+not copied from the laptop. Each scene's MonoBehaviour names its class (`m_EditorClassIdentifier`), and its
+serialized fields match exactly one script:
+
+| Script | GUID | Evidence in both scenes |
+|---|---|---|
+| `ArduinoLink` | `cd1a8aeca166c0d4086d60ccada06378` | known; class `KinectWand.ArduinoLink`; `portName`, `baudRate`, `followWandInput`, `spellCommands`, `castFailCommand`, `offAfterSeconds` (only in `Quest.unity`, the newer scene), `logTraffic` |
+| `WandInput` | `22492be9a0b10bf4580b1a59dc6ebdab` | known; class `KinectWand.WandInput`; `fakeMode`, `fakeCastDelay`, `castResultTimeout`, `onSpellCast`, `onCastStart`, `onCastFail`, `onPlayerChanged`, `onConnectionChanged` |
+| `WandReceiver` | `1fcc88b31f0b9174cb8dd97d27b10e21` | class `KinectWand.WandReceiver`; `port`, `maxMessagesPerFrame`, `runInBackground`, `logMessages` |
+| `WandDebugView` | `e5ee6a15de47d2747a8ec2a885e14d53` | class `KinectWand.WandDebugView`; `wandInput`, `anchor`, `scale`, `showWand`, `wandLength`, `lineWidth`, `trackedColor`, `untrackedColor`, `showTrail`, `trailSeconds`, `showOverlay`, `messageSeconds`, `fontSize` |
+| `WandMessage`, `FakeInputDevices` | new GUIDs | not components (a plain class and a static class): no scene refers to them |
+
+`Scripts.meta` and `README.md.meta` have new GUIDs too; nothing refers to them. Every other script GUID in the two
+scenes belongs to a package (uGUI, URP, core) and resolves in `Library/PackageCache`.
+
+**When the laptop is online**, check them against its `Assets/KinectWand/**/*.meta` (from `kinect/unity/WandArena`),
+**before the first `Tools/push-arena.sh`**: push-arena copies this folder, `.meta` files included, over the laptop's
+`Assets/KinectWand`, so after a push the comparison would only compare these files with themselves:
+
+```bash
+Tools/mac-setup.sh --compare-laptop     # copies the laptop's Assets/KinectWand, compares every GUID; exit 1 if a script's differs
+```
+
+The four components' GUIDs cannot differ: they are the ones the laptop wrote into the scenes. If `WandMessage`'s or
+`FakeInputDevices`' differs (no scene records those), copy the laptop's `.cs.meta` over the one here, so both machines
+agree, and run `Tools/mac-setup.sh` again.

@@ -1,0 +1,36 @@
+# Wizard Quest music cues (Tools/sound/music/cues.py writes this; QuestMusicBuilder reads it).
+# name | kind (loop, layers, shot) | bpm | bars | folder | stems | chord per beat ("-" for a shot)
+ActI_Dark | loop | 64 | 8 | Loops | ActI_Dark | Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm
+ActI_Warm | loop | 64 | 32 | Loops | ActI_Warm | Dm9 Dm9 Dm9 Dm9 C C C C Bbmaj7 Bbmaj7 F/A F/A Gm7 Gm7 Asus A Dm Dm Dm Dm Bbmaj7 Bbmaj7 Bbmaj7 Bbmaj7 Gm9 Gm9 C C Asus Asus A A Dm9 Dm9 Dm9 Dm9 C C C C Bbmaj7 Bbmaj7 F/A F/A Gm7 Gm7 Asus A Dm Dm Dm Dm Bbmaj7 Bbmaj7 Bbmaj7 Bbmaj7 Gm9 Gm9 C C Asus Asus A A F F F F C C C C Bb Bb F/A F/A Gm7 Gm7 A A F F F F C C C C Bb Bb F/A F/A Gm7 Gm7 A A Dm9 Dm9 Dm9 Dm9 C C C C Bbmaj7 Bbmaj7 F/A F/A Gm7 Gm7 Asus A Dm Dm Dm Dm Bbmaj7 Bbmaj7 Bbmaj7 Bbmaj7 Gm9 Gm9 C C Asus Asus A A
+YoungDragon | loop | 96 | 8 | Loops | YoungDragon | Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm
+CrystalWait | loop | 64 | 8 | Loops | CrystalWait | Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Dm9/A Dm9/A Dm9/A Dm9/A Dm9/A Dm9/A Dm9/A Dm9/A Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A
+Climb | loop | 96 | 8 | Loops | Climb | Dm Dm Dm Dm C/E C/E C/E C/E F F F F Gm7 Gm7 Gm7 Gm7 A A A A Bb Bb Bb Bb C C C C A7 A7 A7 A7
+GateKey | loop | 96 | 8 | Loops | GateKey | Dm9 Dm9 Dm9 Dm9 Bbmaj7 Bbmaj7 Bbmaj7 Bbmaj7 Gm6 Gm6 Gm6 Gm6 Asus Asus Asus A Dm9 Dm9 Dm9 Dm9 Bbmaj7 Bbmaj7 Bbmaj7 Bbmaj7 Gm6 Gm6 Gm6 Gm6 Asus Asus Asus A
+Fight | layers | 100 | 16 | Layers | Base,Pad,Drums,Fire,Armour,Dive,Rage | Dm Dm Dm Dm Eb Eb Eb Eb Dm Dm Dm Dm A7 A7 A7 A7 Dm Dm Dm Dm Eb Eb Eb Eb Bb Bb Bb Bb A7 A7 A7 A7 Gm Gm Gm Gm Eb Eb Eb Eb Gm Gm Gm Gm A7 A7 A7 A7 Bb Bb Bb Bb Eb Eb Eb Eb Gm6 Gm6 Gm6 Gm6 A7 A7 A7 A7
+Finale | loop | 100 | 16 | Layers | Finale | Dm Dm Dm Dm C C C C Bb Bb Bb Bb A A A A Dm Dm Dm Dm Gm7 Gm7 Gm7 Gm7 Gm6 Gm6 A7 A7 Dm Dm Dm Dm Dm Dm Dm Dm C C C C Bb Bb Bb Bb A A A A Dm Dm Dm Dm Gm7 Gm7 Gm7 Gm7 Gm6 Gm6 A7 A7 Dm Dm Dm Dm
+Cave | loop | 60 | 8 | Loops | Cave | Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm Dm
+FinalWait | loop | 64 | 8 | Loops | FinalWait | Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Dm9/A Dm9/A Dm9/A Dm9/A Dm9/A Dm9/A Dm9/A Dm9/A Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Asus7 Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A Bbmaj7/A
+EndScreen | loop | 75 | 8 | Loops | EndScreen | D D D D Bm Bm Bm Bm G G G G A A A A D/F# D/F# D/F# D/F# G G G G Em7 Em7 Em7 Em7 Asus Asus A A
+Flourish_Dm | shot | 0 | 0 | Stingers | Flourish_Dm | -
+Flourish_D | shot | 0 | 0 | Stingers | Flourish_D | -
+Flourish_C | shot | 0 | 0 | Stingers | Flourish_C | -
+Flourish_Bb | shot | 0 | 0 | Stingers | Flourish_Bb | -
+Flourish_F | shot | 0 | 0 | Stingers | Flourish_F | -
+Flourish_Gm | shot | 0 | 0 | Stingers | Flourish_Gm | -
+Flourish_G | shot | 0 | 0 | Stingers | Flourish_G | -
+Flourish_A | shot | 0 | 0 | Stingers | Flourish_A | -
+YoungHit | shot | 0 | 0 | Stingers | YoungHit | -
+YoungFlee | shot | 0 | 0 | Stingers | YoungFlee | -
+CrystalBloom | shot | 0 | 0 | Stingers | CrystalBloom | -
+Vision | shot | 0 | 0 | Stingers | Vision | -
+GateOpen | shot | 0 | 0 | Stingers | GateOpen | -
+KeeperYard | shot | 0 | 0 | Stingers | KeeperYard | -
+KeeperPad | shot | 0 | 0 | Stingers | KeeperPad | -
+BossArrival | shot | 0 | 0 | Stingers | BossArrival | -
+BossLand | shot | 0 | 0 | Stingers | BossLand | -
+HitSmall | shot | 0 | 0 | Stingers | HitSmall | -
+Crash | shot | 0 | 0 | Stingers | Crash | -
+SlamSwell | shot | 0 | 0 | Stingers | SlamSwell | -
+Slam | shot | 0 | 0 | Stingers | Slam | -
+Lament | shot | 0 | 0 | Stingers | Lament | -
+Dawn | shot | 0 | 0 | Stingers | Dawn | -

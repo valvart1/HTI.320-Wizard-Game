@@ -2,9 +2,16 @@
 # tester at the keyboard would, to check the fizzles, the hints and the keys. It must run inside the desktop
 # session (it presses keys and moves the mouse), so start it through run-in-desktop.ps1 or Tools/capture-quest.sh --fake.
 # The script: starts WandArena.exe in a 1280x720 window, points the mouse (= the wand) at the lantern, casts
-# the wrong spell (2 = circle), two unrecognized gestures (0), the right spell beside the lantern (1, off
-# target), then the right spell on it (1); at the chasm it skips the obstacle (N); then F2 to the practice
-# arena and back, and R. It saves a window capture after each step and reads Player.log for the results.
+# the wrong spell (2 = the circle, Shield: the hint says "That was Shield."), two unrecognized gestures (0), the
+# right spell beside the lantern (1 = the thrust, Ignite, off target), then the right spell on it (1); at the code
+# door it types the code the log shows on the keyboard's top row (-quest-keypad off: no box keypad); at the chasm
+# it skips the obstacle with the operator's Enter (THE PLAYER DOES IT, 21 Nov 2026: Enter is the operator's skip, N
+# its alias); then F2 to the practice arena and back, and R. Keys since decision 48 (23 Nov 2026, one gesture, one
+# spell): 1 thrust = Ignite, 2 circle = Shield, 3 zigzag = Disintegration, 4 swipe up = Levitation, 0 = no gesture.
+# It plays the medium length (-quest-length medium; short is a hidden test mode now, full the default) without the
+# title (-quest-no-title: the title waits for a circle or Enter, and every reload after F2 and R would show it again;
+# the switch holds for the whole process, so each reload starts at the lantern). It saves a window capture after
+# each step and reads Player.log for the results.
 # Output: <OutDir>\<Tag>\NN-<step>.png, Player.log, steps.txt. Exit code 0 = every expected [Quest] line came.
 # A running WandBridge would turn fake mode off (WandInput hears it), so the game then gets -quest-ignore-bridge:
 # it listens on a private port and the bridge keeps running untouched.
@@ -111,7 +118,9 @@ $gpuKey = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
 if (-not (Test-Path $gpuKey)) { New-Item -Path $gpuKey -Force | Out-Null }
 Set-ItemProperty -Path $gpuKey -Name $Exe -Value 'GpuPreference=2;'
 
-$game = Start-Process $Exe -ArgumentList ('-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -arena-mute -arena-quit-after 150' + $extra) -PassThru
+# -arena-quit-after is only the safety net (the script stops the game at the end): medium's lantern, code door,
+# chasm and barrier, F2 there and back, and R take about two minutes.
+$game = Start-Process $Exe -ArgumentList ('-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -arena-mute -arena-quit-after 300 -quest-length medium -quest-keypad off -quest-no-title' + $extra) -PassThru
 try {
     Start-Sleep -Seconds 2
     if (-not (Wait-Log '\[Quest\] stage Lantern' 60)) { throw 'the quest did not start' }
@@ -133,10 +142,10 @@ try {
     Start-Sleep -Seconds 2
     Shot 'lantern-aimed'
 
-    Press 0x32 '2 (circle: the wrong spell)'
-    Wait-Log '\[Quest\] fizzle WrongSpell' 5 | Out-Null
+    Press 0x32 '2 (circle = Shield: the wrong spell)'
+    Wait-Log '\[Quest\] fizzle WrongSpell \(circle\) at Lantern' 5 | Out-Null
     Start-Sleep -Milliseconds 700
-    Shot 'wrong-spell-hint'
+    Shot 'wrong-spell-hint'                             # the hint reads "That was Shield."
     Start-Sleep -Seconds 4
 
     Press 0x30 '0 (not recognized)'
@@ -159,14 +168,33 @@ try {
     Point 0.40 0.53
     Start-Sleep -Seconds 1
     Press 0x31 '1 (thrust, on the lantern)'
-    Wait-Log '\[Quest\] spell Ignite' 5 | Out-Null
+    Wait-Log '\[Quest\] spell Ignite on Lantern \(thrust, ' 5 | Out-Null
     Start-Sleep -Seconds 1.5
     Shot 'ignite'
 
-    Wait-Log '\[Quest\] stage Chasm' 20 | Out-Null
+    # The code door (medium): the lantern's light shows the code on the door ("[Quest] code dddd"); without a keypad
+    # it is typed on the keyboard, whose digits are the code's here (not fake mode's gesture keys).
+    Wait-Log '\[Quest\] stage CodeDoor' 20 | Out-Null
+    $code = [regex]::Match((Read-Log), '\[Quest\] code (\d{4})').Groups[1].Value
+    if ($code.Length -ne 4) { throw 'no "[Quest] code dddd" line in Player.log' }
     Start-Sleep -Seconds 1
-    Press 0x4E 'N (skip the chasm)'
-    Wait-Log '\[Quest\] skip' 5 | Out-Null
+    Shot 'code-door'
+    foreach ($digit in $code.ToCharArray()) {
+        Press ([byte](0x30 + [int][string]$digit)) "$digit (the code $code on the keyboard)"
+        Start-Sleep -Milliseconds 400
+    }
+    Wait-Log '\[Quest\] code door opens \(keyboard\)' 5 | Out-Null
+
+    # The chasm goes live once the player has been there and tracked for 1 s (fake mode: always), then the skip.
+    Wait-Log '\[Quest\] step Chasm 1/1' 30 | Out-Null
+    Start-Sleep -Seconds 1
+    Press 0x0D 'Enter (the operator skips the chasm)'
+    Wait-Log '\[Quest\] skip Chasm .*\(operator\)' 5 | Out-Null
+    # The plank is then carried, and never places itself: a second Enter snaps it into place (THE PLAYER DOES IT).
+    Start-Sleep -Seconds 2
+    if ((Count-Log '\[Quest\] carry Plank') -gt 0 -and (Count-Log '\[Quest\] placed Plank') -eq 0) {
+        Press 0x0D 'Enter (the operator snaps the plank into place)'
+    }
     Wait-Log '\[Quest\] stage Barrier' 30 | Out-Null
     Start-Sleep -Seconds 1
     Shot 'barrier-after-skip'

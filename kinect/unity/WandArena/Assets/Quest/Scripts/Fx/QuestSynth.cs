@@ -9,85 +9,112 @@ namespace WandQuest
     /// AudioClip; QuestAudio plays them. The arena's sounds stay available next to these (ArenaAudio.Play).
     /// Nothing below 80 Hz carries a sound alone: the laptop's speakers cannot play it.
     /// </summary>
-    public static class QuestSynth
+    public static partial class QuestSynth
     {
         private const int Rate = SynthClips.Rate;
         private const float TwoPi = Mathf.PI * 2f;
         private static readonly System.Random Rng = new System.Random(1213);
 
-        // ---------------------------------------------------------------- ignite
+        // ---------------------------------------------------------------- ignite and fire
+        // Fire = crackle over a flame's body, both measured against a real fireplace recording (a CC0 reference,
+        // measured only). The crackle: soft snaps of 1.5-8 ms at 0.5-4 kHz with no resonance (a pitched ping reads as
+        // dripping water), 5-10 a second at an irregular density, sometimes in quick clusters, now and then a pop.
+        // The body: a deep, warm rumble, nearly all below 500 Hz, drifting slowly by a couple of dB. Its spectrum never
+        // moves: a sweeping band is what made the old fire read as wind.
+        // (FireSnap, FireCrackles, TameCrackle, Whoomp and FlameRoar: the building blocks at the end.)
 
-        /// <summary>The lantern catches: a soft "fwoomp" of air rushing into the flame, then the first crackles.</summary>
+        /// <summary>
+        /// The lantern catches: a short "whoomp" as the flame takes the wick (a puff of low noise and a dull thump,
+        /// gone in a fifth of a second), then a burst of crackle that thins out, over the flame's deep body.
+        /// </summary>
         public static AudioClip IgniteCatch()
         {
-            float[] d = SynthClips.Samples(1.3f);
-            var air = new SynthClips.BandPass();
-            double phase = 0, octave = 0;
+            const float seconds = 1.2f;
+            float[] d = SynthClips.Samples(seconds);
+            var rng = new System.Random(5101);
+            // The burst of crackle: dense at once, thinning out over the second, two pops in it.
+            FireCrackles(d, 0.02f, 1.15f, 5f, 22f, 0.7f, 1f, rng, false, t => 0.25f + 2.2f * Mathf.Exp(-t / 0.35f));
+            FireSnap(d, (int)(0.05f * Rate), 1f, 0.85f, rng, false);
+            FireSnap(d, (int)(0.31f * Rate), 0.75f, 0.8f, rng, false);
+            TameCrackle(d, 2f);
+            for (int i = 0; i < d.Length; i++) d[i] *= 0.55f;
+            Whoomp(d, 0.8f, 85f, 0.07f);
+            var roar = new FlameRoar();
             for (int i = 0; i < d.Length; i++)
             {
-                float t = i / (float)Rate, k = t / 1.3f;
-                float pitch = 46f + 70f * Mathf.Exp(-t * 14f);
-                float thump = (SynthClips.Sine(ref phase, pitch) + SynthClips.Sine(ref octave, pitch * 2f) * 0.5f) * Mathf.Exp(-t * 6f);
-                float rush = air.Step(SynthClips.Noise(), Mathf.Lerp(300f, 1500f, Mathf.Sqrt(k)), 0.8f) * Mathf.Exp(-t * 3.2f) * Mathf.Clamp01(t * 40f);
-                d[i] = thump + rush * 0.9f;
+                // The flame's body: up in 50 ms, settling over the clip (FireSwell carries it on).
+                float t = i / (float)Rate;
+                d[i] += roar.Step() * Mathf.Clamp01(t / 0.05f) * (0.6f + 0.4f * Mathf.Exp(-t / 0.3f)) * 0.12f;
+                d[i] = 0.9f * (float)System.Math.Tanh(d[i] / 0.9f);    // where the whoomp, the thump and a pop meet
             }
-            SynthClips.Ticks(d, 0.15f, 1.2f, 18, 0.22f);
-            return SynthClips.Clip("QuestIgniteCatch", d, 0.9f);
+            return SynthClips.Clip("QuestIgniteCatch", d, 0.61f);
         }
 
-        /// <summary>The fire takes hold: a roar that swells and settles into crackling.</summary>
+        /// <summary>
+        /// The fire takes hold (0.1 s after IgniteCatch): the flame's deep body comes up over half a second, the
+        /// crackles build up to a lively spell with a few pops and settle to the steady burn the fire loop carries on.
+        /// </summary>
         public static AudioClip FireSwell()
         {
-            float[] d = SynthClips.Samples(2.8f);
-            var roar = new SynthClips.BandPass();
-            float low = 0f;
+            const float seconds = 2.8f;
+            float[] d = SynthClips.Samples(seconds);
+            // Crackle density: builds to a lively peak at about 0.9 s, then settles.
+            FireCrackles(d, 0.05f, 2.7f, 4f, 16f, 0.8f, 1f, new System.Random(5203), false,
+                         t => Mathf.SmoothStep(0.2f, 1.4f, t / 0.9f) - 0.55f * Mathf.SmoothStep(0f, 1f, (t - 1.2f) / 1.2f));
+            TameCrackle(d, 3f);
+            var roar = new FlameRoar();
             for (int i = 0; i < d.Length; i++)
             {
-                float k = i / (float)d.Length;
-                low += 0.04f * (SynthClips.Noise() - low);
-                // Up to the full roar after a third of the clip, then down to a quarter, and out at the end.
-                float swell = Mathf.Max(Mathf.Sin(Mathf.Clamp01(k * 1.6f) * Mathf.PI), 0.25f * Mathf.Clamp01(k * 4f));
-                d[i] = (low * 2.2f + roar.Step(SynthClips.Noise(), 700f, 1.1f) * 0.35f) * swell * (1f - Mathf.Clamp01((k - 0.8f) / 0.2f));
+                float t = i / (float)Rate, k = t / seconds;
+                // Up in half a second, held, down to 70 % by two seconds, out over the last half second.
+                float swell = Mathf.SmoothStep(0f, 1f, t / 0.5f) * (1f - 0.3f * Mathf.SmoothStep(0f, 1f, (t - 1.1f) / 1f));
+                d[i] = (float)System.Math.Tanh(d[i] + roar.Step() * swell * FlameBody) * (1f - Mathf.Clamp01((k - 0.82f) / 0.18f));
             }
-            SynthClips.Ticks(d, 0.1f, 2.6f, 60, 0.3f);
-            return SynthClips.Clip("QuestFireSwell", d, 0.6f);
+            return SynthClips.Clip("QuestFireSwell", d, 0.53f);
         }
 
-        /// <summary>A fire burning nearby: a soft roar with crackles. Loops.</summary>
+        /// <summary>
+        /// A fire burning nearby (the lantern, the torches): crackles at an irregular density (5-10 heard a second),
+        /// some in quick clusters, now and then a pop, a faint dust of tiny ticks, over the flame's deep body.
+        /// 64 s long, so nothing in it comes round again within a minute (the bed burns through the whole of Act I; a
+        /// 12 s loop came round seven times); the crackles wrap round the loop point, the body is folded. Loops.
+        /// </summary>
         public static AudioClip FireLoop()
         {
-            const float seconds = 5f, overlap = 1f;
+            const float seconds = 64f, overlap = 1f;
+            float[] d = SynthClips.Samples(seconds);
+            FireCrackles(d, 0f, seconds, 2f, 10f, 0.3f, 1f, new System.Random(5309), true);
+            TameCrackle(d, 3f);
             float[] raw = SynthClips.Samples(seconds + overlap);
-            var roar = new SynthClips.BandPass();
-            float low = 0f;
-            for (int i = 0; i < raw.Length; i++)
-            {
-                float t = i / (float)Rate;
-                low += 0.03f * (SynthClips.Noise() - low);
-                float flutter = 0.7f + 0.3f * Mathf.Sin(t * 5.1f) * Mathf.Sin(t * 1.7f + 0.6f);
-                raw[i] = (low * 2f + roar.Step(SynthClips.Noise(), 520f, 1.2f) * 0.2f) * flutter;
-            }
-            SynthClips.Ticks(raw, 0.2f, seconds, 55, 0.35f);
-            return SynthClips.Clip("QuestFireLoop", Fold(raw, seconds, overlap), 0.45f, false);
+            var roar = new FlameRoar();
+            for (int i = 0; i < raw.Length; i++) raw[i] = roar.Step();
+            float[] body = Fold(raw, seconds, overlap);
+            // A soft ceiling where a crackle meets a peak of the body: Clip scales to the peak, so the level does not hang on that.
+            for (int i = 0; i < d.Length; i++) d[i] = (float)System.Math.Tanh(d[i] + body[i] * FlameBody);
+            return SynthClips.Clip("QuestFireLoop", d, 0.535f, false);
         }
+
+        // The flame's body (FlameRoar, unit RMS) against the crackle bus (peak 1 after TameCrackle): set so that the
+        // whole fire's 1-8 kHz against its 63-500 Hz sits near the measured fireplace's (ours -13.6 dB; the reference
+        // fireplace -17, a crackle-heavy reference -9).
+        private const float FlameBody = 0.2f;
 
         // ---------------------------------------------------------------- chasm
 
-        /// <summary>Wind moaning up from the pit: narrow noise whose pitch wanders. Loops.</summary>
+        /// <summary>
+        /// The chasm's cave, near the gap (QuestLoop.PitWind keeps its old name): a deep, still hollow over a distant
+        /// rumble, with drops of water falling far down in the pit, muffled and mostly heard by their echo. No wind.
+        /// (CaveBed, QuestSynth.World.cs.) 16 s. Loops.
+        /// </summary>
         public static AudioClip PitWind()
         {
-            const float seconds = 6f, overlap = 1.5f;
-            float[] raw = SynthClips.Samples(seconds + overlap);
-            var moan = new SynthClips.BandPass();
-            var air = new SynthClips.BandPass();
-            for (int i = 0; i < raw.Length; i++)
+            var pit = new CaveVoice
             {
-                float t = i / (float)Rate;
-                float centre = 260f + 110f * Mathf.Sin(t * 0.7f) + 60f * Mathf.Sin(t * 1.9f + 1f);
-                float gust = 0.6f + 0.4f * Mathf.Sin(t * 0.45f + 2f);
-                raw[i] = (moan.Step(SynthClips.Noise(), centre, 0.3f) + air.Step(SynthClips.Noise(), 900f, 1.3f) * 0.12f) * gust;
-            }
-            return SynthClips.Clip("QuestPitWind", Fold(raw, seconds, overlap), 0.4f, false);
+                modes = new[] { 88f, 127f, 181f, 236f }, modeLevel = 0.55f, rumbleHz = 120f, rumbleLevel = 0.5f,
+                dripLow = 380f, dripHigh = 650f, drips = 6, dripLevel = 2.2f,
+                echoSeconds = 0.19f, reverbSeconds = 3.2f, wet = 0.75f, dark = 0.6f, air = 0.06f,
+            };
+            return SynthClips.Clip("QuestPitWind", CaveBed(16f, 6007, pit), 0.38f, false);
         }
 
         /// <summary>The plank lands on stone: a hollow wooden knock.</summary>
@@ -277,21 +304,7 @@ namespace WandQuest
             return SynthClips.Clip("QuestWrong", d, 0.4f);
         }
 
-        /// <summary>One soft footstep on stone.</summary>
-        public static AudioClip Step()
-        {
-            float[] d = SynthClips.Samples(0.2f);
-            double phase = 0;
-            float low = 0f;
-            for (int i = 0; i < d.Length; i++)
-            {
-                float t = i / (float)Rate;
-                low += 0.08f * (SynthClips.Noise() - low);
-                d[i] = low * 2f * Mathf.Exp(-t * 38f) + SynthClips.Sine(ref phase, 90f + 50f * Mathf.Exp(-t * 60f)) * Mathf.Exp(-t * 30f) * 0.6f
-                       + SynthClips.Noise() * Mathf.Exp(-t * 400f) * 0.15f;
-            }
-            return SynthClips.Clip("QuestStep", d, 0.5f);
-        }
+        // (the footsteps: QuestSynth.Steps.cs)
 
         // ---------------------------------------------------------------- building blocks
 
@@ -322,6 +335,191 @@ namespace WandQuest
                 }
             }
             return d;
+        }
+
+        // ---------------------------------------------------------------- building blocks: fire
+
+        // One snap is put together here before it is added (40 ms: the longest pop with its knock).
+        private static readonly float[] SnapScratch = new float[Rate / 25];
+
+        /// <summary>
+        /// Adds one crackle of burning wood at sample 'start', peak 'level': a snap (a pocket of sap or gas bursting),
+        /// noise in a short envelope with a soft 1-2 ms onset and no resonance at all, so it never rings at a pitch
+        /// (pitched pings read as dripping water). Its energy sits at 0.5-4 kHz like a fireplace's crackle: a two-pole
+        /// low-pass between 2.2 and 5.4 kHz (soft above 6 kHz, never harsh) and a high-pass between 250 and 600 Hz,
+        /// each snap a little different. size 0..1: small snaps last 1.5 ms; big pops up to 8 ms, rougher (the burst
+        /// breaks up into grains) and darker, with a dull knock of the log under them. wrap: what runs past the end goes
+        /// on at the start (a loop).
+        /// </summary>
+        private static void FireSnap(float[] data, int start, float level, float size, System.Random rng, bool wrap)
+        {
+            float span = Mathf.Lerp(0.0015f, 0.008f, size) * Mathf.Lerp(0.7f, 1.3f, (float)rng.NextDouble()) * Rate;  // samples
+            float attack = Mathf.Lerp(0.001f, 0.002f, (float)rng.NextDouble()) * Rate;
+            float lowCut = 1f - Mathf.Exp(-TwoPi * Mathf.Lerp(4500f, 2200f, size) * Mathf.Lerp(0.8f, 1.2f, (float)rng.NextDouble()) / Rate);
+            float highCut = 1f - Mathf.Exp(-TwoPi * Mathf.Lerp(600f, 250f, size) / Rate);
+            float knockHz = 120f + 100f * (float)rng.NextDouble(), knock = size > 0.7f ? 0.45f * (size - 0.7f) / 0.3f : 0f;
+            int length = Mathf.Min(SnapScratch.Length, (int)(attack + span * 3f + (knock > 0f ? 0.02f * Rate : 0f)));
+            float low = 0f, lower = 0f, floor = 0f, grain = 1f, peak = 1e-6f;
+            for (int j = 0; j < length; j++)
+            {
+                if (j % 13 == 0) grain = 1f - size * 0.6f * (float)rng.NextDouble();      // the big ones break up
+                float rise = Mathf.Min(1f, j / attack);
+                float env = rise * rise * (3f - 2f * rise) * Mathf.Exp(-Mathf.Max(0f, j - attack) / span) * grain;
+                low += lowCut * ((float)(rng.NextDouble() * 2.0 - 1.0) * env - low);     // its own noise: the same every run
+                lower += lowCut * (low - lower);
+                floor += highCut * (lower - floor);
+                SnapScratch[j] = lower - floor;
+                peak = Mathf.Max(peak, Mathf.Abs(SnapScratch[j]));
+            }
+            for (int j = 0; j < length; j++)
+            {
+                int at = start + j;
+                if (at >= data.Length)
+                {
+                    if (!wrap) break;
+                    at -= data.Length;
+                }
+                float t = j / (float)Rate;
+                float thud = knock > 0f ? Mathf.Sin(TwoPi * knockHz * t) * Mathf.Exp(-t / 0.005f) * Mathf.Min(1f, j / 40f) * knock : 0f;
+                data[at] += (SnapScratch[j] / peak + thud) * level;
+            }
+        }
+
+        /// <summary>
+        /// Scatters crackles over t0..t1 (seconds) as a real fire does: the density wanders between calm spells
+        /// ('calm' crackles a second) and lively ones ('lively'), each 0.25-1.4 s; a quarter of the crackles come as a
+        /// quick cluster of 2-4 snaps within 30-80 ms; most are small; now and then ('pops' a second) a bigger pop throws
+        /// a spark or three after it; a faint dust of tiny ticks fills in between. density(t) scales all of it (null: 1).
+        /// Big pops peak at about 'level'. No event is a standout: the pops are only a little above the rest.
+        /// </summary>
+        private static void FireCrackles(float[] data, float t0, float t1, float calm, float lively, float pops, float level,
+                                         System.Random rng, bool wrap, System.Func<float, float> density = null)
+        {
+            System.Func<float, float> scale = t => density != null ? Mathf.Max(0.02f, density(t)) : 1f;
+            System.Func<float> u = () => (float)rng.NextDouble();
+            // The crackles: calm and lively spells.
+            bool busy = false;
+            float spellEnd = t0;
+            for (float t = t0; ;)
+            {
+                if (t >= spellEnd)
+                {
+                    busy = u() < (busy ? 0.35f : 0.6f);
+                    spellEnd = t + Mathf.Lerp(0.25f, 1.4f, u());
+                }
+                t += -Mathf.Log(1f - 0.999f * u()) / ((busy ? lively : calm) * scale(t));
+                if (t >= t1) break;
+                float size = Mathf.Pow(u(), 1.5f) * 0.6f, gain = level * (0.2f + 0.6f * size) * Mathf.Lerp(0.6f, 1f, u());
+                int at = (int)(t * Rate);
+                FireSnap(data, at, gain, size, rng, wrap);
+                if (u() < 0.25f)         // a cluster: the wood splits in a quick run of snaps
+                {
+                    int snaps = 1 + rng.Next(3);
+                    float spread = Mathf.Lerp(0.03f, 0.08f, u()) / snaps;
+                    for (int n = 1; n <= snaps; n++)
+                        FireSnap(data, at + (int)((n - 0.3f + 0.6f * u()) * spread * Rate), gain * Mathf.Lerp(0.4f, 1f, u()),
+                                 size * Mathf.Lerp(0.5f, 1f, u()), rng, wrap);
+                }
+            }
+            // The pops, each with a few sparks after it.
+            for (float t = t0; ;)
+            {
+                t += -Mathf.Log(1f - 0.999f * u()) / (pops * scale(t));
+                if (t >= t1) break;
+                int at = (int)(t * Rate);
+                FireSnap(data, at, level * Mathf.Lerp(0.6f, 1f, u()), Mathf.Lerp(0.75f, 1f, u()), rng, wrap);
+                for (int n = 1 + rng.Next(3); n > 0; n--)
+                    FireSnap(data, at + (int)(Mathf.Lerp(0.02f, 0.3f, Mathf.Pow(u(), 1.5f)) * Rate), level * Mathf.Lerp(0.08f, 0.3f, u()),
+                             0.3f * u(), rng, wrap);
+            }
+            // The dust: tiny ticks, about four a second.
+            for (float t = t0; ;)
+            {
+                t += -Mathf.Log(1f - 0.999f * u()) / (4f * scale(t));
+                if (t >= t1) break;
+                FireSnap(data, (int)(t * Rate), level * Mathf.Lerp(0.03f, 0.08f, u()), 0f, rng, wrap);
+            }
+        }
+
+        /// <summary>
+        /// Tames the biggest peaks of a crackle bus, so that a pop is not all the clip's headroom and the steady
+        /// crackling can be heard at a fire's level: scaled to peak 1 and shaped by tanh, a pop ends up about 'drive'
+        /// times nearer the small crackles (2: 6 dB). Then a gentle one-pole roll-off above about 6 kHz takes off the
+        /// edge the shaping adds (a fireplace's crackle fades above 6 kHz). Peak about 1 afterwards.
+        /// </summary>
+        private static void TameCrackle(float[] data, float drive)
+        {
+            float peak = 1e-6f;
+            foreach (float x in data) peak = Mathf.Max(peak, Mathf.Abs(x));
+            float norm = 1f / (float)System.Math.Tanh(drive), soft = 1f - Mathf.Exp(-TwoPi * 6000f / Rate), low = 0f;
+            // (the roll-off starts from where the end leaves it, so a loop's crackles run on smoothly round the loop point)
+            for (int i = Mathf.Max(0, data.Length - 64); i < data.Length; i++) low += soft * ((float)System.Math.Tanh(data[i] / peak * drive) * norm - low);
+            for (int i = 0; i < data.Length; i++)
+            {
+                low += soft * ((float)System.Math.Tanh(data[i] / peak * drive) * norm - low);
+                data[i] = low;
+            }
+        }
+
+        /// <summary>
+        /// Adds a flame's "whoomp" at the start of 'data': a puff of noise low-passed to about 500 Hz (little under
+        /// 90 Hz) that dies away in 'decay' seconds, peak 'level', over a dull thump falling from 'pitch' + 70 Hz to
+        /// 'pitch' with its octave. Short, and no rising rush of air.
+        /// </summary>
+        private static void Whoomp(float[] data, float level, float pitch, float decay)
+        {
+            int length = Mathf.Min(data.Length, (int)(decay * 6f * Rate));
+            float[] puff = new float[length];
+            float a = 0f, b = 0f, floor = 0f, peak = 1e-6f;
+            for (int i = 0; i < length; i++)
+            {
+                float t = i / (float)Rate;
+                a += 0.07f * (SynthClips.Noise() - a);
+                b += 0.07f * (a - b);
+                floor += 0.013f * (b - floor);
+                puff[i] = (b - floor) * Mathf.Clamp01(t / 0.006f) * Mathf.Exp(-t / decay);
+                peak = Mathf.Max(peak, Mathf.Abs(puff[i]));
+            }
+            double thump = 0, octave = 0;
+            for (int i = 0; i < length; i++)
+            {
+                float t = i / (float)Rate, p = pitch + 70f * Mathf.Exp(-t * 30f);
+                float body = (SynthClips.Sine(ref thump, p) + SynthClips.Sine(ref octave, p * 2f) * 0.5f) * Mathf.Exp(-t / (decay * 1.3f));
+                data[i] += (puff[i] / peak + body * 0.7f) * level;
+            }
+        }
+
+        /// <summary>
+        /// A flame's body, a sample at a time, built to a real fireplace's body measured between its crackles: a soft,
+        /// deep, warm rumble of low-passed noise, nearly all of it below 500 Hz (one pole at 90 Hz and one at 150 Hz,
+        /// two poles of high-pass at 55 Hz: its octaves within about 3 dB of the fireplace's from 63 Hz to 2 kHz), with
+        /// no band-pass, no resonance, no pitch and no hiss. Its level drifts
+        /// slowly and gently (noise smoothed to about 1 Hz: about 2 dB) with only a slight faster flutter (about
+        /// 0.7 dB at 3-10 Hz), and its spectrum never moves, so nothing sweeps the way wind does. About unit RMS.
+        /// </summary>
+        private struct FlameRoar
+        {
+            private float lowA, lowB, floorA, floorB, driftA, driftB, flutterA, flutterB, flutterSlow;
+
+            public float Step()
+            {
+                float n = SynthClips.Noise();
+                lowA += 0.01274f * (n - lowA);                // 90 Hz
+                lowB += 0.02114f * (lowA - lowB);             // 150 Hz
+                floorA += 0.0078f * (lowB - floorA);          // 55 Hz
+                float x = lowB - floorA;
+                floorB += 0.0078f * (x - floorB);
+                x -= floorB;
+                driftA += 0.0001425f * (SynthClips.Noise() - driftA);    // the slow drift: noise smoothed twice at 1 Hz
+                driftB += 0.0001425f * (driftA - driftB);
+                flutterA += 0.001424f * (SynthClips.Noise() - flutterA);  // the slight flutter: 3-10 Hz
+                flutterB += 0.001424f * (flutterA - flutterB);
+                flutterSlow += 0.000427f * (flutterB - flutterSlow);
+                float db = driftB * 301f * DriftDb + (flutterB - flutterSlow) * 117f * FlutterDb;
+                return x * 49.8f * Mathf.Exp(db * 0.1151f);
+            }
+
+            private const float DriftDb = 1.8f, FlutterDb = 0.7f;
         }
     }
 }

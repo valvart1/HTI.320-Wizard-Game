@@ -11,8 +11,11 @@ using UnityEngine;
 ///                                  promontory: right of it the pit comes back almost to the doorway
 ///   Room2_Corridor  z 26 .. 38     vaulted corridor, the barrier at z = 32
 ///   Room3_Sanctum   z 38 .. 54     octagon around (0, 46), the crystal on its dais
+/// The dragon storyline adds to Act I by length (QUEST-SPEC-ACTS-2-3.md 8.3; the end of this file): the code
+/// door in the hall's doorway, the breach in the corridor's vault at z 34.3-36.6 with the dark chamber above
+/// it and the heap of rubble under it, and stations 5 and 6. Short has none of them.
 /// </summary>
-public static class QuestLevelLayout
+public static partial class QuestLevelLayout
 {
     public const float Eye = 1.62f;
 
@@ -190,16 +193,86 @@ public static class QuestLevelLayout
     public static readonly int[] WallCrystalWalls = { 1, 7, 3, 5 };
 
     // ------------------------------------------------------------------ camera stations (position, pitch down in degrees)
+    // 0-4 are Act I's (short uses them all); 5 and 6 are the dragon storyline's in Act I (medium and full):
+    // 5 before the code door, 6 in the corridor where the young dragon comes.
     public static readonly Vector3[] StationPosition =
     {
         new Vector3(0f, Eye, 0f), new Vector3(0f, Eye, 12.8f), new Vector3(0f, Eye, BarrierStationZ),
         new Vector3(0f, Eye, 39.5f), new Vector3(0f, Eye, 41.5f),
+        new Vector3(0f, Eye, HallDoorStationZ), new Vector3(0f, Eye, CorridorStationZ),
     };
     // The barrier is looked at from the cave's far ledge, in front of the portal, 7.8 m away and looking up a
     // little: from inside the corridor (z 26.5) the arch's crown and its ring of runes were hidden behind the
     // HUD's card. From here the whole arch stands below the card.
     public const float BarrierStationZ = 24.2f;
     // At the chasm the player looks well down: the pit, not the cave's roof, is the picture.
-    public static readonly float[] StationPitch = { 3f, 11f, -5f, -4f, -6f };
+    public static readonly float[] StationPitch = { 3f, 11f, -5f, -4f, -6f, 0f, -3f };
+    // Act I's four paths (0-3), then the storyline's 4 (0 to 5), 5 (5 to 1), 6 (2 to 6) and 7 (6 to 3).
     public static readonly float[] PathSeconds = { 5.5f, 6.5f, 6.2f, 6f };
+    public static readonly float[] StoryPathSeconds = { 3.0f, 3.5f, 2.5f, 5.5f };
+    // Path 4 (station 0 to the code door) bends a little right of the lantern on its pedestal (polish, 22 Nov: the
+    // straight walk passed 0.9 m from the burning lantern, a white flash at the top left of the picture).
+    public static readonly (Vector3 at, float pitch, float yaw) Path4PastTheLantern = (new Vector3(0.55f, Eye, 3.9f), 1.5f, -3.5f);
+
+    // ================================================================== the dragon storyline's parts of Act I
+    // (QUEST-SPEC-ACTS-2-3.md 3.1-3.4, 8.3). They exist only in the lengths that play their stage
+    // (QuestLevel.lengthParts): short keeps today's open doorway and whole vault.
+
+    // ------------------------------------------------------------------ the code door (Room0_Hall, medium and full)
+    // Two leaves of dark oak and iron in today's doorway (3.0 m wide, the pointed arch's apex 4.2 m), set back
+    // in the reveal behind the arch stones. Each leaf turns on its hinge at the outer jamb, on its back face.
+    public const float HallDoorHingeZ = 12.18f;                 // the leaves' back face and hinge line
+    public const float HallDoorThickness = 0.1f;                // so the front face stands at z 12.08
+    public const float HallDoorHingeX = 1.49f;                  // 1 cm in from each jamb
+    public const float HallDoorLeafWidth = 1.48f;               // 2 cm between the leaves in the middle
+    // The code burns into the door at the eye's height (3.1): four numerals 0.45 m tall at 1.6-2.1 m,
+    // two on each leaf, clear of the iron straps and of the cover strip in the middle.
+    public const float CodeNumeralY = 1.85f, CodeNumeralWidth = 0.3f, CodeNumeralHeight = 0.45f;
+    public static readonly float[] CodeNumeralX = { -0.66f, -0.22f, 0.22f, 0.66f };
+    public const float CodeNumeralZ = 12.065f;                  // 1.5 cm in front of the leaves
+    public const float HallDoorStationZ = 7.2f;                 // Station5_HallDoor: 4.8 m before the door
+
+    /// <summary>The doorway's pointed arch: its height above the floor at x (|x| up to DoorHalfWidth).</summary>
+    public static float DoorArchHeight(float x)
+    {
+        float width = 2f * DoorHalfWidth, rise = DoorApex - DoorSpring;
+        float radius = width / 4f + rise * rise / width;        // as QuestMeshKit.PointedArch
+        // Each half is an arc whose centre lies on the spring line on the far side of the middle, so a point at
+        // |x| is |x| + (radius - DoorHalfWidth) from it.
+        float d = Mathf.Abs(x) + radius - DoorHalfWidth;
+        return DoorSpring + Mathf.Sqrt(Mathf.Max(0f, radius * radius - d * d));
+    }
+
+    // ------------------------------------------------------------------ the breach (Room2_Corridor, medium and full)
+    // The vault between the ribs at z 34.3 and 36.6 is gone across its whole width (spring to spring); where
+    // the ribs are broken off near the crown (vault courses 4-7 of 12, |x| < 1.1) the hole reaches a little past
+    // them, so the young dragon (3.2 m nose to tail) passes. In short a patch (today's stones) closes it.
+    public const float BreachNearZ = 34.3f, BreachFarZ = 36.6f;             // CorridorRibZ[2] and [3]
+    public const float BreachCrownNearZ = 33.75f, BreachCrownFarZ = 37.15f;
+    public const int BreachCrownFirst = 4, BreachCrownLast = 7;             // vault courses with the ribs broken off
+    public const float VaultThickness = 0.42f;                              // the broken edge shows it
+    // The dark chamber above (the young dragon's lair): 6 m wide, from the springing line up to 13.4 m.
+    public const float ChamberHalfWidth = 3f, ChamberNearZ = 33.0f, ChamberFarZ = 37.9f, ChamberBottom = 2.3f, ChamberTop = 13.4f;
+    // The heap of rubble under the breach: 1 m high, a flat top where the young dragon stands.
+    public static readonly Vector3 HeapCentre = new Vector3(0.1f, 0f, 35.45f);
+    public const float HeapTop = 1.0f, HeapRadiusX = 1.7f, HeapRadiusZ = 1.55f, HeapPlateau = 0.55f;
+    // The young dragon's points (QuestLevel.dragonAnchors): it drops from the chamber, lands on the heap
+    // facing the player and flees back up to the chamber's top.
+    public static readonly Vector3 SmallDragonDrop = new Vector3(0f, 9.0f, 35.5f);
+    public static readonly Vector3 SmallDragonLand = new Vector3(0f, HeapTop, 35.5f);
+    public static readonly Vector3 SmallDragonFlee = new Vector3(0f, 12.4f, 35.5f);
+    // The fireball target's rest: the young dragon's mouth on the heap, 2.2 m up and 5.6 m before the ward.
+    public static readonly Vector3 FireballRest = new Vector3(0f, 2.2f, 34.1f);
+    public const float CorridorStationZ = 27.0f;                // Station6_Corridor: 8.5 m before the heap
+
+    /// <summary>
+    /// Path 7 (Station6_Corridor to Station3_Sanctum): round the heap on its left, past the young dragon's
+    /// empty perch, and on into the sanctum. Position, pitch down, yaw right (degrees).
+    /// </summary>
+    public static readonly (Vector3 at, float pitch, float yaw)[] Path7 =
+    {
+        (new Vector3(-0.75f, Eye, 30.9f), -2f, -4f),
+        (new Vector3(-1.45f, Eye, 34.5f), -7f, 1f),
+        (new Vector3(-1.25f, Eye, 36.9f), -3f, 8f),
+    };
 }

@@ -6,7 +6,9 @@ using WandQuest;
 /// Paints the HUD's icon atlas, Assets/Quest/Textures/Gameplay/T_QGestureIcons.png (layout: QuestHudAtlas).
 /// The gesture icons show the movement, not a rune: thrust = a dot in a ring with short arrows coming out
 /// toward the viewer, circle = a round arrow, zigzag = a Z stroke going down with an arrow head, swipe up = an
-/// arrow up. Plus the pointer ring and the progress pips. White line art, the shape in alpha, so the UI tints it.
+/// arrow up, the sideways swipe (swipe_side, ready for the Shield's switch) = an arrow sweeping to the side over a
+/// short arc. Plus the pointer ring, the progress pips, the keypad, the box on its stand (the code door's card), a
+/// plain arrow and a computer keyboard (the code door without a keypad). White line art, the shape in alpha, so the UI tints it.
 /// Painted on the CPU with the arena's ArenaRaster (works in batch mode with -nographics).
 /// </summary>
 public static class QuestGestureIcons
@@ -25,6 +27,11 @@ public static class QuestGestureIcons
         Circle(atlas, QuestHudAtlas.Origin(1));
         Zigzag(atlas, QuestHudAtlas.Origin(2));
         SwipeUp(atlas, QuestHudAtlas.Origin(3));
+        SwipeSide(atlas, QuestHudAtlas.Origin(QuestHudAtlas.SwipeSide));
+        Keypad(atlas, QuestHudAtlas.Origin(QuestHudAtlas.Keypad));
+        Box(atlas, QuestHudAtlas.Origin(QuestHudAtlas.Box));
+        PlainArrow(atlas, QuestHudAtlas.Origin(QuestHudAtlas.Arrow));
+        Keyboard(atlas, QuestHudAtlas.Origin(QuestHudAtlas.Keyboard));
         PointerRing(atlas, QuestHudAtlas.Origin(QuestHudAtlas.PointerRing));
         Pips(atlas);
         Glow(atlas, QuestHudAtlas.Origin(QuestHudAtlas.Glow));
@@ -108,6 +115,72 @@ public static class QuestGestureIcons
         Vector2 tip = P(o, 64f, 112f);
         r.Line(P(o, 64f, 16f), tip - new Vector2(0f, 3f), Stroke, Halo);
         Arrowhead(r, tip, Vector2.up, 30f, 36f);
+    }
+
+    /// <summary>Swipe sideways: a flat arc sweeping from left to right with an arrow head (the tracer runs along it).</summary>
+    private static void SwipeSide(ArenaRaster r, Vector2Int o)
+    {
+        var points = new Vector2[9];
+        for (int i = 0; i < points.Length; i++)
+        {
+            float u = i / (float)(points.Length - 1);
+            points[i] = P(o, Mathf.Lerp(16f, 108f, u), 58f + 14f * Mathf.Sin(u * Mathf.PI));
+        }
+        r.Polyline(points, Stroke, Halo);
+        Arrowhead(r, points[points.Length - 1] + new Vector2(3f, -1f), points[points.Length - 1] - points[points.Length - 2], 26f, 36f);
+        // two short speed strokes under the arc
+        r.Line(P(o, 30f, 38f), P(o, 56f, 38f), Stroke * 0.6f, Halo);
+        r.Line(P(o, 46f, 24f), P(o, 72f, 24f), Stroke * 0.6f, Halo);
+    }
+
+    /// <summary>The keypad: a rounded slab with a 3 x 4 grid of keys.</summary>
+    private static void Keypad(ArenaRaster r, Vector2Int o)
+    {
+        r.Polyline(new[] { P(o, 28f, 12f), P(o, 100f, 12f), P(o, 100f, 116f), P(o, 28f, 116f) }, Stroke * 0.8f, Halo, 1f, true);
+        for (int row = 0; row < 4; row++)
+            for (int col = 0; col < 3; col++)
+            {
+                Vector2 c = P(o, 44f + col * 20f, 96f - row * 24f);
+                r.Polyline(new[] { c + new Vector2(-6f, -7f), c + new Vector2(6f, -7f), c + new Vector2(6f, 7f), c + new Vector2(-6f, 7f) }, 4f, 1.5f, 1f, true);
+            }
+    }
+
+    /// <summary>The box on its stand: a case with its keypad and two lights on top of a post with a foot.</summary>
+    private static void Box(ArenaRaster r, Vector2Int o)
+    {
+        r.Polyline(new[] { P(o, 18f, 64f), P(o, 110f, 64f), P(o, 110f, 112f), P(o, 18f, 112f) }, Stroke * 0.8f, Halo, 1f, true);
+        for (int row = 0; row < 2; row++)
+            for (int col = 0; col < 3; col++)
+                r.Dot(P(o, 34f + col * 14f, 98f - row * 16f), 4f, 1.5f);
+        r.Dot(P(o, 86f, 98f), 7f, 2f);
+        r.Dot(P(o, 86f, 78f), 5f, 2f);
+        r.Line(P(o, 64f, 62f), P(o, 64f, 20f), Stroke * 0.8f, Halo);
+        r.Line(P(o, 40f, 16f), P(o, 88f, 16f), Stroke * 0.8f, Halo);
+    }
+
+    /// <summary>A computer keyboard seen from above: a wide slab, three rows of keys and a space bar.</summary>
+    private static void Keyboard(ArenaRaster r, Vector2Int o)
+    {
+        r.Polyline(new[] { P(o, 8f, 30f), P(o, 120f, 30f), P(o, 120f, 98f), P(o, 8f, 98f) }, Stroke * 0.8f, Halo, 1f, true);
+        for (int row = 0; row < 3; row++)
+        {
+            int keys = row == 2 ? 6 : 7;
+            float x0 = row == 1 ? 25f : row == 2 ? 30f : 20f;
+            for (int k = 0; k < keys; k++)
+            {
+                Vector2 c = P(o, x0 + k * 14.5f, 84f - row * 15f);
+                r.Polyline(new[] { c + new Vector2(-4.5f, -4.5f), c + new Vector2(4.5f, -4.5f), c + new Vector2(4.5f, 4.5f), c + new Vector2(-4.5f, 4.5f) }, 3.5f, 1.2f, 1f, true);
+            }
+        }
+        r.Polyline(new[] { P(o, 40f, 37f), P(o, 88f, 37f), P(o, 88f, 45f), P(o, 40f, 45f) }, 3.5f, 1.2f, 1f, true);
+    }
+
+    /// <summary>A plain arrow pointing right (the HUD turns it: toward the box, down for "lower your wand").</summary>
+    private static void PlainArrow(ArenaRaster r, Vector2Int o)
+    {
+        Vector2 tip = P(o, 110f, 64f);
+        r.Line(P(o, 18f, 64f), tip - new Vector2(3f, 0f), Stroke, Halo);
+        Arrowhead(r, tip, Vector2.right, 30f, 36f);
     }
 
     /// <summary>The pointer: a thin ring with a soft glow and a small dot in the middle.</summary>

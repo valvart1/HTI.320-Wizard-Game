@@ -3,7 +3,9 @@
 # screen 1280x720, a screenshot of every beat) and copies the screenshots and Player.log back to the Mac.
 # Usage: Tools/capture-quest.sh [--fake] <tag> [-- <capture-quest.ps1 / fake-quest.ps1 options>]
 #   --fake  instead runs Tools/fake-quest.ps1 in the laptop's desktop session: fake mode (no bridge), keys and
-#           mouse pressed like a tester would (wrong spell, misses, N, F2, R), window captures of each step
+#           mouse pressed like a tester would (wrong spell, misses, Enter, F2, R), window captures of each step;
+#           it starts the game with -quest-no-title (no title, the quest at the lantern). The autopilot run plays the
+#           title itself (it draws the circle)
 #   e.g. Tools/capture-quest.sh run1
 #        Tools/capture-quest.sh mistakes -- -PlayerArgs "-quest-autopilot -quest-autopilot-mistakes"
 #        Tools/capture-quest.sh fps -- -NoShots -PlayerArgs "-quest-autopilot -arena-volume 0"
@@ -31,7 +33,7 @@ scp -q "${ssh_opts[@]}" "$mirror/Tools/$script" "$mirror/Tools/desktop-check.ps1
 set +e
 if [ "$script" = fake-quest.ps1 ]; then
     # Keys and mouse only reach the game from inside the desktop session.
-    ssh "${ssh_opts[@]}" "$host" "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\kinect\\tools\\run-in-desktop.ps1 -Exe 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe' -Arguments '-NoProfile -ExecutionPolicy Bypass -File C:\\kinect\\tmp\\quest\\fake-quest.ps1 -Tag $tag $options' -TimeoutSec 300" | tr -d '\r'
+    ssh "${ssh_opts[@]}" "$host" "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\kinect\\tools\\run-in-desktop.ps1 -Exe 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe' -Arguments '-NoProfile -ExecutionPolicy Bypass -File C:\\kinect\\tmp\\quest\\fake-quest.ps1 -Tag $tag $options' -TimeoutSec 900" | tr -d '\r'
 else
     ssh "${ssh_opts[@]}" "$host" "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\kinect\\tmp\\quest\\capture-quest.ps1 -Tag $tag $options" | tr -d '\r'
 fi

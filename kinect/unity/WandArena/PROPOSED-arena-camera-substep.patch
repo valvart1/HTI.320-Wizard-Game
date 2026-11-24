@@ -1,0 +1,115 @@
+PROPOSED for the ARENA OWNER: sub-step the camera springs (CameraFeedback) and the wand's recoil (WandRig)
+=========================================================================================================
+
+What
+  Assets/Arena/Scripts/Feedback/CameraFeedback.cs and Assets/Arena/Scripts/Wand/WandRig.cs step their springs in
+  sub-steps of at most 20 ms (MaxSpringStep) instead of one step per frame. At 60 fps (frames up to 20 ms) it is the
+  single step it always was, so normal play does not change. 2 files, 24 lines in, 6 out.
+
+Why
+  Both step a damped spring with one semi-implicit Euler step per frame of dt = min(unscaledDeltaTime, 0.05 s). That
+  step is stable only for short frames:
+      roll  6 Hz, damping 0.45   up to 34.3 ms (29.2 fps)
+      wand recoil (900, 36)      up to 37.7 ms (26.5 fps)
+      pitch 5 Hz, damping 0.55   up to 37.6 ms (26.6 fps)
+      fov   4.5 Hz, damping 0.6  up to 40.0 ms (25.0 fps)
+  Below those rates every kick grows frame by frame: a fizzle's nod (FizzleEffect KickPitch -0.4), a bolt
+  (KickPitch 0.6), a shield (KickFov 3), lightning (KickRoll 1.2, KickFov -2.5), and in the quest the portcullis'
+  slam, the barrier, the crystal and Ignite. The view tumbles to the floor and the sky, the field of view sweeps
+  0..179, then the rotation turns NaN and the picture stays black for the rest of the run; the wand flies off along
+  its axis (recoil up to 1e35 m). The quest is shown on a laptop (GeForce MX150) that may drop under 29 fps in the
+  dragon yard. With sub-steps of at most 20 ms all four springs stay stable at any frame rate (the 0.05 s clamp
+  stays, so a 0.5 s frame or 10 fps runs the springs in slow motion, as before). At 60, 30, 20 fps and below, every
+  sub-step is exactly 1/60 s: the same motion as at 60 fps today.
+  Arena's other springs need nothing: ArenaTarget's rock (2.2 Hz, 0.25) is stable to 8.9 fps and clamped at 40 deg,
+  LevitateSpell's hover (1.2 Hz, 0.5) to 6.1 fps.
+
+How tested (22 Nov 2026, on the Mac, Unity 6000.3.28f1, only in a private copy; Assets/Arena of the real project
+untouched)
+  - Applied with `git apply -p4` in a clone of a builder copy (<scratch>/b2w-camera-patch), compiled, the quest scene
+    and the macOS player built (QuestBuildMac.SceneAndMac): 0 errors, the 2 old warnings.
+  - Synthetic kicks every 2 s (the quest's QuestCameraProbe: -quest-camera-kicks, -quest-fps-cap n,
+    -quest-camera-log): fizzle pitch -0.4, barrier fov 3, portcullis pitch 1.2, lightning roll 1.2, Ignite recoil
+    0.06 m, at 60, 28, 25, 20, 15, 10 fps and at 60 fps with four 0.5 s frames right after kicks.
+      before (today's code):  28 fps roll 179.9 deg; 25/20/15/10 fps pitch ~90, roll and yaw 180, fov 0..179,
+                              up to 238 NaN frames, recoil up to 6e35 m. 60 fps (with or without 0.5 s frames) clean.
+      with this patch:        every rate bounded: pitch <= 0.36, roll <= 0.37 deg, fov 57.95..58.88, recoil
+                              <= 0.018 m, no NaN; 20/15/10 fps identical to each other; the response to each kick
+                              follows today's 60 fps curve (within 10 % of its peak at 10-20 fps, 35 % at 25 fps).
+  - The quest carries a stand-in until this is in (Assets/Quest/Scripts/Fx/QuestCameraSpringGuard*.cs: the same
+    sub-steps from outside, by reflection). It sees the MaxSpringStep constant this patch adds and switches itself
+    off ("[CameraGuard] not needed"); its camera and this patch's agree within 1e-7 deg on the same frames. Delete
+    the three QuestCameraSpringGuard*.cs files when this patch is in (QuestCameraProbe.cs, the test switches, stays).
+  Evidence: the build's notes (b2w-camera), kick-matrix.png / kick-response.png and the patched runs' plots.
+
+Apply from the repository root:   git apply kinect/unity/WandArena/PROPOSED-arena-camera-substep.patch
+(then push the arena as usual; the laptop's copy of Assets/Arena needs the same two files)
+
+diff --git a/kinect/unity/WandArena/Assets/Arena/Scripts/Feedback/CameraFeedback.cs b/kinect/unity/WandArena/Assets/Arena/Scripts/Feedback/CameraFeedback.cs
+index b19a1df..a28ac85 100644
+--- a/kinect/unity/WandArena/Assets/Arena/Scripts/Feedback/CameraFeedback.cs
++++ b/kinect/unity/WandArena/Assets/Arena/Scripts/Feedback/CameraFeedback.cs
+@@ -13,6 +13,13 @@ namespace WandArena
+     [DefaultExecutionOrder(50)]
+     public class CameraFeedback : MonoBehaviour
+     {
++        /// <summary>
++        /// The longest step the springs take, seconds. One step per frame diverges when a frame takes longer than
++        /// about 34 ms (roll; pitch 38 ms, fov 40 ms): below about 29 fps every kick would grow until the view
++        /// tumbles and goes black. A longer frame is cut into equal sub-steps; at 60 fps it is still one step.
++        /// </summary>
++        public const float MaxSpringStep = 0.02f;
++
+         public static CameraFeedback Instance { get; private set; }
+ 
+         public Camera viewCamera;
+@@ -71,9 +78,14 @@ namespace WandArena
+             float shakeYaw = (Mathf.PerlinNoise(seed + 11f, t) - 0.5f) * 2f * maxPitchYaw * shake;
+             float shakeRoll = (Mathf.PerlinNoise(seed + 23f, t) - 0.5f) * 2f * maxRoll * shake;
+ 
+-            fov.Step(dt);
+-            pitch.Step(dt);
+-            roll.Step(dt);
++            int steps = Mathf.Max(1, Mathf.CeilToInt(dt / MaxSpringStep));
++            float step = dt / steps;
++            for (int i = 0; i < steps; i++)
++            {
++                fov.Step(step);
++                pitch.Step(step);
++                roll.Step(step);
++            }
+             fovHold = Mathf.Lerp(fovHold, fovHoldTarget, 1f - Mathf.Exp(-dt * 4f));
+             pitchHold = Mathf.Lerp(pitchHold, pitchHoldTarget, 1f - Mathf.Exp(-dt * 3f));
+             fovHoldTarget = Mathf.MoveTowards(fovHoldTarget, 0f, dt * 6f);      // relaxes unless held again
+diff --git a/kinect/unity/WandArena/Assets/Arena/Scripts/Wand/WandRig.cs b/kinect/unity/WandArena/Assets/Arena/Scripts/Wand/WandRig.cs
+index 476dfb9..0d32370 100644
+--- a/kinect/unity/WandArena/Assets/Arena/Scripts/Wand/WandRig.cs
++++ b/kinect/unity/WandArena/Assets/Arena/Scripts/Wand/WandRig.cs
+@@ -16,6 +16,8 @@ namespace WandArena
+     [DefaultExecutionOrder(70)]     // after CameraFeedback, so the wand does not lag behind the camera shake
+     public class WandRig : MonoBehaviour
+     {
++        private const float MaxSpringStep = CameraFeedback.MaxSpringStep;      // the recoil spring's longest step
++
+         public static WandRig Instance { get; private set; }
+ 
+         [Header("Scene references")]
+@@ -118,9 +120,15 @@ namespace WandArena
+             }
+             tipLocal = Vector3.SmoothDamp(tipLocal, target, ref tipVelocityLocal, smooth, Mathf.Infinity, dt);
+ 
+-            // Recoil: a stiff spring along the wand's axis.
+-            recoilVelocity += (-recoil * 900f - recoilVelocity * 36f) * dt;
+-            recoil += recoilVelocity * dt;
++            // Recoil: a stiff spring along the wand's axis, in sub-steps like CameraFeedback's springs (one step per
++            // frame diverges when a frame takes longer than about 38 ms: the wand would fly off along its axis).
++            int steps = Mathf.Max(1, Mathf.CeilToInt(dt / MaxSpringStep));
++            float step = dt / steps;
++            for (int i = 0; i < steps; i++)
++            {
++                recoilVelocity += (-recoil * 900f - recoilVelocity * 36f) * step;
++                recoil += recoilVelocity * step;
++            }
+ 
+             Vector3 grip = viewCamera.TransformPoint(Mirror(gripPoint));
+             Vector3 tip = viewCamera.TransformPoint(tipLocal);

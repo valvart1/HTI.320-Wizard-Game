@@ -7,7 +7,9 @@ namespace WandQuest
     /// <summary>
     /// The effects reel: a stand-in for the gameplay, for looking at (and tuning) the effects without playing.
     /// With the player switch
-    ///   -quest-fx-demo [stage]        (stage 0..3 = start at the lantern, the chasm, the barrier or the crystal)
+    ///   -quest-fx-demo [stage]        (stage 0..3 = start at the lantern, the chasm, the barrier or the crystal;
+    ///                                  4 = the code door, 5 = the young dragon: QuestFxDemo.Story.cs;
+    ///                                  8-11 = the dragon fight from that phase: QuestFxDemo.Dragon.cs)
     /// it plays the quest's events on a timer: at the first stage one fizzle of each kind, then for every
     /// obstacle the aim highlight, the cast, the success, the plank's flight and the camera move, up to the
     /// victory. Without the switch it does nothing at all.
@@ -16,7 +18,7 @@ namespace WandQuest
     /// they start; the wand, the HUD and the effects run as usual.
     /// </summary>
     [DefaultExecutionOrder(-60)]    // wakes before the gameplay scripts, so they can be switched off in time
-    public class QuestFxDemo : MonoBehaviour
+    public partial class QuestFxDemo : MonoBehaviour
     {
         public QuestLevel level;
         public Transform cameraRig;
@@ -37,8 +39,14 @@ namespace WandQuest
             events = QuestEvents.Instance;
             if (first < 0 || events == null || events.spells == null) yield break;
 
+            if (first >= (int)QuestStage.CodeDoor)
+            {
+                // The dragon storyline's Act I (QuestFxDemo.Story.cs): the code door or the young dragon.
+                yield return Story(first);
+                yield break;
+            }
             Debug.Log("[QuestFx] demo: the events play on a timer, from stage " + first);
-            level.ShowRoomsUpTo(level.rooms.Length - 1);
+            level.ShowRoomsUpTo(3);         // Act I's rooms (the demo plays Act I's four stages)
             cameraRig.SetPositionAndRotation(level.stations[first].position, level.stations[first].rotation);
             yield return new WaitForSeconds(2.5f);          // the start fade
 
@@ -50,6 +58,7 @@ namespace WandQuest
                 {
                     level.plank.transform.SetPositionAndRotation(level.plankSlot.position, level.plankSlot.rotation);
                     events.RaisePlankPlaced();
+                    events.RaiseCarryPlaced(level.plank);
                 }
                 else events.RaiseSpellSucceeded(Cast(events.spells.ForStage(stage), level.TargetFor(stage)));
             }
@@ -66,8 +75,11 @@ namespace WandQuest
 
                 if (index == first)
                 {
-                    // One fizzle of each kind.
-                    QuestSpellEntry other = events.spells.ForStage((QuestStage)((index + 1) % 4));
+                    // One fizzle of each kind. The wrong spell is the first other stage's spell that differs from this
+                    // one (decision 48: the lantern and the crystal are both Ignite).
+                    QuestSpellEntry other = null;
+                    for (int k = 1; k < 4 && (other == null || other == spell); k++)
+                        other = events.spells.ForStage((QuestStage)((index + k) % 4));
                     yield return Fizzle(QuestFizzle.WrongSpell, Cast(other, target));
                     yield return Fizzle(QuestFizzle.OffTarget, Cast(spell, target));
                     QuestCast failed = Cast(null, target);
@@ -80,9 +92,14 @@ namespace WandQuest
                 events.RaiseSpellSucceeded(Cast(spell, target));
                 StartCoroutine(Highlight(target, 0f));
 
-                if (stage == QuestStage.Chasm) yield return CarryPlank(spell.successSeconds);
-                else yield return new WaitForSeconds(spell.successSeconds);
-                if (stage == QuestStage.Crystal) events.RaiseVictory();
+                float successSeconds = events.spells.Stage(stage).successSeconds;
+                if (stage == QuestStage.Chasm) yield return CarryPlank(successSeconds);
+                else yield return new WaitForSeconds(successSeconds);
+                if (stage == QuestStage.Crystal)
+                {
+                    events.RaiseActEnded(1, false);
+                    events.RaiseVictory();
+                }
                 yield return Move(index);
             }
             Debug.Log("[QuestFx] demo done");
@@ -95,7 +112,7 @@ namespace WandQuest
             for (int i = 0; i < args.Length; i++)
             {
                 if (!string.Equals(args[i], "-quest-fx-demo", StringComparison.OrdinalIgnoreCase)) continue;
-                return i + 1 < args.Length && int.TryParse(args[i + 1], out int stage) ? Mathf.Clamp(stage, 0, 3) : 0;
+                return i + 1 < args.Length && int.TryParse(args[i + 1], out int stage) ? Mathf.Clamp(stage, 0, (int)QuestStage.Victory) : 0;   // 6 and up: the storyline's later reels (QuestFxDemo.*.cs)
             }
             return -1;
         }
@@ -142,6 +159,7 @@ namespace WandQuest
                 yield return null;
             }
             events.RaisePlankGrabbed();
+            events.RaiseCarryStarted(level.plank);
 
             Vector3 lifted = home + Vector3.up * level.plankHover, over = slot.position + Vector3.up * 0.5f;
             for (float t = 0f; t < 4f; t += Time.deltaTime)
@@ -158,19 +176,20 @@ namespace WandQuest
             }
             plank.SetPositionAndRotation(slot.position, slot.rotation);
             events.RaisePlankPlaced();
+            events.RaiseCarryPlaced(level.plank);
             yield return new WaitForSeconds(1.2f);
         }
 
         // The camera rig goes from station 'from' to the next one through the path's waypoints.
         private IEnumerator Move(int from)
         {
-            QuestPath path = level.paths[from];
+            QuestPath path = level.paths[level.PathIndex(from, from + 1)];      // Act I's paths: from station n to n + 1
             var poses = new Transform[path.waypoints.Length + 2];
             poses[0] = level.stations[from];
             path.waypoints.CopyTo(poses, 1);
             poses[poses.Length - 1] = level.stations[from + 1];
 
-            events.RaiseCameraMoveStarted(from, from + 1, path.seconds);
+            events.RaiseCameraMoveStarted(from, from + 1, path.seconds, from + 1 <= (int)QuestStage.Crystal ? (QuestStage)(from + 1) : QuestStage.Victory);
             for (float t = 0f; t < path.seconds; t += Time.deltaTime)
             {
                 float along = Mathf.SmoothStep(0f, 1f, t / path.seconds) * (poses.Length - 1);

@@ -4,8 +4,10 @@ using UnityEngine;
 namespace WandQuest
 {
     /// <summary>
-    /// Decides whether the wand points at the current obstacle's target, and shows it: writes
-    /// QuestTarget.Highlight every frame (the effects draw it as a rim).
+    /// Decides whether the wand points at the current step's target, and shows it: writes
+    /// QuestTarget.Highlight of every target of the level every frame (the effects draw it as a rim). A target
+    /// with noAim counts wherever the pointer is; a flat target (flatSize: the barrier, the portcullis) takes a
+    /// cast's point where the pointer's ray meets it.
     ///
     /// The pointer is WandInput.ScreenPoint: where the hand is, mapped onto the screen (turning the wrist barely
     /// moves it). A target counts as aimed at when the pointer is within (r + assist) of the target's aim point on
@@ -16,6 +18,11 @@ namespace WandQuest
     /// A gesture moves the hand (a swipe ends high, a zigzag low), so QuestDirector calls Latch() at
     /// WandInput.CastStarted and the pointer of that moment decides the cast. Having been on the target a moment
     /// before also counts (see ResolveCast). The director owns the rules; this script only measures.
+    ///
+    /// A moving target (QuestLevel.IsMoving: the diving dragon's head, QUEST-SPEC-ACTS-2-3.md 2.4 and 8.2) is
+    /// judged where it was when the gesture began: Latch() also records whether the pointer was on the target
+    /// where the target stood at that moment (the dive: within its 4.0 m radius round the head), and ResolveCast
+    /// uses that instead of measuring the latched point against where the target has flown since.
     /// </summary>
     public class QuestAim : MonoBehaviour
     {
@@ -72,6 +79,8 @@ namespace WandQuest
 
         private WandInput wand;
         private Vector2 latchedPoint;
+        private bool latchedOnTarget;           // the pointer was on the target where it stood at the latch (moving targets)
+        private QuestTarget latchedTarget;
         private bool forgiveNext;
         private float latchedAt = float.NegativeInfinity;
         private float lastOnTargetAt = float.NegativeInfinity;
@@ -82,7 +91,8 @@ namespace WandQuest
         {
             wand = WandInput.Instance;
             Assist = baseAssist;
-            if (level != null) allTargets = new[] { level.lantern, level.plank, level.barrier, level.crystal };
+            // Every target of the level (QuestLevel.AllTargets): the four of Act I and those of the new stages.
+            if (level != null) allTargets = level.AllTargets().ToArray();
             shown = new float[allTargets.Length];
         }
 
@@ -105,8 +115,26 @@ namespace WandQuest
         /// <summary>A gesture started (WandInput.CastStarted): its starting point decides the cast.</summary>
         public void Latch()
         {
-            latchedPoint = Pointer;
+            LatchAt(Pointer);
+        }
+
+        /// <summary>
+        /// Latches 'pointer' (viewport) now. For a moving target it also records whether that point was on the
+        /// target where the target stands at this moment (with the current assist; AssistEverywhere and noAim count
+        /// anywhere), so the cast is judged where the target was when the gesture began.
+        /// </summary>
+        public void LatchAt(Vector2 pointer)
+        {
+            latchedPoint = pointer;
             latchedAt = Time.unscaledTime;
+            latchedTarget = Target;
+            latchedOnTarget = Target != null && (AssistEverywhere || Target.noAim || Distance(pointer) <= (IsOnTarget ? leaveFactor : 1f));
+        }
+
+        /// <summary>The target is judged where it stood at the latch (it moves: QuestLevel.IsMoving and not noAim).</summary>
+        public static bool JudgedAtLatch(QuestTarget target)
+        {
+            return target != null && !target.noAim && QuestLevel.IsMoving(target);
         }
 
         /// <summary>
@@ -143,10 +171,12 @@ namespace WandQuest
             forgiveNext = false;
 
             if (Target == null) return false;
-            if (AssistEverywhere) return true;
+            if (AssistEverywhere || Target.noAim) return true;      // noAim: the Shield forms wherever the wand points
             if (forgive && TargetViewport(out Vector2 v) && v.x >= 0f && v.x <= 1f && v.y >= 0f && v.y <= 1f) return true;
             float window = announced ? recentSeconds : unannouncedSeconds;
-            return Distance(point) <= 1f || IsOnTarget || now - lastOnTargetAt <= window;
+            // A moving target (the diving dragon): where it was when the gesture began, not where it has flown since.
+            bool atLatch = announced && JudgedAtLatch(Target) && latchedTarget == Target ? latchedOnTarget : Distance(point) <= 1f;
+            return atLatch || IsOnTarget || now - lastOnTargetAt <= window;
         }
 
         /// <summary>
@@ -156,7 +186,7 @@ namespace WandQuest
         public Vector3 PointOnTarget(Vector2 viewport, QuestTarget target)
         {
             if (target == null) return PointAlongRay(viewport, 5f);
-            if (level == null || target != level.barrier || viewCamera == null) return target.AimPoint;
+            if (!target.IsFlat || viewCamera == null) return target.AimPoint;
 
             Transform wall = target.transform;
             Ray ray = viewCamera.ViewportPointToRay(new Vector3(viewport.x, viewport.y, 0f));
@@ -164,7 +194,7 @@ namespace WandQuest
             Vector3 local;
             if (plane.Raycast(ray, out float distance)) local = wall.InverseTransformPoint(ray.GetPoint(distance));
             else local = wall.InverseTransformPoint(target.AimPoint);
-            Vector2 half = level.barrierSize * 0.5f - new Vector2(0.25f, 0.25f);
+            Vector2 half = target.flatSize * 0.5f - new Vector2(0.25f, 0.25f);
             local.x = Mathf.Clamp(local.x, -half.x, half.x);
             local.y = Mathf.Clamp(local.y, -half.y, half.y);
             local.z = 0f;
@@ -209,7 +239,7 @@ namespace WandQuest
             if (Target != null)
             {
                 float d = Distance(Pointer);
-                IsOnTarget = AssistEverywhere || (IsOnTarget ? d <= leaveFactor : d <= 1f);
+                IsOnTarget = AssistEverywhere || Target.noAim || (IsOnTarget ? d <= leaveFactor : d <= 1f);
                 if (IsOnTarget) lastOnTargetAt = Time.unscaledTime;
             }
             else
@@ -243,10 +273,19 @@ namespace WandQuest
         private float Distance(Vector2 pointer)
         {
             if (Target == null || viewCamera == null) return float.PositiveInfinity;
-            Vector3 v = viewCamera.WorldToViewportPoint(Target.AimPoint);
+            return DistanceUnits(viewCamera, pointer, Target.AimPoint, Target.aimRadius, Assist);
+        }
+
+        /// <summary>
+        /// A pointer's distance from an aim point seen by 'camera', in units of (the target's apparent radius + assist):
+        /// 1 = right at the edge; +inf behind the camera. A plain function (the self test checks the moving target's latch with it).
+        /// </summary>
+        public static float DistanceUnits(Camera camera, Vector2 pointer, Vector3 aimPoint, float aimRadius, float assist)
+        {
+            Vector3 v = camera.WorldToViewportPoint(aimPoint);
             if (v.z <= 0.05f) return float.PositiveInfinity;   // behind the camera
-            float r = ApparentRadius(Target.aimRadius, v.z, viewCamera.fieldOfView);
-            return ScreenDistance(pointer, new Vector2(v.x, v.y), viewCamera.aspect) / Mathf.Max(1e-4f, r + Assist);
+            float r = ApparentRadius(aimRadius, v.z, camera.fieldOfView);
+            return ScreenDistance(pointer, new Vector2(v.x, v.y), camera.aspect) / Mathf.Max(1e-4f, r + assist);
         }
 
         // ---------------------------------------------------------------- the measuring, as plain functions (tested)

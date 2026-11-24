@@ -159,7 +159,7 @@ public static partial class QuestLevelMeshes
 
             // The wall itself (it shows in the joints), with its opening.
             b.Tint = Backing(Dusk);
-            if (isFar) QuestMeshKit.Face(b, new Vector3(-half, 0f, 0f), Vector3.right, Vector3.up, 2f * half, h);
+            if (isFar) FarWallFace(b, half, h);         // the stair door's leaves take their part (QuestLevelMeshes.Sanctum.Act2.cs)
             else QuestMeshKit.WallWithDoorway(b, opening, -half, half, h, 0f);
             if (!isFar && !isEntrance)
             {
@@ -176,8 +176,8 @@ public static partial class QuestLevelMeshes
             if (isFar) leaveOut = stone => Vector2.Distance(new Vector2(Mathf.Clamp(SigilCentre.x, stone.xMin, stone.xMax), Mathf.Clamp(SigilCentre.y, stone.yMin, stone.yMax)),
                                                             SigilCentre) < SigilRadius + 0.3f;
             else leaveOut = stone => QuestMeshKit.InDoorway(opening, stone, archWidth - 0.05f);
-            QuestMeshKit.Masonry(b, wall, -half, half, 0f, plinthCourse, plinthCourse, 1.1f, 1.8f, Dusk, 200 + k, leaveOut, 0.085f);
-            QuestMeshKit.Masonry(b, wall, -half, half, plinthCourse, friezeBottom, 0.62f, 0.8f, 1.5f, Dusk, 210 + k, leaveOut);
+            SanctumMasonry(isFar, b, wall, -half, half, 0f, plinthCourse, plinthCourse, 1.1f, 1.8f, Dusk, 200 + k, leaveOut, 0.085f);
+            SanctumMasonry(isFar, b, wall, -half, half, plinthCourse, friezeBottom, 0.62f, 0.8f, 1.5f, Dusk, 210 + k, leaveOut);
             if (isFar)
             {
                 // The sigil's panel: a ring of wedge stones around a smooth round field.
@@ -186,8 +186,8 @@ public static partial class QuestLevelMeshes
                 {
                     float a0 = i * Mathf.PI * 2f / wedges, a1 = (i + 1) * Mathf.PI * 2f / wedges;
                     Vector2 At(float r, float a) => SigilCentre + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * r;
-                    QuestMeshKit.Block(b, wall, At(SigilRadius, a0), At(SigilRadius + 0.42f, a0), At(SigilRadius + 0.42f, a1), At(SigilRadius, a1),
-                                       stones + 0.045f, 0.022f, QuestMeshKit.BlockTone(trim, random, 0.12f), random);
+                    SanctumWedge(true, b, wall, At(SigilRadius, a0), At(SigilRadius + 0.42f, a0), At(SigilRadius + 0.42f, a1), At(SigilRadius, a1),
+                                 stones + 0.045f, 0.022f, QuestMeshKit.BlockTone(trim, random, 0.12f), random);
                 }
             }
             else

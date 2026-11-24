@@ -14,7 +14,7 @@ using UnityEngine;
 /// openings are painted into the moon light's cookie, as the arena does with its stained glass. A cookie is a
 /// slide in front of the light: where it is black there is no moon.
 /// </summary>
-public static class QuestLevelLightAssets
+public static partial class QuestLevelLightAssets
 {
     public static readonly string TextureFolder = QuestPaths.Folder("Textures", "Level");
     public static readonly string MaterialFolder = QuestPaths.Folder("Materials", "Level");
@@ -59,10 +59,16 @@ public static class QuestLevelLightAssets
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         ImportCookie();
         Materials();
+        Act2LightAssets();
+        Act3LightAssets();
         QuestLevelLightGrade.Profiles();
         AssetDatabase.SaveAssets();
         Debug.Log("[QuestLevelLighting] Cookie, light materials and colour grades are ready.");
     }
+
+    // Acts II and III's light materials and textures (QuestLevelLightAssets.Act2.cs, .Act3.cs; partial methods).
+    static partial void Act2LightAssets();
+    static partial void Act3LightAssets();
 
     public static Texture2D Cookie => ArenaEditorUtil.Load<Texture2D>(CookiePath);
     public static Material Load(string name) => ArenaEditorUtil.Load<Material>(MaterialFolder + "/" + name + ".mat");
@@ -193,6 +199,9 @@ public static class QuestLevelLightAssets
         // look like fog or rain. It fades out toward the floor as well: the pit lies behind its foot, and even
         // a little haze in front of black turns the abyss grey.
         Haze("M_QLightShaftHigh", ArenaEditorUtil.HexHdr(0xB5CCFF, 0.045f), BeamHigh, new Vector3(2.5f, 0.05f, 0.3f), beamDrift, 0.9f, 2.5f);
+        // A sliver of night far up the young dragon's shaft (medium, full): a faint cold glimmer that falls through
+        // the dark chamber, so the hole in the corridor's vault reads as a way up and not as a black patch.
+        Haze("M_QLightShaftGlimmer", ArenaEditorUtil.HexHdr(0x9FB8F0, 0.07f), BeamHigh, new Vector3(2.5f, 0.05f, 0.3f), beamDrift, 0.9f, 2.5f);
         // The skylight: the one strong beam of the temple, on the crystal.
         Haze("M_QLightShaftStrong", ArenaEditorUtil.HexHdr(0xB5CCFF, 0.3f), Beam, streaks, beamDrift, 0.9f, 2.5f);
         // Dust motes: they show wherever their particle system puts them (in the beams, a few near fire).

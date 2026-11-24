@@ -13,6 +13,8 @@ namespace WandQuest
         BarrierStands,
         /// <summary>As far as the crystal's lamp has come up (0..1).</summary>
         Restored,
+        /// <summary>As far as the dawn has come up in the cave (DawnLight's intensity against its full; QuestLightGrade.Act3.cs).</summary>
+        Dawn,
     }
 
     /// <summary>One colour grade: a global volume and the stretch of the temple (along z) in which it applies.</summary>
@@ -43,7 +45,7 @@ namespace WandQuest
     /// RenderSettings.reflectionIntensity follows the fire (FlickerLight.Master) and the crystal's lamp.
     /// Ambient light and fog are not touched here: they belong to QuestLevel.ApplyLighting.
     /// </summary>
-    public class QuestLightGrade : MonoBehaviour
+    public partial class QuestLightGrade : MonoBehaviour
     {
         [Header("Scene references (set by the level's scene builder)")]
         public Transform viewCamera;
@@ -76,6 +78,7 @@ namespace WandQuest
                 if (zone.volume == null) continue;
                 float target = zone.when == QuestLightWhen.Always ? 1f
                              : zone.when == QuestLightWhen.Restored ? restored
+                             : zone.when == QuestLightWhen.Dawn ? DawnState()
                              : BarrierStands() ? 1f : 0f;
                 // The crystal's lamp is animated by the effects already; the barrier's end is a switch and needs smoothing.
                 bool smooth = zone.when == QuestLightWhen.BarrierStands && zone.state >= 0f;
@@ -98,7 +101,13 @@ namespace WandQuest
         private bool BarrierStands()
         {
             if (level == null || level.barrier == null) return false;
-            if (QuestEvents.Instance != null && QuestEvents.Instance.Stage > QuestStage.Barrier) return false;
+            // Past the barrier: the sanctum's crystal, the young dragon, every later stage and the victory (the code
+            // door, though numbered after the barrier, comes before it).
+            if (QuestEvents.Instance != null)
+            {
+                QuestStage stage = QuestEvents.Instance.Stage;
+                if (stage == QuestStage.Crystal || stage >= QuestStage.CorridorDragon) return false;
+            }
             Renderer[] wall = level.barrier.visuals;
             return wall != null && wall.Length > 0 && wall[0] != null && wall[0].enabled;
         }

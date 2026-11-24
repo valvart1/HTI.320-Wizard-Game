@@ -19,7 +19,7 @@ using WandQuest;
 ///   QuestLightRestored  4  the crystal  teal shadows, warm highlights, a softer vignette, more bloom
 /// No renderer feature and nothing under Assets/Arena is changed.
 /// </summary>
-public static class QuestLevelLightGrade
+public static partial class QuestLevelLightGrade
 {
     public static readonly string Folder = QuestPaths.Folder("Settings", "Level");
 
@@ -132,16 +132,24 @@ public static class QuestLevelLightGrade
         grade.level = q.level;
         grade.crystalLamp = crystalLamp;
         grade.crystalLampFull = crystalLamp.intensity;      // saved at full strength; the effects start it at 0
-        grade.zones = new[]
+        var zones = new System.Collections.Generic.List<QuestLightZone>
         {
-            Zone(parent, Base, 1f, -100f, 100f, QuestLightWhen.Always),
+            // (To z 200: the yard and the cave lie beyond z 100.)
+            Zone(parent, Base, 1f, -100f, 200f, QuestLightWhen.Always),
             // The barrier is looked at from the cave's far ledge (QuestLevelLayout.BarrierStationZ): there the
             // corridor's grade is fully on and the cave's teal has faded out.
             Zone(parent, Chasm, 2f, 13.5f, 22.3f, QuestLightWhen.Always),
             Zone(parent, Corridor, 3f, 24f, 36f, QuestLightWhen.BarrierStands),
             Zone(parent, Restored, 4f, -100f, 100f, QuestLightWhen.Restored),
         };
+        Act2Zones(q, parent, grade, zones);
+        Act3Zones(q, parent, grade, zones);
+        grade.zones = zones.ToArray();
     }
+
+    // Acts II and III's grades (QuestLevelLightGrade.Act2.cs, .Act3.cs; partial methods).
+    static partial void Act2Zones(QuestBuildContext q, Transform parent, QuestLightGrade grade, System.Collections.Generic.List<QuestLightZone> zones);
+    static partial void Act3Zones(QuestBuildContext q, Transform parent, QuestLightGrade grade, System.Collections.Generic.List<QuestLightZone> zones);
 
     private static QuestLightZone Zone(Transform parent, string profile, float priority, float fromZ, float toZ, QuestLightWhen when)
     {

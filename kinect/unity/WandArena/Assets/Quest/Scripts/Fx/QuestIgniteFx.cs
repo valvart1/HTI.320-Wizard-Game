@@ -75,7 +75,8 @@ namespace WandQuest
 
         private void OnSpellSucceeded(QuestCast cast)
         {
-            if (cast.spell == null || cast.spell.spell != QuestSpell.Ignite || phase != Phase.Ember) return;
+            // The lantern's effect follows its target, not the spell kind: an Ignite elsewhere (the dive, a Shade) is not the lantern's.
+            if (cast.target == null || cast.target != level.lantern || phase != Phase.Ember) return;
             FxLibrary fx = FxLibrary.Instance;
             phase = Phase.Flying;
             phaseAt = Time.time;

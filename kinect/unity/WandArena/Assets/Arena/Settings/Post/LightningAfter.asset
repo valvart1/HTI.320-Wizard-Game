@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: LightningAfter
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: 7189766147152363628}
---- !u!114 &7189766147152363628
+  - {fileID: 6276509822974332274}
+--- !u!114 &6276509822974332274
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}

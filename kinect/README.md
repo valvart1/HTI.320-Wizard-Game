@@ -22,10 +22,11 @@ messages:  wand        30 per second: wand tip position, direction, screen point
 Everything runs on the Kinect laptop. The bridge can also send to Unity on another PC (`--host`).
 
 The game is the **Wizard Quest** (`unity/WandArena`, started by **Start Wizard Game**): it gives the four gestures
-story names (thrust = Ignite, circle = Levitation, zigzag = Disintegration, swipe up = Restoration). How to
-play: [`unity/WandArena/QUEST-README.md`](unity/WandArena/QUEST-README.md).
+story names, one spell per gesture everywhere (decision 48, 23 Nov 2026): thrust = Ignite, circle = Shield, zigzag =
+Disintegration, swipe up = Levitation (Restoration is retired). How to play:
+[`unity/WandArena/QUEST-README.md`](unity/WandArena/QUEST-README.md). The bridge's own spell names stay as below.
 
-| Gesture | Spell | Fake key |
+| Gesture | Spell (the bridge's name) | Fake key |
 |---|---|---|
 | thrust (quick stab toward the screen) | bolt | 1 |
 | circle | shield | 2 |

@@ -12,7 +12,7 @@ using UnityEngine;
 /// Vertex colours (QuestPaintBuilder, at the end of this file) are read by the shader Quest/Surface:
 /// rgb tints the stone, a is ambient occlusion (255 = open, small = in a crease).
 /// </summary>
-public static class QuestMeshKit
+public static partial class QuestMeshKit
 {
     // ------------------------------------------------------------------ quads
 
@@ -471,6 +471,21 @@ public static class QuestMeshKit
                                Color tone, int seed, Func<Rect, bool> leaveOut = null, float proud = 0.03f, Func<Rect, Color> toneAt = null,
                                float cracked = 0f)
     {
+        Masonry(b, f, x0, x1, y0, y1, course, shortest, longest, tone, seed, leaveOut, proud, toneAt, cracked, null, null, null);
+    }
+
+    /// <summary>
+    /// The same courses, but every stone for which sendElsewhere(stone) is true is laid in 'elsewhere' instead
+    /// of 'b' (and its rectangle added to 'sent'). The stones, their shades and their random pieces of texture
+    /// are exactly those of the plain call: together the two builders hold the plain call's wall. So a wall can
+    /// be split into what is always there and a part that only some lengths show (the corridor's vault patch).
+    /// 'elsewhere' must have b's UvScale.
+    /// </summary>
+    public static void Masonry(QuestPaintBuilder b, Frame f, float x0, float x1, float y0, float y1, float course, float shortest, float longest,
+                               Color tone, int seed, Func<Rect, bool> leaveOut, float proud, Func<Rect, Color> toneAt,
+                               float cracked, QuestPaintBuilder elsewhere, Func<Rect, bool> sendElsewhere, List<Rect> sent)
+    {
+        QuestPaintBuilder main = b;
         var random = new System.Random(seed);
         float Rand(float a, float c) => Mathf.Lerp(a, c, (float)random.NextDouble());
         int rows = Mathf.Max(1, Mathf.RoundToInt((y1 - y0) / course));
@@ -484,6 +499,9 @@ public static class QuestMeshKit
                 if (x1 - (x + width) < shortest * 0.6f) width = x1 - x;        // the last stone takes what is left
                 var stone = new Rect(x, y0 + row * height, width, height);
                 x += width;
+                bool away = elsewhere != null && sendElsewhere != null && sendElsewhere(stone);
+                b = away ? elsewhere : main;
+                if (away) sent?.Add(stone);
                 float chip = random.NextDouble() < 0.12 ? Rand(0.04f, 0.11f) : 0f;
                 float stands = proud * Rand(0.7f, 1.25f), bevel = Rand(0.016f, 0.03f);
                 Color32 own = BlockTone(toneAt != null ? toneAt(stone) : tone, random);

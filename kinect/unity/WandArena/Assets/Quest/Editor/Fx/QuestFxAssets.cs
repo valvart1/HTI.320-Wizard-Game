@@ -19,6 +19,13 @@ public static class QuestFxAssets
     public const string Pillar = "M_QFxPillar";           // the pillars of light at the slot's corners
     public const string Chevrons = "M_QFxChevrons";       // the arrow heads running from the plank to the slot
     public const string Sigil = "M_QFxSigil";             // the thin ring of runes on the sanctum's wall
+    // the dragon storyline, Act I (QuestDragonFx, QuestCodeDoorFx); the dragon's own materials are QuestDragonAssets'
+    public const string Fireball = "M_QFxFireball";       // Quest/Fireball: the young dragon's churning fireball
+    public const string ShieldDisc = "M_QFxShieldDisc";   // the Shield's disc of silver-white runes (additive, tinted at runtime)
+    public const string ShieldRing = "M_QFxShieldRing";   // a soft ring of light round the disc (the arena's T_Ring)
+    public const string WardCrackle = "M_QFxWardCrackle"; // the ward hit's gold crackle over the screen (additive, tinted at runtime)
+    public const string Numeral = "M_QFxNumeral";         // Quest/Numeral: the code's numerals burnt into the hall's door
+    public const string Rubble = "M_QFxRubble";           // the stones that fall from the corridor's breach
     // The wand's materials are in QuestWandModel.
 
     public static string MaterialFolder => QuestPaths.Folder("Materials", "Fx");
@@ -27,7 +34,9 @@ public static class QuestFxAssets
     public static void Run()
     {
         QuestFxTextures.Run();
+        QuestStoryTextures.Run();
         QuestFxMeshes.Run();
+        QuestStoryMeshes.Run();
         QuestHudSkin.Assets();
 
         ArenaEditorUtil.EnsureFolder(MaterialFolder);
@@ -60,9 +69,38 @@ public static class QuestFxAssets
         Additive(Sigil, QuestFxTextures.Load(QuestFxTextures.Sigil), ArenaEditorUtil.HexHdr(0x9FFFE8, 1.1f), 0f);
         Additive(QuestWandModel.TipFlare, QuestFxTextures.Load(QuestFxTextures.Flare), Color.white, 0f);
 
+        Material fireball = Create(Fireball, "QuestFireball");
+        fireball.SetTexture("_NoiseTex", noise);
+        // A yellow-white heart and a golden body (polish, 22 Nov): orange on the young dragon's orange belly in the
+        // orange-lit corridor read late; the ball now stands out from the glow it leaves.
+        fireball.SetColor("_HotColor", new Color(4.4f, 3.7f, 2.3f, 1f));
+        fireball.SetColor("_Color", new Color(3.1f, 1.45f, 0.38f, 1f));
+        EditorUtility.SetDirty(fireball);
+        Additive(ShieldDisc, QuestFxTextures.Load(QuestStoryTextures.ShieldDisc), Color.white, 0f);
+        Additive(ShieldRing, ArenaMaterialGen.Generated("T_Ring"), Color.white, 0f);
+        Additive(WardCrackle, QuestFxTextures.Load(QuestStoryTextures.WardCrackle), Color.white, 0f);
+        Material numeral = Create(Numeral, "QuestNumeral");
+        numeral.SetTexture("_MainTex", QuestFxTextures.Load(QuestStoryTextures.Numerals));
+        numeral.SetTexture("_NoiseTex", noise);
+        EditorUtility.SetDirty(numeral);
+        RubbleMaterial();
+
         QuestWandModel.Assets();
+        QuestDragonAssets.Run();        // the dragon: import settings, materials, AC_Dragon
         AssetDatabase.SaveAssets();
         Debug.Log("[QuestFxAssets] Generated the effects' textures, meshes and materials");
+    }
+
+    /// <summary>The breach's stones: plain lit stone, a little rough (URP/Lit, no textures).</summary>
+    private static void RubbleMaterial()
+    {
+        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+        if (lit == null) throw new System.InvalidOperationException("[QuestFxAssets] Shader not found: Universal Render Pipeline/Lit");
+        Material m = ArenaEditorUtil.SaveAsset(new Material(lit) { name = Rubble }, MaterialFolder + "/" + Rubble + ".mat");
+        m.SetColor("_BaseColor", ArenaEditorUtil.Hex(0x7A6E62));
+        m.SetFloat("_Smoothness", 0.15f);
+        m.SetFloat("_Metallic", 0f);
+        EditorUtility.SetDirty(m);
     }
 
     public static Material Load(string name)

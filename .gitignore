@@ -6,3 +6,5 @@
 /project.code-workspace
 /Start Wizard Game.cmd
 .DS_Store
+# Players built on the Mac (QuestBuild.Scene puts WandArena.exe in <repo>/builds/WandArena, as on the laptop).
+/builds/

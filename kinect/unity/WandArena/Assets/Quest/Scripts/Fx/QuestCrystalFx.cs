@@ -4,18 +4,22 @@ using WandArena;
 namespace WandQuest
 {
     /// <summary>
-    /// The crystal, RESTORATION and the victory (obstacle 4). The crystal's look is the shader Quest/Crystal
-    /// on the level's crystal meshes; this script drives it and everything around it.
+    /// The crystal, IGNITE's light and the victory (obstacle 4). Decision 48 (one gesture, one spell): the thrust's
+    /// Ignite wakes it (it was Restoration's swipe up); the crystal itself keeps its own teal. The crystal's look is
+    /// the shader Quest/Crystal on the level's crystal meshes; this script drives it and everything around it.
     ///  - powerless: smoky quartz with an ember deep inside (the shader does that by itself); while the wand
-    ///    points at it, it stirs: the ember and the veils brighten and its edges take the spell's colour
-    ///  - Restoration, as parts of the spell's successSeconds (7 s):
-    ///      0 s         a flash and a ring where the spell lands; the whole crystal is awake at once, so it never
-    ///                  stands there dark while the light is still at its foot
+    ///    points at it, it stirs: the ember and the veils brighten and its edges take the crystal's teal
+    ///  - the waking, as parts of the row's successSeconds (7 s):
+    ///      0 s         the hand-off: Ignite's fire leaves the wand (an orange star and flare at the tip, the
+    ///                  lantern's whoosh) and strikes where the wand aimed (a star, embers); the crystal answers
+    ///                  in its teal: a flash and a ring where the spell lands; the whole crystal is awake at once, so
+    ///                  it never stands there dark while the light is still at its foot; the light streaming from the
+    ///                  wand into its foot turns from fire to teal
     ///      0 .. 5 s    light climbs from the foot to the tip, motes spiral up around the crystal faster and
     ///                  faster, the crystal's lamp and the sanctum's ambient light rise to 60 %
     ///      5 .. 6.5 s  the light spreads: the level's other restored lamps and glows come up as a wave outward
     ///      6.5 .. 7 s  crescendo: everything brightens, the view trembles
-    ///  - Victory: the burst (flash, rings in the air and over the floor, a fountain of sparks, a chord),
+    ///  - the end of Act I (ActEnded(1); in short the victory follows at once): the burst (flash, rings in the air and over the floor, a fountain of sparks, a chord),
     ///    everything at 100 %; afterwards the crystal breathes, motes rise around it, and a few small shards
     ///    that the burst threw out circle it slowly
     /// The lamps, glows, ambient light and fog go through QuestLighting.
@@ -47,7 +51,10 @@ namespace WandQuest
         private enum Phase { Powerless, Restoring, Restored }
 
         private Phase phase = Phase.Powerless;
-        private Tint tint = new Tint(0x7F, 0xFF, 0xE0, 4f);
+        /// <summary>The crystal's own teal (no spell's colour since decision 48: Restoration is retired).</summary>
+        private static readonly Tint CrystalTeal = new Tint(0x7F, 0xFF, 0xE0, 4f);
+        private Tint tint = CrystalTeal;
+        private Tint fire = new Tint(0xFF, 0x8A, 0x2A, 5f);      // the cast's colour (Ignite's) for the hand-off
         private MaterialPropertyBlock block;
         private float phaseAt, seconds = 7f;
         private float moteCarry, streamCarry, spiralAngle, sparkleAt, wake;
@@ -73,9 +80,9 @@ namespace WandQuest
             if (events != null)
             {
                 events.SpellSucceeded += OnSpellSucceeded;
-                events.Victory += OnVictory;
-                QuestSpellEntry spell = events.spells != null ? events.spells.For(QuestSpell.Restoration) : null;
-                if (spell != null) tint = spell.tint;
+                events.ActEnded += OnActEnded;
+                QuestSpellEntry spell = events.spells != null ? events.spells.For(QuestSpell.Ignite) : null;
+                if (spell != null) fire = spell.tint;
             }
             Show(0f, 1f);
         }
@@ -85,7 +92,7 @@ namespace WandQuest
             QuestEvents events = QuestEvents.Instance;
             if (events == null) return;
             events.SpellSucceeded -= OnSpellSucceeded;
-            events.Victory -= OnVictory;
+            events.ActEnded -= OnActEnded;
         }
 
         private Vector3 Core => level.crystalCore.position;
@@ -117,19 +124,33 @@ namespace WandQuest
             foreach (Renderer shard in shards) shard.SetPropertyBlock(block);
         }
 
-        // ---------------------------------------------------------------- restoration
+        // ---------------------------------------------------------------- the waking
 
         private void OnSpellSucceeded(QuestCast cast)
         {
-            if (cast.spell == null || cast.spell.spell != QuestSpell.Restoration || phase != Phase.Powerless) return;
+            // The first crystal's effect follows its target: the final crystal's waking is QuestDawnFx's (Build 2).
+            if (cast.target == null || cast.target != level.crystal || phase != Phase.Powerless) return;
             FxLibrary fx = FxLibrary.Instance;
             phase = Phase.Restoring;
             phaseAt = Time.time;
-            seconds = Mathf.Max(1f, cast.spell.successSeconds);
+            QuestStageEntry row = QuestEvents.Instance != null && QuestEvents.Instance.spells != null ? QuestEvents.Instance.spells.Stage(cast.target.stage) : null;
+            seconds = Mathf.Max(1f, row != null ? row.successSeconds : 7f);
             spreading = false;
 
-            tip.Tint(tint.Hdr, 1f);
-            fx.Star(rig.TipPosition, tint.Scaled(0.5f), 0.06f, 0.35f, 0.25f, 200f);
+            // The hand-off: Ignite's fire leaves the wand as at the lantern and strikes where the wand aimed.
+            if (cast.spell != null) fire = cast.spell.tint;
+            Vector3 from = rig.TipPosition;
+            Vector3 struck = cast.aimPoint != Vector3.zero && Vector3.Distance(cast.aimPoint, Core) < height + 1f ? cast.aimPoint : Core;
+            // On the crystal's face toward the wand, not inside it (the stars would be hidden in the crystal).
+            Vector3 toWand = Vector3.ProjectOnPlane(from - struck, Vector3.up).normalized;
+            struck = new Vector3(Core.x, struck.y, Core.z) + toWand * (radius + 0.15f);
+            tip.Tint(fire.Hdr, 1f);
+            fx.Star(from, fire.Scaled(0.6f), 0.08f, 0.4f, 0.18f, 250f);
+            fx.Sparks(from, struck - from, 35f, 12, fire.color, 2f, 5f, 0.01f, 0.35f);      // small: next to the camera
+            fx.lights.Flash(from + (struck - from).normalized * 0.4f, fire.color, 5f, 5f, 0.15f);
+            fx.Star(struck, fire.Scaled(0.5f), 0.15f, 1.3f, 0.25f, 150f);
+            fx.Embers(struck, 0.2f, 12, fire.color, 0.8f, 0.03f, 1f);
+            ArenaAudio.Play(Sfx.BoltCast, from);
             fx.FloorRing(Foot, tint.Scaled(0.4f), 0.4f, 3.5f, 0.8f);
             fx.Glow(Foot, tint.Scaled(0.5f), 0.6f, 1.8f, 0.6f);
             // The hit itself: a white-teal flash in the crystal's heart, a ring around it, its outline flaring.
@@ -139,7 +160,7 @@ namespace WandQuest
             fx.AirRing(Core, tint.Scaled(0.35f), 0.3f, 1.7f, 0.45f);
             if (targetGlow != null) targetGlow.Flash(level.crystal);
             wake = 1f;
-            QuestAudio.Play(QuestSfx.CrystalRise, Core);
+            QuestAudio.Play(QuestSfx.CrystalRise, Core, 1f, 1f, 0.1f);      // a beat after the whoosh
         }
 
         private void UpdateRestoring()
@@ -170,7 +191,7 @@ namespace WandQuest
                 QuestAudio.Play(QuestSfx.CrystalSpread, Core);
             }
 
-            // For the first moments light streams from the wand into the crystal's foot.
+            // For the first moments light streams from the wand into the crystal's foot: Ignite's fire turning to teal.
             if (part < 0.2f)
             {
                 streamCarry += dt * 40f;
@@ -178,8 +199,9 @@ namespace WandQuest
                 streamCarry -= stream;
                 Vector3 from = rig.TipPosition, to = Foot + Vector3.up * 0.3f;
                 float distance = Vector3.Distance(from, to);
+                Color light = Color.Lerp(fire.color, tint.color, Mathf.Clamp01(part / 0.12f));
                 for (int i = 0; i < stream; i++)
-                    fx.Emit(fx.motes, 1, from, 0.02f, to - from, 3f, 9f, 9f, tint.color, 0.03f, distance / 9f);
+                    fx.Emit(fx.motes, 1, from, 0.02f, to - from, 3f, 9f, 9f, light, 0.03f, distance / 9f);
             }
 
             // Motes spiral up around the crystal, faster and closer as the light climbs.
@@ -200,7 +222,8 @@ namespace WandQuest
                         Random.value < 0.25f ? Color.white : tint.color, 0.05f, 1.5f);
             }
 
-            tip.Tint(tint.Hdr, 0.7f);
+            // The tip keeps Ignite's fire for a moment, then takes the crystal's light.
+            tip.Tint(Vector4.Lerp(fire.Hdr, tint.Hdr, Mathf.Clamp01((Time.time - phaseAt - 0.3f) / 0.6f)), 0.7f);
             CameraFeedback feedback = CameraFeedback.Instance;
             if (feedback != null)
             {
@@ -212,8 +235,14 @@ namespace WandQuest
 
         // ---------------------------------------------------------------- victory
 
-        private void OnVictory()
+        /// <summary>
+        /// Act I has ended (the crystal's success time is over): the burst. In short the victory follows at once;
+        /// in medium and full the vision and the stair follow (Build 2) and the crystal's light belongs to the next
+        /// act's lighting from here on.
+        /// </summary>
+        private void OnActEnded(int act, bool questGoesOn)
         {
+            if (act != 1 || phase == Phase.Restored) return;
             FxLibrary fx = FxLibrary.Instance;
             Vector3 core = Core, foot = Foot;
             phase = Phase.Restored;
@@ -224,11 +253,17 @@ namespace WandQuest
             lighting.CrystalLight = 1f;
             lighting.Spread = 1f;
 
+            // In medium and full the burst pours into the vision's beam (QuestVisionFx): no flash, no frozen frame,
+            // no exposure jump over the vision (3.5). In short (the victory follows) the burst is today's.
+            bool vision = questGoesOn;
             // The flash and the star run on unscaled time: they are what the frozen frame shows.
-            HitStop.Freeze(0.06f);
-            fx.Glow(core, HotColor(), 2.5f, 6f, 0.16f, true);
-            fx.Star(core, HotColor(), 1.5f, 6.5f, 0.45f, 60f, true);
-            fx.Streak(core, tint.Scaled(0.6f), 3f, 11f, 0.32f, true);
+            if (!vision)
+            {
+                HitStop.Freeze(0.06f);
+                fx.Glow(core, HotColor(), 2.5f, 6f, 0.16f, true);
+                fx.Star(core, HotColor(), 1.5f, 6.5f, 0.45f, 60f, true);
+                fx.Streak(core, tint.Scaled(0.6f), 3f, 11f, 0.32f, true);
+            }
             // Rings in the air and over the floor, one after the other.
             for (int i = 0; i < 3; i++)
             {
@@ -240,14 +275,14 @@ namespace WandQuest
             fx.Sparks(core, Vector3.up, 180f, 40, Color.white, 2f, 6f, 0.03f, 0.8f);
             fx.Shards(core, radius + 0.3f, Vector3.up, 180f, 24, tint.color, 2.5f, 0.18f, 1.1f);
             fx.Embers(core, radius + 0.4f, 30, tint.color, 1.4f, 0.04f, 3f);
-            fx.lights.Flash(core, tint.color, 60f, 22f, 1.2f);
+            fx.lights.Flash(core, tint.color, vision ? 20f : 60f, 22f, 1.2f);
 
             if (CameraFeedback.Instance != null)
             {
-                CameraFeedback.Instance.AddTrauma(0.5f);
-                CameraFeedback.Instance.KickFov(4f);
+                CameraFeedback.Instance.AddTrauma(vision ? 0.2f : 0.5f);
+                if (!vision) CameraFeedback.Instance.KickFov(4f);
             }
-            if (PostPulse.Instance != null)
+            if (PostPulse.Instance != null && !vision)
             {
                 // -arena-reduce-flash: no exposure jump, only the short distortion of an impact.
                 if (ArenaCommandLine.ReduceFlash) PostPulse.Instance.Pulse(PostBeat.BoltImpact, 0.01f, 0.08f, 0.2f);
@@ -282,7 +317,11 @@ namespace WandQuest
             float breath = Mathf.Sin(Time.time * (Mathf.PI * 2f * 0.25f));      // one breath every four seconds
             Show(1f, 1.3f + 1.3f * burst + 0.15f * breath);
             lighting.Breath = 1f + 0.4f * burst + 0.08f * breath;
-            QuestAudio.Hold(QuestLoop.CrystalTone, 0.22f);
+            // The tone belongs to the sanctum: full within 7 m of the crystal (the station), gone 14 m away (up the stair),
+            // so it does not play on under Acts II and III.
+            Camera view = Camera.main;
+            float near = view != null ? 1f - Mathf.Clamp01((Vector3.Distance(view.transform.position, Core) - 7f) / 7f) : 1f;
+            if (near > 0f) QuestAudio.Hold(QuestLoop.CrystalTone, 0.22f * near * near);
 
             // Motes rise slowly around the crystal; now and then a facet sparkles.
             moteCarry += Time.deltaTime * 12f;

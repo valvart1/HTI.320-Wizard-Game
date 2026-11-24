@@ -5,22 +5,28 @@ namespace WandQuest
 {
     /// <summary>
     /// The layout of the HUD's icon atlas, Assets/Quest/Textures/Gameplay/T_QGestureIcons.png (painted by the
-    /// editor script QuestGestureIcons): 4 x 2 cells of 128 px, white line art with the shape in alpha, so a
+    /// editor script QuestGestureIcons): 4 x 4 cells of 128 px, white line art with the shape in alpha, so a
     /// RawImage's colour tints it.
-    ///   top row      the four gesture movements, in the order of the arena's glyph cells
-    ///                (ArenaAssets.SpellGlyph: 0 thrust, 1 circle, 2 zigzag, 3 swipe up)
-    ///   bottom row   4 pointer ring, 5 filled pip, 6 empty pip, 7 soft glow
+    ///   row 1   the four gesture movements, in the order of the arena's glyph cells
+    ///           (ArenaAssets.SpellGlyph: 0 thrust, 1 circle, 2 zigzag, 3 swipe up)
+    ///   row 2   4 pointer ring, 5 filled pip, 6 empty pip, 7 soft glow
+    ///   row 3   8 the sideways swipe (swipe_side: ready for the Shield's switch, 2.3), 9 the keypad,
+    ///           10 the box on its stand (the code door's card), 11 an arrow (the box's side; turned for the wand cues)
+    ///   row 4   12 a computer keyboard (the code door without a keypad: the code is typed on the keyboard)
     /// </summary>
     public static class QuestHudAtlas
     {
-        public const int Columns = 4, Rows = 2, CellPixels = 128;
+        public const int Columns = 4, Rows = 4, CellPixels = 128;
         public const int Width = Columns * CellPixels, Height = Rows * CellPixels;
 
         public const int PointerRing = 4, PipDone = 5, PipOpen = 6, Glow = 7;
+        public const int SwipeSide = 8, Keypad = 9, Box = 10, Arrow = 11;
+        public const int Keyboard = 12;
 
         /// <summary>The icon cell of a gesture (WandInput's name), -1 if the gesture has no icon.</summary>
         public static int GestureCell(string gesture)
         {
+            if (string.Equals(gesture, "swipe_side", System.StringComparison.OrdinalIgnoreCase)) return SwipeSide;
             return ArenaAssets.SpellGlyph(gesture);     // 0..3, the same order as the arena's rune atlas
         }
 

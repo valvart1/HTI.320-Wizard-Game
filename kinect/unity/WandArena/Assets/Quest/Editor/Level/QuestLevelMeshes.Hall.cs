@@ -15,6 +15,7 @@ public static partial class QuestLevelMeshes
         Save(Pedestal());
         Save(Torches("QHallTorches", L.HallTorches, 0.26f));
         Save(HallFlames());
+        HallDoor();
     }
 
     /// <summary>Submeshes: 0 flagstones (M_QFlag), 1 the pale path down the middle (M_QBlocks), 2 its brass inlay (M_QBronze).</summary>

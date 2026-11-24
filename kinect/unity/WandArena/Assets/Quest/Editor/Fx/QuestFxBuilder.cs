@@ -15,7 +15,7 @@ using WandQuest;
 /// quest model (QuestWandModel) and the HUD its skin (QuestHudSkin), and last of all collects what has to be
 /// warmed up behind the start fade.
 /// </summary>
-public static class QuestFxBuilder
+public static partial class QuestFxBuilder
 {
     public static void Build(QuestBuildContext q)
     {
@@ -41,6 +41,13 @@ public static class QuestFxBuilder
         Levitation(q, root, targetGlow);
         Barrier(q, root, targetGlow);
         Crystal(q, root, lighting, targetGlow);
+
+        Dragons(q);
+        storyFx.Clear();
+        DragonFx(q, root);
+        DragonBossFx(q, root);      // the boss's effects (QuestFxBuilder.Dragon.cs)
+        CodeDoorFx(q, root);
+        World(q, root, lighting, targetGlow);       // the world's effects of Acts II-III (QuestFxBuilder.World.cs)
 
         var travel = ArenaSceneBuilder.Child("Travel", root).AddComponent<QuestTravelFx>();
         travel.level = level;
@@ -109,7 +116,7 @@ public static class QuestFxBuilder
     {
         GameObject audioRoot = ArenaSceneBuilder.Child("Audio", root);
         var audio = audioRoot.AddComponent<QuestAudio>();
-        audio.voices = new AudioSource[6];
+        audio.voices = new AudioSource[8];      // the young dragon's beats overlap: wind-up, launch, chime, strike, burst, hiss
         for (int i = 0; i < audio.voices.Length; i++) audio.voices[i] = ArenaSceneBuilder.Source("Voice" + i, audioRoot.transform, 0.6f);
         string[] loops = Enum.GetNames(typeof(QuestLoop));
         audio.loops = new AudioSource[loops.Length];
@@ -327,6 +334,21 @@ public static class QuestFxBuilder
             if (glow != null && glow.name == "WallSigil") glow.sharedMaterial = QuestFxAssets.Load(QuestFxAssets.Sigil);
     }
 
+    // ------------------------------------------------------------------ the dragon
+
+    /// <summary>
+    /// The real dragon from Dragon.fbx under both wrappers (the boss under level.dragon at scale 1, the young one
+    /// under level.smallDragon at the row's scale: the scene check fits it to the corridor), beside the frame's
+    /// grey box. Without the FBX the grey box stays alone (QuestDragonModel.Use picks it).
+    /// </summary>
+    private static void Dragons(QuestBuildContext q)
+    {
+        QuestStageEntry young = q.spells.Stage(QuestStage.CorridorDragon);
+        QuestDragonModel boss = QuestDragonAssets.Build(q.level.dragon, false, 1f);
+        QuestDragonModel small = QuestDragonAssets.Build(q.level.smallDragon, true, young != null ? young.dragon.scale : 0.35f);
+        Debug.Log("[QuestFxBuilder] dragon: " + (boss != null && small != null ? "Dragon.fbx under both wrappers" : "the grey box only (no Dragon.fbx)"));
+    }
+
     // ------------------------------------------------------------------ warm-up
 
     private const int MaxSamples = 60, SampleColumns = 10;
@@ -362,10 +384,33 @@ public static class QuestFxBuilder
                 }
             }
         }
-        for (int i = 1; i < q.level.rooms.Length; i++) Collect(q.level.rooms[i].GetComponentsInChildren<Renderer>(true));
-        Collect(q.fxRoot.GetComponentsInChildren<Renderer>(true));
+        // Act I's rooms first (room 0 is in view at the start). Rooms 4-7, the dragons, the length parts and the
+        // new stages' targets are left out: the short length never shows them, and Build 1 and 2 warm them in a
+        // second list behind the start fade in medium and full (QUEST-SPEC-ACTS-2-3.md 8.4).
+        var later = new List<Transform>();
+        for (int i = 4; i < q.level.rooms.Length; i++) if (q.level.rooms[i] != null) later.Add(q.level.rooms[i].transform);
+        if (q.level.dragon != null) later.Add(q.level.dragon);
+        if (q.level.smallDragon != null) later.Add(q.level.smallDragon);
+        foreach (QuestLengthPart part in q.level.lengthParts) if (part.part != null) later.Add(part.part.transform);
+        foreach (QuestTarget target in q.level.targets) if (target != null && target.stage > QuestStage.Crystal) later.Add(target.transform);
+        foreach (Transform anchor in q.level.anchors) if (anchor != null) later.Add(anchor);
+        foreach (Transform anchor in q.level.dragonAnchors) if (anchor != null) later.Add(anchor);
+        later.AddRange(storyFx);        // the storyline's effects (QuestFxBuilder.Story.cs)
+        Renderer[] ActOne(Renderer[] renderers)
+        {
+            var kept = new List<Renderer>();
+            foreach (Renderer renderer in renderers)
+            {
+                bool skip = false;
+                foreach (Transform root in later) skip |= renderer.transform.IsChildOf(root);
+                if (!skip) kept.Add(renderer);
+            }
+            return kept.ToArray();
+        }
+        for (int i = 1; i < Mathf.Min(4, q.level.rooms.Length); i++) Collect(ActOne(q.level.rooms[i].GetComponentsInChildren<Renderer>(true)));
+        Collect(ActOne(q.fxRoot.GetComponentsInChildren<Renderer>(true)));
         Collect(q.arena.wandRig.GetComponentsInChildren<Renderer>(true));
-        foreach (GameObject sceneRoot in SceneManager.GetActiveScene().GetRootGameObjects()) Collect(sceneRoot.GetComponentsInChildren<Renderer>(true));
+        foreach (GameObject sceneRoot in SceneManager.GetActiveScene().GetRootGameObjects()) Collect(ActOne(sceneRoot.GetComponentsInChildren<Renderer>(true)));
         parent.gameObject.SetActive(false);
 
         // The HUD's texts, and every letter in them or in the spell table that is not plain ASCII.
@@ -388,10 +433,18 @@ public static class QuestFxBuilder
             Letters(spell.displayName);
             Letters(spell.displayName.ToUpperInvariant());
             Letters(spell.gestureLabel);
-            Letters(spell.objective);
-            Letters(spell.hint);
+        }
+        foreach (QuestStageEntry row in q.spells.stages)
+        {
+            Letters(row.helpedText);
+            foreach (QuestStepEntry step in row.steps)
+            {
+                Letters(step.objective);
+                Letters(step.targetName);
+            }
         }
         prewarm.texts = texts.ToArray();
+        PrewarmStory(q, root, later);
         prewarm.extraGlyphs = new string(new List<char>(extra).ToArray());
 
         q.arena.prewarm.Add(prewarm);

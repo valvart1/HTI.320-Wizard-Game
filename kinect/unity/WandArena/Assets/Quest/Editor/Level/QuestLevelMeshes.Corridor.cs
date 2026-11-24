@@ -12,11 +12,17 @@ public static partial class QuestLevelMeshes
     // The niches: in the middle of the four bays between the ribs, on both walls, three wall courses high.
     private static readonly float[] CorridorNicheZ = { 28.55f, 30.85f, 33.15f, 35.45f };
     private const float CorridorCourse = 0.6f, CorridorNicheHalf = 0.55f;
+    private const float BreachRibWidth = 0.42f, BreachRibDepth = 0.13f;     // every rib of the vault
 
     private static void Corridor()
     {
         Save(CorridorFloor());
-        Save(CorridorStone());
+        // The vault between the ribs at z 34.3 and 36.6 is laid in a second mesh, the patch that only the short
+        // length shows (VaultPatch); the medium and full lengths show the breach there (QuestLevelMeshes.Breach.cs).
+        // Together the two meshes are exactly today's corridor.
+        var patch = new QuestPaintBuilder { UvScale = CorridorStoneUvScale };
+        Save(CorridorStone(patch));
+        Save(patch.ToPaintedMesh("QCorridorVaultPatch", CorridorOcclusion));
         Save(BarrierRunes());
         var torches = new List<L.Torch>(L.CorridorTorches);
         torches.AddRange(L.CorridorNearTorches);
@@ -24,6 +30,7 @@ public static partial class QuestLevelMeshes
         var flames = new List<QuestMeshKit.Flame>();
         TorchFlames(flames, torches.ToArray());
         Save(QuestMeshKit.FlameMesh("QCorridorFlames", flames));
+        Breach();
     }
 
     /// <summary>
@@ -77,9 +84,31 @@ public static partial class QuestLevelMeshes
     /// the vault with a pilaster under each, the barrier's arch built of rune stones with a keystone, niches
     /// with a relief or an urn, and a few fallen stones.
     /// </summary>
-    private static Mesh CorridorStone()
+    private const float CorridorStoneUvScale = 1.6f;
+
+    /// <summary>
+    /// Where the breach is in vault course k (0..11, spring to spring): from 'near' to 'far' along z. A stone of
+    /// that course whose middle lies there belongs to the patch. Where the ribs are broken off near the crown
+    /// the hole reaches past them.
+    /// </summary>
+    private static (float near, float far) BreachRange(int course)
     {
-        var b = new QuestPaintBuilder { UvScale = 1.6f };
+        bool crown = course >= L.BreachCrownFirst && course <= L.BreachCrownLast;
+        return crown ? (L.BreachCrownNearZ, L.BreachCrownFarZ) : (L.BreachNearZ, L.BreachFarZ);
+    }
+
+    private static bool IsBreachRib(float z) => Mathf.Abs(z - L.BreachNearZ) < 0.01f || Mathf.Abs(z - L.BreachFarZ) < 0.01f;
+
+    /// <summary>The corridor stone's creases: upright surfaces darken toward the floor; everything darkens a little up in the vault.</summary>
+    private static float CorridorOcclusion(Vector3 p, Vector3 n)
+    {
+        if (n.y < -0.9f && p.y < 1f) return 0.55f;
+        return Open(p.y, 0.9f, 0.55f) * Mathf.Lerp(1f, 0.7f, Smooth(L.CorridorSpring, L.CorridorSpring + L.CorridorHalfWidth, p.y));
+    }
+
+    private static Mesh CorridorStone(QuestPaintBuilder patch)
+    {
+        var b = new QuestPaintBuilder { UvScale = CorridorStoneUvScale };
         var random = new System.Random(53);
         float w = L.CorridorHalfWidth, spring = L.CorridorSpring, z0 = L.CorridorStartZ, z1 = L.CorridorEndZ, length = z1 - z0;
 
@@ -87,11 +116,20 @@ public static partial class QuestLevelMeshes
         var shellInward = new List<Vector2>();
         List<Vector2> shell = CorridorSection(1, 12, shellInward);
         b.Tint = Backing(CoolGrey);
+        patch.Tint = b.Tint;
         for (int i = 0; i + 1 < shell.Count; i++)
         {
             Vector2 p = shell[i], q = shell[i + 1], inside = (shellInward[i] + shellInward[i + 1]) * 0.5f;
-            QuestMeshKit.Quad(b, new Vector3(p.x, p.y, z0), new Vector3(q.x, q.y, z0), new Vector3(q.x, q.y, z1), new Vector3(p.x, p.y, z1),
-                              new Vector3(inside.x, inside.y, 0f));
+            var facing = new Vector3(inside.x, inside.y, 0f);
+            void Piece(QuestPaintBuilder to, float from, float until) =>
+                QuestMeshKit.Quad(to, new Vector3(p.x, p.y, from), new Vector3(q.x, q.y, from), new Vector3(q.x, q.y, until), new Vector3(p.x, p.y, until), facing);
+            // The two wall pieces run the whole length; each piece of the vault leaves its stretch of the breach to the patch.
+            bool vault = i >= 1 && i <= shell.Count - 3;
+            if (!vault) { Piece(b, z0, z1); continue; }
+            (float near, float far) = BreachRange(i - 1);
+            Piece(b, z0, near);
+            Piece(patch, near, far);
+            Piece(b, far, z1);
         }
 
         // ---- the walls: a plinth course, then three courses that stop at every niche.
@@ -124,14 +162,25 @@ public static partial class QuestLevelMeshes
             Vector2 p = arc[i], q = arc[i + 1];
             Vector2 up = (q - p).normalized;
             var course = new QuestMeshKit.Frame(new Vector3(p.x, p.y, z0), Vector3.forward, new Vector3(up.x, up.y, 0f));
-            QuestMeshKit.Masonry(b, course, 0f, length, 0f, (q - p).magnitude, 1f, 0.7f, 1.4f, CoolGrey, 130 + i);
+            (float near, float far) = BreachRange(i);
+            QuestMeshKit.Masonry(b, course, 0f, length, 0f, (q - p).magnitude, 1f, 0.7f, 1.4f, CoolGrey, 130 + i, null, 0.03f, null, 0f,
+                                 patch, stone => stone.center.x + z0 >= near && stone.center.x + z0 <= far, null);
         }
 
         // ---- ribs with a pilaster under each.
         foreach (float z in L.CorridorRibZ)
         {
             b.Tint = QuestMeshKit.BlockTone(CoolGrey, random);
-            QuestMeshKit.Rib(b, arc, arcInward, z, 0.42f, 0.13f);
+            if (IsBreachRib(z))
+            {
+                // The two ribs at the breach are broken off near the crown: that part of them is the patch's.
+                patch.Tint = b.Tint;
+                int first = L.BreachCrownFirst, last = L.BreachCrownLast + 1;      // arc points bounding the broken courses
+                QuestMeshKit.Rib(b, arc.GetRange(0, first + 1), arcInward.GetRange(0, first + 1), z, BreachRibWidth, BreachRibDepth);
+                QuestMeshKit.Rib(patch, arc.GetRange(first, last - first + 1), arcInward.GetRange(first, last - first + 1), z, BreachRibWidth, BreachRibDepth);
+                QuestMeshKit.Rib(b, arc.GetRange(last, arc.Count - last), arcInward.GetRange(last, arc.Count - last), z, BreachRibWidth, BreachRibDepth);
+            }
+            else QuestMeshKit.Rib(b, arc, arcInward, z, BreachRibWidth, BreachRibDepth);
             for (int side = -1; side <= 1; side += 2)
             {
                 float x = side * (w - 0.065f);
@@ -209,12 +258,7 @@ public static partial class QuestLevelMeshes
         QuestMeshKit.Rubble(b, new Vector3(-1.6f, 0f, 29.5f), 0.45f, 7, CoolGrey, 71, 0.2f);
         QuestMeshKit.Rubble(b, new Vector3(1.75f, 0f, 35.5f), 0.4f, 6, CoolGrey, 72, 0.18f);
 
-        return b.ToPaintedMesh("QCorridorStone", (p, n) =>
-        {
-            // Upright surfaces darken toward the floor; everything darkens a little up in the vault.
-            if (n.y < -0.9f && p.y < 1f) return 0.55f;
-            return Open(p.y, 0.9f, 0.55f) * Mathf.Lerp(1f, 0.7f, Smooth(spring, spring + w, p.y));
-        });
+        return b.ToPaintedMesh("QCorridorStone", CorridorOcclusion);
     }
 
     /// <summary>

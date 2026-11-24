@@ -9,8 +9,13 @@ using WandQuest;
 ///   Aim           QuestAim (is the wand on the target? writes QuestTarget.Highlight)
 ///   Plank         PlankController (the levitated plank)
 ///   CameraMover   QuestCameraMover (glides the CameraRig between the stations)
-///   Arduino       QuestArduino (LED and buzzer commands on success)
+///   Dragon        QuestDragon (the young dragon: its moves, clips, fireballs and attack windows)
+///   Keypad        QuestKeypad (the box's keypad: the code door's code and clock, the operator keys)
+///   Arduino       QuestArduino (the box's commands: successes, SHOW, the code door, ward hits)
 ///   Autopilot     QuestAutopilot (does nothing unless started with -quest-autopilot)
+///   TitleAudio    QuestTitleAudio (the title screen's music; QuestDirector.Title.cs)
+///   Keeper        QuestNarrator (the Keeper's ten lines; the prologue and the holds wait for him)
+///   Presenter     QuestPresenterOverlay (F1: the presenter's panel)
 /// plus the HUD canvas (QuestHudBuilder) and the restart fade. F2 (QuestSceneSwitch) needs no object: it
 /// creates itself when the game starts.
 /// </summary>
@@ -45,7 +50,18 @@ public static class QuestGameplayBuilder
         mover.rig = q.arena.cameraRig;
         mover.level = q.level;
 
-        ArenaSceneBuilder.Child("Arduino", root).AddComponent<QuestArduino>().events = q.events;
+        var dragon = ArenaSceneBuilder.Child("Dragon", root).AddComponent<QuestDragon>();
+        dragon.events = q.events;
+        dragon.level = q.level;
+        dragon.director = director;
+
+        var keypad = ArenaSceneBuilder.Child("Keypad", root).AddComponent<QuestKeypad>();
+        keypad.events = q.events;
+        keypad.director = director;
+
+        var arduino = ArenaSceneBuilder.Child("Arduino", root).AddComponent<QuestArduino>();
+        arduino.events = q.events;
+        arduino.keypad = keypad;
 
         var autopilot = ArenaSceneBuilder.Child("Autopilot", root).AddComponent<QuestAutopilot>();
         autopilot.events = q.events;
@@ -53,12 +69,26 @@ public static class QuestGameplayBuilder
         autopilot.director = director;
         autopilot.plank = plank;
         autopilot.viewCamera = camera;
+        autopilot.keypad = keypad;
+        autopilot.dragon = dragon;
+
+        var titleAudio = ArenaSceneBuilder.Child("TitleAudio", root).AddComponent<QuestTitleAudio>();
+        titleAudio.events = q.events;      // its 2D source is made at run time (none with -arena-mute)
+        titleAudio.director = director;
+
+        var narrator = ArenaSceneBuilder.Child("Keeper", root).AddComponent<QuestNarrator>();
+        narrator.events = q.events;        // its 2D voice is made at run time (none with -arena-mute: the events still come)
+        director.narrator = narrator;
+
+        ArenaSceneBuilder.Child("Presenter", root).AddComponent<QuestPresenterOverlay>().director = director;
 
         director.aim = aim;
         director.plank = plank;
         director.mover = mover;
+        director.dragon = dragon;
+        director.keypad = keypad;
         director.fade = QuestHudBuilder.Fade();
-        QuestHudBuilder.Build(q, director, aim, plank, QuestGestureIcons.Load());
+        QuestHudBuilder.Build(q, director, aim, plank, QuestGestureIcons.Load(), keypad, dragon);
 
         Check(director, aim, plank, mover, autopilot, q);
     }
@@ -79,8 +109,12 @@ public static class QuestGameplayBuilder
         Need(q.arena.hudCanvas, "the HUD canvas");
         Need(q.events.spells, "the spell table");
         Need(q.level.plank != null ? q.level.plank.transform : null, "level.plank");
+        Need(director.dragon, "director.dragon");
+        Need(director.keypad, "director.keypad");
+        Need(q.level.smallDragon, "level.smallDragon (the young dragon's wrapper)");
         if (missing.Count > 0)
             throw new System.InvalidOperationException("[QuestGameplayBuilder] Missing references: " + string.Join(", ", missing));
-        Debug.Log("[QuestGameplayBuilder] Built the gameplay: director, aim, plank, camera mover, Arduino, autopilot, HUD");
+        Debug.Log("[QuestGameplayBuilder] Built the gameplay: director, aim, plank, camera mover, dragon, keypad, Arduino, autopilot, title audio, the Keeper, presenter panel, HUD" +
+                  (q.level.titlePose != null ? "; the title pose is there (the title screen plays)" : "; no title pose yet: the quest starts at the lantern"));
     }
 }

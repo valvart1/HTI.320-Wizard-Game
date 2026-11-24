@@ -53,8 +53,19 @@ namespace WandQuest
             if (cast.spell == null) return;
             Tint tint = cast.spell.tint;
             ribbon.EndSuccess(tint);
-            glyph.Pop(cast.spell.GlyphCell, tint.Hdr);
+            glyph.Pop(Glyph(cast.spell), tint.Hdr);
             tip.Tint(tint.Hdr, 1f);
+        }
+
+        /// <summary>
+        /// The rune that pops out of the tip: the arena's glyph of the spell's gesture. A gesture the arena has no
+        /// glyph for (the sideways swipe, if the Shield moves to it) shows the Shield's own rune, the arena's shield.
+        /// </summary>
+        private static int Glyph(QuestSpellEntry spell)
+        {
+            int cell = spell.GlyphCell;
+            if (cell < 0 && spell.spell == QuestSpell.Shield) cell = ArenaAssets.SpellGlyph("shield");
+            return cell;
         }
 
         private void OnSpellFizzled(QuestFizzle why, QuestCast cast)
@@ -71,7 +82,7 @@ namespace WandQuest
                     // A real spell, only not the one this obstacle needs: its glyph flickers faintly and is snuffed.
                     // (Popped here and not by the fizzle, which would use the arena's colour for that gesture.)
                     fizzle.Play("unrecognized", "");
-                    if (cast.spell != null) glyph.Pop(cast.spell.GlyphCell, cast.spell.tint.Hdr, 0.35f);
+                    if (cast.spell != null) glyph.Pop(Glyph(cast.spell), cast.spell.tint.Hdr, 0.35f);
                     QuestAudio.Play(QuestSfx.Wrong, rig.TipPosition, 0.6f);
                     break;
 

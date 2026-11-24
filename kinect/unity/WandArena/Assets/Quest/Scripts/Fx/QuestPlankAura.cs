@@ -3,7 +3,7 @@ using UnityEngine;
 namespace WandQuest
 {
     /// <summary>
-    /// The light on the plank itself. It never covers the wood: it is a rim around the plank's silhouette (the
+    /// The light on a carried object itself (the plank; a second instance dresses the key, carryIndex). It never covers the wood: it is a rim around the plank's silhouette (the
     /// hull mesh the scene builder made from the level's plank, shader Quest/Ghost) and, while the plank floats,
     /// a soft glow underneath it.
     ///  - aimed at (QuestTarget.Highlight, read through QuestTargetGlow.Level): a thin pulsing rim
@@ -17,6 +17,8 @@ namespace WandQuest
         [Header("Scene references")]
         public QuestLevel level;
         public QuestTargetGlow targetGlow;
+        [Tooltip("The carry this rim dresses (QuestLevel.carries; 0 = the plank): its target and size.")]
+        public int carryIndex;
         public Renderer rim;                // the hull with Quest/Ghost: the bright line
         public Renderer halo;               // the same again, wider and faint
         public Renderer underGlow;          // a soft card lying under the plank
@@ -31,7 +33,7 @@ namespace WandQuest
 
         private MaterialPropertyBlock block;
         private Vector4 color = Vector4.one;
-        private float carried, carryWanted, floor;
+        private float carriedLevel, carryWanted, floor;
         private bool visible = true;
 
         private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -39,6 +41,11 @@ namespace WandQuest
         private static readonly int WidthId = Shader.PropertyToID("_Width");
         private static readonly int PixelsId = Shader.PropertyToID("_Pixels");
         private static readonly int FloorId = Shader.PropertyToID("_FloorY");
+
+        /// <summary>The carried target this rim dresses (the plank).</summary>
+        public QuestTarget Carried => carryIndex >= 0 && carryIndex < level.carries.Length && level.carries[carryIndex].IsSet ? level.carries[carryIndex].target : level.plank;
+
+        private Vector3 Size => carryIndex >= 0 && carryIndex < level.carries.Length && level.carries[carryIndex].IsSet ? level.carries[carryIndex].size : level.plankSize;
 
         private void Awake()
         {
@@ -52,7 +59,9 @@ namespace WandQuest
             QuestSpellEntry spell = spells != null ? spells.For(QuestSpell.Levitation) : null;
             if (spell != null) color = spell.tint.Hdr;
             // The ground the plank lies on (the level puts the plank's underside on it): the rim stays above it.
-            floor = level.plank.transform.position.y - level.plankSize.y * 0.5f + 0.006f;
+            // A carry that hangs in the air (the key: a negative hover) has no ground under it to keep out of.
+            bool hangs = carryIndex >= 0 && carryIndex < level.carries.Length && level.carries[carryIndex].IsSet && level.carries[carryIndex].hover < 0f;
+            floor = hangs ? -1000f : Carried.transform.position.y - Size.y * 0.5f + 0.006f;
         }
 
         /// <summary>The plank is held by the spell: a steady rim and the glow underneath. Call every frame; it fades when you stop.</summary>
@@ -63,31 +72,32 @@ namespace WandQuest
 
         private void LateUpdate()
         {
-            carried = Mathf.MoveTowards(carried, carryWanted, Time.deltaTime * 2.5f);
+            QuestTarget target = Carried;
+            carriedLevel = Mathf.MoveTowards(carriedLevel, carryWanted, Time.deltaTime * 2.5f);
             carryWanted = 0f;       // must be asked for again next frame
-            float aimed = Mathf.Clamp01(targetGlow.Level(level.plank));
-            if (carried + aimed <= 0.003f || !level.plank.gameObject.activeInHierarchy)
+            float aimed = Mathf.Clamp01(targetGlow.Level(target));
+            if (carriedLevel + aimed <= 0.003f || !target.gameObject.activeInHierarchy)
             {
                 SetVisible(false);
                 return;
             }
             SetVisible(true);
 
-            Transform plank = level.plank.transform;
+            Transform plank = target.transform;
             rim.transform.SetPositionAndRotation(plank.position, plank.rotation);
             halo.transform.SetPositionAndRotation(plank.position, plank.rotation);
             float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f);
-            float line = Mathf.Max(aimLevel * aimed * pulse, carryLevel * carried);
+            float line = Mathf.Max(aimLevel * aimed * pulse, carryLevel * carriedLevel);
             Hull(rim, line, 0.006f, 2.2f);
-            Hull(halo, haloLevel * Mathf.Max(aimed, carried), 0.03f, 6f);
+            Hull(halo, haloLevel * Mathf.Max(aimed, carriedLevel), 0.03f, 6f);
 
-            bool glow = carried > 0.003f;
+            bool glow = carriedLevel > 0.003f;
             if (underGlow.enabled != glow) underGlow.enabled = glow;
             if (!glow) return;
-            Vector3 size = level.plankSize;
+            Vector3 size = Size;
             underGlow.transform.SetPositionAndRotation(plank.position - plank.up * (size.y * 0.5f + 0.05f), plank.rotation);
             underGlow.transform.localScale = new Vector3(size.x * underGlowScale.x, 1f, size.z * underGlowScale.y);
-            float k = underGlowLevel * carried;
+            float k = underGlowLevel * carriedLevel;
             block.SetVector(ColorId, new Vector4(color.x * k, color.y * k, color.z * k, 1f));
             underGlow.SetPropertyBlock(block);
         }

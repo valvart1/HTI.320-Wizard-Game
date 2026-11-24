@@ -1,4 +1,4 @@
-// The crystal. QuestCrystalFx.cs raises _Power from 0 to 1 during Restoration.
+// The crystal. QuestCrystalFx.cs raises _Power from 0 to 1 as it wakes (Ignite since decision 48; Restoration before).
 //  - powerless: smoky dark quartz. Two layers of structure lie inside it (pale veils 10 cm deep, a slower
 //    cloud 38 cm deep); they shift against each other when the camera moves, which is what makes the stone
 //    look deep. Its edges catch the moon (a cold rim), and far inside, around the crystal's axis, an ember
@@ -76,6 +76,8 @@ Shader "Quest/Crystal"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            // Light layers (URP rendering layers for lights), as in Quest/Surface (QUEST-SPEC-ACTS-2-3.md 8.3).
+            #pragma multi_compile_fragment _ _LIGHT_LAYERS
             #pragma multi_compile_fog
 
             #define _SPECULAR_COLOR 1       // URP's Blinn-Phong only adds highlights when this is defined

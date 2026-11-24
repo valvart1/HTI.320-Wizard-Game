@@ -55,3 +55,52 @@ level's shader `Quest/Surface` (the same packing URP/Lit reads).
   - `plastered_stone_wall_diff_1k.jpg`: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_stone_wall/plastered_stone_wall_diff_1k.jpg
   - `plastered_stone_wall_nor_gl_1k.jpg`: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_stone_wall/plastered_stone_wall_nor_gl_1k.jpg
   - `plastered_stone_wall_arm_1k.jpg`: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_stone_wall/plastered_stone_wall_arm_1k.jpg
+
+## Font of the title screen in `Assets/Quest/Art/Fx/Title/`
+
+The title "Wizard Quest", its subtitle and the title screen's prompts are set in the **IM FELL** types, digitized
+and furnished by **Igino Marini** (https://iginomarini.com) from the Fell Types of Dr John Fell (17th century).
+Licensed under the **SIL Open Font License, Version 1.1** (https://openfontlicense.org): free to use, embed and
+redistribute with the software, the license text travelling with the font (`OFL.txt` beside it). Downloaded from the
+google/fonts repository on GitHub. The fonts themselves are unmodified; the title's 3D letters are meshes made from
+their outlines in Blender (`TitleLetters.blender.py`: the curves thinned, extruded and bevelled, written as
+`TitleLetters.obj` and `TitleSubtitle.obj`).
+
+- IM Fell English SC (the title, the prompts): `IMFeENsc28P.ttf`
+  - Page: https://fonts.google.com/specimen/IM+Fell+English+SC
+  - File: https://raw.githubusercontent.com/google/fonts/main/ofl/imfellenglishsc/IMFeENsc28P.ttf
+  - Copyright (c) 2010, Igino Marini (mail@iginomarini.com), Reserved Font Name "IM FELL English SC"
+- IM Fell English Italic (the subtitle "The Light of the Castle"): `IMFeENit28P.ttf`
+  - Page: https://fonts.google.com/specimen/IM+Fell+English
+  - File: https://raw.githubusercontent.com/google/fonts/main/ofl/imfellenglish/IMFeENit28P.ttf
+  - Copyright (c) 2010, Igino Marini (mail@iginomarini.com), Reserved Font Name "IM FELL English"
+- License text: https://raw.githubusercontent.com/google/fonts/main/ofl/imfellenglishsc/OFL.txt (`OFL.txt`)
+
+## The music in `Assets/Quest/Audio/Music/`
+
+Composed for Wizard Quest note by note as General MIDI (`Tools/sound/music/`: `compose.py`, `act12.py`, `fight.py`,
+`cues.py`) and rendered with FluidSynth (LGPL 2.1, a tool only: nothing of it is in the game) and the **MuseScore
+General** SoundFont, version 0.2 (13 May 2020), by S. Christian Collins, MIT licence. Downloaded from
+https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/ (`MuseScore_General.sf2`); the SoundFont itself is
+not in the repository, only the rendered OGG files. Its licence asks that these notices travel with derivative work:
+
+- MuseScore_General.sf2: FluidR3 (original version) by Frank Wen, Copyright (c) 2000-02; Mono conversion
+  (FluidR3Mono) by Michael Cowgill, Copyright (c) 2014-17; adaptation for MuseScore_General.sf2 by S. Christian
+  Collins, Copyright (c) 2018-19; Temple Blocks instrument provided by Ethan Winer, Copyright (c) 2002; Drumline
+  Cymbals provided by Michael Schorsch, Copyright (c) 2016. MuseScore_General.sf2 is shared under the MIT license as
+  described in COPYING, as was FluidR3Mono and FluidR3 before it.
+- COPYING: Mono version: Copyright (c) 2014-16 Michael Cowgill. Copyright (c) 2000-2002, 2008 Frank Wen
+  <getfrank@gmail.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+  the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+  WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -1,0 +1,12 @@
+# The Keeper's lines (narrator: ElevenLabs "Spuds Oxley - Grandpa", light finish, no echo; Tools/sound/voice/clean.sh).
+# key | where it plays | subtitle
+k01-title-greeting | title: a player stands ready (replaces TitleOpening) | A wizard, at last. Step into the circle, and let us begin.
+k02-prologue-1 | prologue beat 1: the castle glowing gold under the moon | Long ago, this castle held a light that never faded. I was its keeper.
+k03-prologue-2 | prologue beat 2: the crystal shining, warm windows | For sixty winters I tended it, and the valley lived in its warmth.
+k04-prologue-3 | prologue beat 3: a shadow crosses the moon, the castle goes dark | Then the dragon came. It tore the light from the crystal and carried it to its mountain lair.
+k05-prologue-4 | prologue beat 4: darkness, embers | I tried to stop it. I failed.
+k06-prologue-5 | prologue beat 5: the camera turns to the castle, the dive follows | Now only you can bring the light home, young wizard.
+k07-vision | the sanctum's vision (end of Act I): the far wall opens after it | There. The thief I could not stop. It waits above, on my mountain.
+k08-yard | the yard, before the dragon: it lands after his last word | This is where I fell. Raise your shield, wizard, and do not falter.
+k09-final-crystal | the cave: the final crystal goes live after it | The heart of my light. Bring it home.
+k10-dawn | the dawn: the victory screen after it | The light is free. Now, at last, I can rest. Thank you, wizard.

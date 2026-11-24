@@ -41,8 +41,15 @@ public static partial class QuestLevelLighting
         Chasm(level.rooms[1].transform);
         Corridor(level.rooms[2].transform);
         Sanctum(level, level.rooms[3].transform);
+        Story(level.rooms[2].transform);
+        Act2(q);
+        Act3(q);
         QuestLevelLightGrade.Scene(q, level.restoredLights[0]);
     }
+
+    // Acts II and III's light and air (QuestLevelLighting.Act2.cs, .Act3.cs; partial methods).
+    static partial void Act2(QuestBuildContext q);
+    static partial void Act3(QuestBuildContext q);
 
     // ------------------------------------------------------------------ the moon
 

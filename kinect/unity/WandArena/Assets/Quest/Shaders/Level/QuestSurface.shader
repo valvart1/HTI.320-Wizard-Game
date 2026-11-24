@@ -79,6 +79,9 @@ Shader "Quest/Surface"
             // The moon only enters through three openings painted into its cookie: without this the whole
             // temple would stand in moonlight.
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            // Light layers (URP rendering layers for lights): the stair shaft and the gate chamber are lit only by
+            // their own lights. Without this variant a surface ignores the layers (QUEST-SPEC-ACTS-2-3.md 8.3).
+            #pragma multi_compile_fragment _ _LIGHT_LAYERS
             #pragma multi_compile_fog
             // Set on materials that must not mirror the reflection cubemap (rough stone in a dark room).
             #pragma shader_feature_local_fragment _ENVIRONMENTREFLECTIONS_OFF

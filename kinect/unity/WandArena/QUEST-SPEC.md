@@ -1,7 +1,11 @@
 # Wizard Quest: build spec
 
 Status: **spec, ready to build** (2026-11-19). The plan this implements: [`kinect/QUEST-PLAN.md`](../../QUEST-PLAN.md).
-> **Proposed addition, under team review (2026-11-20):** Acts II and III, in [`QUEST-SPEC-ACTS-2-3.md`](QUEST-SPEC-ACTS-2-3.md). Nothing in it is built yet.
+> **Addition (2026-11-20):** the dragon storyline (a code door and a young dragon in Act I, the stair up, the dragon in the castle's yard, the final crystal), in [`QUEST-SPEC-ACTS-2-3.md`](QUEST-SPEC-ACTS-2-3.md). Build 1 (the code door and the young dragon) is built; Build 2 (the rest of the medium length) is being built.
+>
+> **THE PLAYER DOES IT (team decision, 2026-11-21):** nothing completes an action for the player, in any length, Act I included: no step solves itself, there is no "any gesture" help, the plank never goes in by itself and is never pulled toward its slot, and the operator's skip key is **Enter** (N stays as its alias for the test tools). The help that stays only guides. Details: decision 47 in section 0 of [`QUEST-SPEC-ACTS-2-3.md`](QUEST-SPEC-ACTS-2-3.md). It wins over anything below.
+>
+> **ONE GESTURE, ONE SPELL (decision 48, 2026-11-23):** each gesture casts one story spell everywhere: thrust = **Ignite** (the lantern and both crystals), circle = **Shield** only, zigzag = **Disintegration**, swipe up = **Levitation** (the plank and the gate key). **Restoration is retired**: the sanctum's crystal is woken with Ignite ("Wake the crystal with light"; on the basic box `FIRE` x 6 instead of `LIGHT` x 6), and the plank is lifted with the swipe up, not the circle. The tables below (2, the stage rows, the Restoration effect) show the old mapping. Details: decision 48 in section 0 of [`QUEST-SPEC-ACTS-2-3.md`](QUEST-SPEC-ACTS-2-3.md); what the game does today: [`QUEST-README.md`](QUEST-README.md). It wins over anything below.
 
 The quest is a second scene in the WandArena Unity project. The player walks (the camera glides) through a
 temple and solves four obstacles with four spells. Three builders work in parallel:
@@ -36,6 +40,7 @@ helper (9) still hold. What differs:
 | 2.3 stations | `Station2_Barrier` at z 26.5, 1 degree down, the barrier 5.5 m ahead | the barrier is looked at from the cave's far ledge, z 24.2, 5 degrees up and 7.8 m away, so the whole arch is below the HUD card. Path 2 takes 6.2 s (`QuestLevelLayout`) |
 | 2.4 light | only the moon casts shadows, nothing else darkens | still only the moon casts shadows, but the lantern's pillar shadows are painted cards (`Quest/Light/Shadow`) and the quest's camera uses its own URP renderer with ambient occlusion (`QuestLevelRenderer`); the arena's renderer is unchanged. A moon-blue fill comes up with the fire in the hall |
 | 2.6 props | (the cave's rock, kerb and bridge remains are not described) | bedded rock, broken needles in the pit, a ruined kerb and wall, one rope of the old bridge across the gap (`QuestLevelMeshes.Chasm.cs`) |
+| 3.1 help and keys | 20 s hint, 45 s whole-screen aim, nothing solved for the player | as the spec, again: the polished game had added "any gesture" at 75 s and "solves itself" at 105 s (and the plank going in by itself), and THE PLAYER DOES IT (21 Nov 2026) removed them. At 45 s a near miss counts too. The operator's skip is Enter, counted as skipped on the end screen; sections 3.1, 3.4 and 3.7 are updated for it |
 | 3.7 HUD | objective card bottom centre, hint above it, status chip top left, presence message in the middle | card top centre with the hint strip hung under it, status chip bottom left (frame rate only with F1), presence message in the lower third, the victory countdown under the subtitle at the top |
 | 3.8 fake mode | only when no WandBridge is heard | also when the bridge runs without a Kinect: after 6 s of `sensor: unavailable` the mouse and keys take over, and hand back when the sensor returns (`QuestNoKinect`) |
 | 3.9 autopilot | listens on every interface | test runs listen on 127.0.0.1 only (`-quest-loopback`, `QuestTestNetwork`) |
@@ -224,9 +229,11 @@ Timeouts and keys:
   plank held) -> `Restarting`, so the next player starts at the beginning. At the Lantern nothing happens.
 - **Stuck at an obstacle**: 20 s in `Aiming` without a success: the hint line pulses and the target's
   highlight "beacons" (0.25, pulsing) even when not aimed at. 45 s: the aim assist covers the whole screen.
-  The player must still cast the right gesture: nothing is solved for them.
-- **R** restarts now. **N** skips the current obstacle as if the right spell had hit (for the person running
-  the demo; logs `[Quest] skip`). **F2** switches between the quest and the arena (3.8). F1, H, `[`, `]` and
+  The player must still cast the right gesture: nothing is solved for them (THE PLAYER DOES IT, 21 Nov 2026,
+  keeps this in every length).
+- **R** restarts now. **Enter** (Return or the numpad's Enter) skips the current obstacle as if the right spell
+  had hit (for the person running the demo; logs `[Quest] skip <stage> <phase> (operator)`); **N** stays as its
+  alias for the test tools. **F2** switches between the quest and the arena (3.8). F1, H, `[`, `]` and
   hold-Esc-to-quit come from the arena's `ArenaHotkeys`, which the scene already has.
 - A restart is always a scene reload: no script needs reset code.
 
@@ -276,8 +283,9 @@ From `SpellSucceeded(Levitation)` on, the Plank object's transform belongs to th
    gets closer. While the wand is not tracked the goal stays where it is.
 3. **Snap**: when the plank is within 0.8 m of the point 0.5 m above `plankSlot` for 0.25 s, it glides into
    the slot's pose in 0.7 s and `RaisePlankPlaced()` follows.
-4. **Help for a struggling player**, by seconds since the grab: the snap distance grows from 0.8 m (10 s) to
-   2.2 m (22 s); from 14 s the goal is pulled toward the slot, up to 85 % at 26 s; at 30 s it goes in by itself.
+4. **Help for a struggling player**, by seconds since the grab: the snap zone grows (today from 4 s to 16 s; the
+   HUD draws it as a ring). The plank is never pulled toward the slot and never goes in by itself (THE PLAYER
+   DOES IT, 21 Nov 2026): the player brings it in, or the operator's Enter snaps it.
 
 While steering the HUD says "Carry the plank over the gap" / "Move the wand: the plank follows. Bring it to
 the glowing outline".
@@ -314,7 +322,7 @@ the arena's style, and set `q.arena.hudCanvas` to its canvas (H then hides it, `
   viewer, circle = a round arrow, zigzag = a Z-shaped stroke going down with an arrow head, swipe up = an arrow
   up. Generate them as one small atlas (`Assets/Quest/Textures/Gameplay/`).
 - **Pointer ring** (3.2). **Fake-mode help**: "No Kinect: mouse = wand · 1 thrust · 2 circle · 3 zigzag ·
-  4 swipe up · 0 = miss · R = restart · F2 = practice arena".
+  4 swipe up · 0 = miss · Enter = skip · R = restart · F2 = practice arena" (today also "F3 = length").
 - **Victory overlay**: "The crystal's magic is restored", a second line, and "A new quest begins in N s".
 - Texts change only when their content changes (no per-frame string building), unscaled time throughout.
 
@@ -744,7 +752,7 @@ Proof (2026-11-19, on the laptop):
   and without contract problems; the layout, names and anchors are as in section 2; the budget of 2.6 holds.
 - **GAMEPLAY**: `Tools/quest-check.sh gameplay --method QuestBuild.SceneOnly` is OK on the grey-box level; in
   a smoke run with `-quest-autopilot` the log shows the full sequence of 6.2 and `[Quest] AUTOPILOT DONE`; R,
-  N, F2 and the hints work in fake mode.
+  Enter (or N), F2 and the hints work in fake mode.
 - **FX**: `Tools/quest-check.sh fx --method QuestBuild.SceneOnly --method QuestShaderCheck.Run` is OK; a smoke
   run logs no exception; every row of the table in section 4 is there and fits its `successSeconds`.
 - **Everyone**: no file outside your folders was changed, no warning of your own is left, and your report

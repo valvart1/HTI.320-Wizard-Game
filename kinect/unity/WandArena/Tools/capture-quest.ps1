@@ -13,14 +13,15 @@
 #   -Windowed            a 1280x720 window instead of full screen
 #   -Exe <path>          another player, e.g. a private copy's C:\kinect\unity-scratch\integrator\WandArena\Build\WandArena.exe
 # Output: <OutDir>\<Tag>\NN-<beat>.png, <OutDir>\<Tag>\Player.log; prints the [Quest] / [WandArena] lines.
-# Exit code 0 = AUTOPILOT DONE and no exception, 1 = otherwise. It never stops a running WandArena.exe: it
+# Exit code 0 = AUTOPILOT DONE, no exception and (with a board connected) every Arduino command answered in order, 1 =
+# otherwise. It never stops a running WandArena.exe: it
 # waits up to -WaitSec for it to end and then gives up.
 param(
     [string]$Tag = 'quest',
     [string]$PlayerArgs = '-quest-autopilot',
     [switch]$NoShots,
     [switch]$Windowed,
-    [int]$TimeoutSec = 300,
+    [int]$TimeoutSec = 900,      # a full autopilot run (the default length) takes about 5.5 min with the title, 7.5 with -quest-autopilot-trouble
     [int]$WaitSec = 120,
     [string]$OutDir = 'C:\kinect\tmp\quest\capture',
     [string]$Exe = 'C:\Users\Magnus\Desktop\wizard_game\builds\WandArena\WandArena.exe'
@@ -63,6 +64,35 @@ $problems = @($lines | Where-Object { $_ -match 'Exception|NullReference|Shader 
 $desktop = & powershell -NoProfile -ExecutionPolicy Bypass -File C:\kinect\tools\run-in-desktop.ps1 -Exe 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' -Arguments "-NoProfile -ExecutionPolicy Bypass -File $PSScriptRoot\desktop-check.ps1" -TimeoutSec 60
 $desktop | Where-Object { "$_" -match 'DESKTOP|Windows Security' } | ForEach-Object { "   $_" }
 $problems += @($desktop | Where-Object { "$_" -match '^!! DESKTOP' })
+# With a board connected, every "[Quest] arduino X" needs its "[ArduinoLink] <- Spell cast: X", in the same order
+# (QUEST-SPEC-ACTS-2-3.md 8.7; the same rule as Tools/b2-check.py's pairing): KEY lines are skipped, a "dropped X"
+# line explains a gap, and the last 3 commands may still be on their way when the game quits.
+$connected = $false
+$everConnected = $false
+$pending = New-Object System.Collections.Generic.List[string]
+$unanswered = New-Object System.Collections.Generic.List[string]
+$sent = 0
+$answered = 0
+foreach ($l in $lines) {
+    if ($l.StartsWith('[ArduinoLink] connected to')) { $connected = $true; $everConnected = $true }
+    elseif ($l.StartsWith('[ArduinoLink] lost the Arduino')) { $connected = $false; $pending.Clear() }
+    elseif ($connected -and $l.StartsWith('[Quest] arduino ')) { $pending.Add($l.Substring(16).Trim().ToUpperInvariant()); $sent++ }
+    elseif ($l.StartsWith('[ArduinoLink] dropped ')) { [void]$pending.Remove(($l.Substring(22) -split ' \(')[0]) }
+    elseif ($l.StartsWith('[ArduinoLink] <- Spell cast: ') -or $l.StartsWith('[ArduinoLink] <- Unknown command: ')) {
+        $c = ($l -split ': ', 2)[1].Trim()
+        if ($pending.Contains($c)) {
+            while ($pending.Count -gt 0 -and $pending[0] -ne $c) { $unanswered.Add($pending[0]); $pending.RemoveAt(0) }
+            $pending.RemoveAt(0)
+            if ($l.Contains('Unknown command')) { $unanswered.Add("$c (Unknown command)") } else { $answered++ }
+        }
+    }
+}
+for ($i = 0; $i -lt $pending.Count - 3; $i++) { $unanswered.Add($pending[$i]) }
+if ($everConnected) {
+    $not = if ($unanswered.Count -gt 0) { '; NOT: ' + (($unanswered | Select-Object -First 6) -join ', ') } else { '' }
+    "== ARDUINO: {0} command(s) sent while connected, {1} answered 'Spell cast' in order{2}" -f $sent, $answered, $not
+    if ($unanswered.Count -gt 0) { $problems += @("!! ARDUINO: $($unanswered.Count) command(s) not answered in order") }
+}
 $done = @($lines | Where-Object { $_ -match '^\[Quest\] AUTOPILOT DONE' }).Count -gt 0
 "== RESULT: {0} | autopilot done: {1} | {2} problem line(s) | {3} screenshot(s) in {4}" -f `
     $(if ($done -and $problems.Count -eq 0) { 'OK' } else { 'FAILED' }), $done, $problems.Count, $shots.Count, $dir

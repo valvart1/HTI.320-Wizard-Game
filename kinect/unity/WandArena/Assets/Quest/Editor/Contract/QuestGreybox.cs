@@ -9,8 +9,15 @@ using WandQuest;
 /// (QuestSceneBuilder.Level.cs), so the gameplay and the effects can be built and tried before the real level
 /// exists. It is also the shortest complete example of what a level has to provide: every QuestLevel field is
 /// filled here.
+///
+/// The dragon storyline (QUEST-SPEC-ACTS-2-3.md 8.3): Fill adds, after any level part, grey boxes for whatever
+/// the level does not provide yet: rooms 4-7 at their heights, stations 5-11, paths 4-12, every new target and
+/// anchor, Act I's length parts, the carries, the acts' lighting, the cave's restored state, and the grey-box
+/// dragon under QuestLevel.dragon and smallDragon (QuestGreybox.Dragon.cs). So Problems() passes against the
+/// stage table and the parallel builders of Build 1 and 2 find every name of the contract in the scene; LEVEL
+/// and FX replace the grey boxes with the real things in their own folders.
 /// </summary>
-public static class QuestGreybox
+public static partial class QuestGreybox
 {
     private const float Eye = 1.62f;
 
@@ -85,6 +92,7 @@ public static class QuestGreybox
         l.barrier.id = QuestNames.Barrier;
         l.barrier.aimPoint = ArenaSceneBuilder.Child(QuestNames.AimPoint, barrier.transform).transform;
         l.barrier.aimRadius = 2.2f;
+        l.barrier.flatSize = l.barrierSize;
         l.barrier.visuals = new Renderer[] { wall };
 
         // ---- 4 the crystal on its dais, a light and a rune ring that only shine once it is restored
@@ -113,11 +121,15 @@ public static class QuestGreybox
         Transform off = Station("Path1_OffBridge", stations, new Vector3(0f, Eye + 0.14f, 21.5f), 3f);
         l.paths = new[]
         {
-            new QuestPath { seconds = 5.5f },
-            new QuestPath { seconds = 6.5f, waypoints = new[] { onto, off } },
-            new QuestPath { seconds = 5.5f },
-            new QuestPath { seconds = 6f },
+            new QuestPath { seconds = 5.5f, from = 0, to = 1 },
+            new QuestPath { seconds = 6.5f, from = 1, to = 2, waypoints = new[] { onto, off } },
+            new QuestPath { seconds = 5.5f, from = 2, to = 3 },
+            new QuestPath { seconds = 6f, from = 3, to = 4, footsteps = QuestFootsteps.None },
         };
+        l.lantern.rimPower = 5f; l.lantern.rimStrength = 0.6f;
+        l.plank.rimPower = 2.5f; l.plank.rimStrength = 0.1f;
+        l.crystal.rimPower = 3.5f; l.crystal.rimStrength = 0.2f;
+        l.targets = new[] { l.lantern, l.plank, l.barrier, l.crystal };
 
         // ---- ambient light and fog of the three lighting states
         l.ambientDark = Ambient(0x070A12, 0x05070C, 0x040404, 0x04060A, 0.050f);
@@ -142,7 +154,7 @@ public static class QuestGreybox
         return t;
     }
 
-    private static MeshRenderer Block(string name, Transform parent, Vector3 centre, Vector3 size, Material material, int layer)
+    internal static MeshRenderer Block(string name, Transform parent, Vector3 centre, Vector3 size, Material material, int layer)
     {
         MeshRenderer r = ArenaSceneBuilder.MeshObject(name, parent, Resources.GetBuiltinResource<Mesh>("Cube.fbx"), layer, ShadowCastingMode.On, material);
         r.transform.position = centre;

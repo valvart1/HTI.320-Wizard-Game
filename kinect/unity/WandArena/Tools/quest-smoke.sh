@@ -5,7 +5,7 @@
 #
 # Usage: Tools/quest-smoke.sh <builder-name> [seconds] [player arguments...]
 #   first:   Tools/quest-check.sh <builder-name> --method QuestBuild.Scene     (builds <copy>\Build\WandArena.exe)
-#   then:    Tools/quest-smoke.sh gameplay 80 -quest-autopilot                 (the autopilot plays the whole quest)
+#   then:    Tools/quest-smoke.sh gameplay 150 -quest-autopilot -quest-length short   (the autopilot plays a short quest after the title)
 #            Tools/quest-smoke.sh fx 15                                        (just start, look for exceptions)
 # Exit code 0 = the player reached "[WandArena] Ready" and logged no exception. It never stops a running game:
 # if a WandArena.exe is already running it waits two minutes for it and then gives up.

@@ -145,7 +145,8 @@ namespace WandQuest
 
         private void OnSpellSucceeded(QuestCast cast)
         {
-            if (cast.spell == null || cast.spell.spell != QuestSpell.Disintegration || phase != Phase.Standing) return;
+            // The barrier's effect follows its target, not the spell kind: a Disintegration on the dragon's armour is not the barrier's.
+            if (cast.target == null || cast.target != level.barrier || phase != Phase.Standing) return;
             FxLibrary fx = FxLibrary.Instance;
             phase = Phase.Cracking;
             castAt = Time.time;

@@ -1,7 +1,9 @@
 # Wand Arena
 
-> **The game itself is now the Wizard Quest** (four obstacles, four spells), the first scene of the same
-> `WandArena.exe`: see [`QUEST-README.md`](QUEST-README.md). This arena is its practice room (F2 switches).
+> **The game itself is now the Wizard Quest**, the first scene of the same `WandArena.exe`: in its default length a
+> dragon storyline of twelve stages (the temple, the stair and gate, the night yard's dragon, the cave and the dawn),
+> in its short length the first temple's four obstacles. See [`QUEST-README.md`](QUEST-README.md). This arena is its
+> practice room (F2 switches).
 
 A graphics showcase for the Kinect wand: a Gothic nave at night, seen through the caster's eyes. Three
 moonbeams fall through stained glass onto a polished floor; a knight dummy, a marble bust and a scarecrow

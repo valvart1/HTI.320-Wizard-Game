@@ -3,7 +3,8 @@ using UnityEngine;
 namespace WandQuest
 {
     /// <summary>
-    /// The marker in the bridge slot: it shows where the levitated plank has to go, drawn in light only.
+    /// The marker in the bridge slot: it shows where the levitated plank has to go, drawn in light only. A second
+    /// instance (carryIndex) marks the gate's lock for the key, with the outline and the chevrons only.
     ///  - an outline around the plank's own silhouette as it will lie in the slot (the hull mesh the scene builder
     ///    made from the level's plank, shader Quest/Ghost in front of an invisible Quest/GhostMask body)
     ///  - four thin pillars of light at the slot's corners, which can be seen from the far ledge
@@ -18,6 +19,16 @@ namespace WandQuest
 
         [Header("Scene references")]
         public QuestLevel level;
+        [Tooltip("The carry whose slot this marks (QuestLevel.carries; 0 = the plank): its slot and size.")]
+        public int carryIndex;
+
+        private bool CarrySet => carryIndex >= 0 && carryIndex < level.carries.Length && level.carries[carryIndex].IsSet;
+        /// <summary>The carried target whose slot this marks (the plank, or the key in a second instance).</summary>
+        public QuestTarget Carried => CarrySet ? level.carries[carryIndex].target : level.plank;
+        // A carry that hangs in the air (the key) has no ground under its slot to keep the outline above.
+        private bool Hangs => CarrySet && level.carries[carryIndex].hover < 0f;
+        private Transform Slot => CarrySet ? level.carries[carryIndex].slot : level.plankSlot;
+        private Vector3 Size => CarrySet ? level.carries[carryIndex].size : level.plankSize;
         public Renderer mask;               // the hull with Quest/GhostMask: depth only
         public Renderer outline;            // the hull with Quest/Ghost: the bright line
         public Renderer halo;               // the same again, wider and faint
@@ -59,8 +70,8 @@ namespace WandQuest
         private void Start()
         {
             // Everything is placed from the level's slot, so the marker follows a level whose slot was moved.
-            Transform slot = level.plankSlot;
-            Vector3 size = level.plankSize;
+            Transform slot = Slot;
+            Vector3 size = Size;
             foreach (Renderer hull in new[] { mask, outline, halo })
                 hull.transform.SetPositionAndRotation(slot.position, slot.rotation);
 
@@ -116,7 +127,7 @@ namespace WandQuest
             // A slow pulse so the eye finds it; brighter as the plank comes near.
             float pulse = 0.8f + 0.2f * Mathf.Sin(Time.time * 4f);
             float closer = Mathf.Lerp(0.5f, 1f, near);
-            float floor = level.plankSlot.position.y - level.plankSize.y * 0.5f + 0.006f;
+            float floor = Hangs ? -1000f : Slot.position.y - Size.y * 0.5f + 0.006f;
 
             Hull(outline, outlineLevel * closer * pulse * shown + flash * 1.6f, 0.008f, 2.4f, floor);
             Hull(halo, haloLevel * closer * shown + flash * 0.3f, 0.035f, 6f, floor);
@@ -156,7 +167,7 @@ namespace WandQuest
         /// <summary>The chevrons run in a shallow arc from the plank to the slot; the line fades as the way gets short.</summary>
         private void UpdateGuide(float amount)
         {
-            Vector3 to = level.plankSlot.position + Vector3.up * 0.25f;
+            Vector3 to = Slot.position + Vector3.up * (Hangs ? 0f : 0.25f);
             Vector3 start = from + Vector3.down * 0.1f;
             float distance = Vector3.Distance(start, to);
             float strength = guideLevel * amount * Mathf.Clamp01((distance - 0.8f) / 1.2f);

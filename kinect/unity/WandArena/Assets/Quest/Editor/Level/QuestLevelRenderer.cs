@@ -20,7 +20,7 @@ using UnityEngine.Rendering.Universal;
 /// (QuestLevelBuilder sets the camera's renderer); the arena keeps slot 0 and looks as it did.
 /// To switch it off: set Intensity to 0 here, or give the camera renderer 0 again.
 /// </summary>
-public static class QuestLevelRenderer
+public static partial class QuestLevelRenderer
 {
     public static readonly string Path = QuestPaths.Folder("Settings", "Level") + "/QuestRenderer.asset";
     public const int Slot = 1;
@@ -72,11 +72,28 @@ public static class QuestLevelRenderer
         if (list == null || !list.isArray) throw new InvalidOperationException("[QuestLevelRenderer] The pipeline asset has no renderer list.");
         if (list.arraySize <= Slot) list.arraySize = Slot + 1;
         list.GetArrayElementAtIndex(Slot).objectReferenceValue = renderer;
+        // Light layers (URP rendering layers for lights, QUEST-SPEC-ACTS-2-3.md 8.3): the stair shaft and the gate
+        // chamber are lit only by their own lights. ArenaProjectSetup writes 0 and nobody edits the asset by hand,
+        // so the quest's build sets it to 1 here, after it (QuestBuild.All runs ArenaProjectSetup first). The arena
+        // looks the same: its lights and surfaces all stay on the default layer. The self test fails if it is 0.
+        SerializedProperty layers = p.FindProperty("m_SupportsLightLayers");
+        if (layers == null) throw new InvalidOperationException("[QuestLevelRenderer] The pipeline asset has no m_SupportsLightLayers.");
+        layers.boolValue = true;
         p.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(pipeline);
         AssetDatabase.SaveAssets();
         Debug.Log("[QuestLevelRenderer] " + Path + " is renderer " + Slot + " of " + ArenaProjectSetup.UrpAssetPath +
-                  " (ambient occlusion " + Intensity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ").");
+                  " (ambient occlusion " + Intensity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "; light layers on).");
+    }
+
+    /// <summary>The quest renderer's ambient occlusion (the level tour switches it off for its render checks); null before Run.</summary>
+    public static ScriptableRendererFeature Occlusion()
+    {
+        var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Path);
+        if (renderer == null) return null;
+        foreach (ScriptableRendererFeature feature in renderer.rendererFeatures)
+            if (feature is ScreenSpaceAmbientOcclusion) return feature;
+        return null;
     }
 
     /// <summary>

@@ -6,7 +6,7 @@ using UnityEngine;
 /// them), then materials, then meshes. Menu "Wizard Quest/Level/Generate Assets" or as the first step of
 /// QuestSceneBuilder.Run. Every asset is overwritten in place, so running it again is safe.
 /// </summary>
-public static class QuestLevelAssets
+public static partial class QuestLevelAssets
 {
     [MenuItem("Wizard Quest/Level/Generate Assets")]
     public static void Run()

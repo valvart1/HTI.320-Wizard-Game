@@ -13,6 +13,8 @@
 #               e.g. --method ArenaBuild.All   (setup + textures + meshes + materials + scene + player build)
 # ProjectSettings are owned by the laptop project (ArenaProjectSetup writes them); pull-arena.sh mirrors them back.
 # Files deleted on the Mac are NOT deleted on the laptop; remove those by hand (ssh kinect-laptop ...).
+# The receiver scripts' .meta files go too and replace the laptop's: run Tools/mac-setup.sh --compare-laptop
+# BEFORE the first push after the .meta files were written on the Mac (kinect/unity/KinectWand/README.md).
 set -euo pipefail
 
 all=0

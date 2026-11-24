@@ -55,6 +55,22 @@ public static partial class QuestSceneBuilder
     static partial void GameplayScene(QuestBuildContext q);
     static partial void FxAssets();
     static partial void FxScene(QuestBuildContext q);
+    // ---- FX's checks of the dragon (QuestDragonCheck, Editor/Fx): after FxScene on the scene's dragons, and for
+    //      the self test on the grey-box dragon and Dragon.fbx. Without an FX part they are skipped.
+    static partial void FxSceneCheck(QuestBuildContext q, List<string> problems);
+    static partial void FxDragonCheck(List<string> problems, List<string> notes);
+
+    /// <summary>
+    /// The dragon checks of QUEST-SPEC-ACTS-2-3.md 6.5 (clips, sockets, plates, budgets, facing, size, the 7 m rule,
+    /// the corridor, the portcullis) on the grey-box dragon and, if it exists, Dragon.fbx; empty without an FX part.
+    /// The self test calls this. 'notes' gets what passed and what was not checked.
+    /// </summary>
+    public static List<string> DragonProblems(List<string> notes)
+    {
+        var problems = new List<string>();
+        FxDragonCheck(problems, notes ?? new List<string>());
+        return problems;
+    }
 
     [MenuItem("Wizard Quest/Build Scene")]
     public static void Run()
@@ -83,7 +99,9 @@ public static partial class QuestSceneBuilder
         ArenaSceneBuilder.Cameras(c);               // CameraRig > IdleSway > ShakePivot > Main Camera > ShoulderAnchor
         Object.DestroyImmediate(c.reflectionCamera.gameObject);   // no mirror floor here: one camera less to render
         c.reflectionCamera = null;
+        Dictionary<string, byte[]> post = ArenaPostBefore();
         ArenaSceneBuilder.Post(c);                  // the base grade and the spell beats (PostPulse)
+        KeepArenaPost(post);                        // only new IDs: the arena's files stay as they were (.ArenaPost.cs)
         ArenaSceneBuilder.InputAndDiagnostics(c);   // KinectWand (WandInput) and Systems/ArduinoLink
         // The game decides what the Arduino shows: only a successful spell on the right target sends a command.
         c.systems.GetComponentInChildren<ArduinoLink>().followWandInput = false;
@@ -116,7 +134,13 @@ public static partial class QuestSceneBuilder
             Debug.LogWarning("[QuestSceneBuilder] No level part in this project: building the grey-box level instead.");
             QuestGreybox.Build(q);
         }
-        List<string> problems = q.level.Problems();
+        // An asset import in a part's asset step lets Unity unload the table (it then reads as null): load it again.
+        if (q.spells == null) q.spells = SpellTable();
+        if (q.events.spells == null) q.events.spells = q.spells;
+        // The dragon storyline's rooms, stations, paths, targets, anchors and the grey-box dragon, where the level
+        // part does not provide them yet (QuestGreybox.Fill): they are checked with the rest.
+        QuestGreybox.Fill(q);
+        List<string> problems = q.level.Problems(q.spells);
         if (problems.Count > 0)
             throw new InvalidOperationException("[QuestSceneBuilder] The level does not meet the contract (QuestLevel):\n  " + string.Join("\n  ", problems));
         // The player starts at the first station, in the dark.
@@ -125,6 +149,10 @@ public static partial class QuestSceneBuilder
 
         GameplayScene(q);
         FxScene(q);
+        var fxProblems = new List<string>();
+        FxSceneCheck(q, fxProblems);
+        if (fxProblems.Count > 0)
+            throw new InvalidOperationException("[QuestSceneBuilder] The dragon does not meet the contract (QuestDragonCheck):\n  " + string.Join("\n  ", fxProblems));
 
         // ---- the shared tail: sound, diagnostics, hotkeys (F1, H, [ ], hold Esc), the start fade
         ArenaSceneBuilder.Audio(c);
@@ -142,14 +170,23 @@ public static partial class QuestSceneBuilder
         Debug.Log("[QuestSceneBuilder] Built " + ScenePath + " (" + CountObjects(scene) + " objects)");
     }
 
-    /// <summary>The gesture -> story spell table. Created once from the defaults in QuestSpellTable; afterwards the team's to edit.</summary>
+    /// <summary>
+    /// The quest's table. Created once; the spells (code-owned since 23 Nov, decision 48: one gesture, one spell), the
+    /// stage rows, the enemy rows, the lengths and the table-level values are written from the code defaults
+    /// (QuestStageRows.cs) on every build: tuning is an edit there and a rebuild.
+    /// </summary>
     public static QuestSpellTable SpellTable()
     {
         var table = AssetDatabase.LoadAssetAtPath<QuestSpellTable>(QuestPaths.SpellTable);
-        if (table != null) return table;
-        ArenaEditorUtil.EnsureFolder(QuestPaths.Settings);
-        table = ScriptableObject.CreateInstance<QuestSpellTable>();
-        AssetDatabase.CreateAsset(table, QuestPaths.SpellTable);
+        if (table == null)
+        {
+            ArenaEditorUtil.EnsureFolder(QuestPaths.Settings);
+            table = ScriptableObject.CreateInstance<QuestSpellTable>();
+            AssetDatabase.CreateAsset(table, QuestPaths.SpellTable);
+        }
+        QuestStageRows.ApplyTo(table);
+        EditorUtility.SetDirty(table);
+        AssetDatabase.SaveAssetIfDirty(table);
         return table;
     }
 

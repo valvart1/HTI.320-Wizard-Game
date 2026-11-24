@@ -24,6 +24,11 @@ namespace WandQuest
         public Text[] texts = new Text[0];
         [Tooltip("Letters the HUD may show that are not plain ASCII (collected from the spell table and the scene's texts).")]
         public string extraGlyphs = "";
+        [Tooltip("Warm only if this object is active when the warm-up begins (the storyline's list: the corridor's breach, " +
+                 "a length part, is shown in medium and full). Empty: always.")]
+        public GameObject onlyIfActive;
+
+        private bool warming;
 
         private const string Ascii = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
@@ -34,6 +39,8 @@ namespace WandQuest
 
         public void PrewarmBegin()
         {
+            warming = onlyIfActive == null || onlyIfActive.activeInHierarchy;
+            if (!warming) return;
             samples.transform.SetPositionAndRotation(viewCamera.position + viewCamera.forward * 3f, viewCamera.rotation);
             samples.SetActive(true);
             RequestGlyphs();
@@ -42,6 +49,7 @@ namespace WandQuest
         public void PrewarmEnd()
         {
             samples.SetActive(false);
+            warming = false;
         }
 
         private void RequestGlyphs()

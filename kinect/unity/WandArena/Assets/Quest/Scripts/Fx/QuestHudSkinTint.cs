@@ -10,6 +10,7 @@ namespace WandQuest
     ///    obstacle's card as soon as the camera starts walking there, so the colour changes then too
     ///  - the spell line and the victory title are set in a serif typeface of the operating system (Palatino
     ///    Linotype or Georgia on Windows); if neither is installed they keep the built-in font
+    ///  - the pips' sockets and glints show only while their pip does (the HUD shows six pips in medium's Act I)
     /// It changes colours and fonts only, never positions, sizes or texts: those are the gameplay's.
     /// </summary>
     [DefaultExecutionOrder(-20)]    // the fonts are swapped before any text is drawn or prewarmed
@@ -25,6 +26,9 @@ namespace WandQuest
         public int serifExtraSize = 2;
         public bool useSerif = true;
         public float blendSeconds = 0.5f;
+        [Tooltip("The pips' sockets and glints (QuestHudSkin), each shown only while its pip (same index in pipOf) is: the HUD shows more or fewer pips by act.")]
+        public GameObject[] pipDecor = new GameObject[0];
+        public GameObject[] pipOf = new GameObject[0];
 
         private Color from = Color.white, to = Color.white;
         private float blend = 1f;
@@ -78,7 +82,8 @@ namespace WandQuest
 
         private static Color ColorFor(QuestStage stage)
         {
-            QuestSpellEntry spell = QuestEvents.Instance.spells.ForStage(stage == QuestStage.Victory ? QuestStage.Crystal : stage);
+            // The first step's spell (Build 1: per step, with StepChanged).
+            QuestSpellEntry spell = QuestEvents.Instance.spells.ForStage(stage);
             return spell != null ? spell.tint.color : Color.white;
         }
 
@@ -87,10 +92,13 @@ namespace WandQuest
             BlendTo(ColorFor(stage));
         }
 
-        // Station n is where stage n is played, so the walk to station n already shows stage n's card.
+        // The walk to the next stage already shows that stage's card (QuestEvents.NextStage). The victory's
+        // push-in keeps the last stage's colour.
         private void OnCameraMoveStarted(int fromStation, int toStation, float seconds)
         {
-            BlendTo(ColorFor((QuestStage)Mathf.Clamp(toStation, 0, (int)QuestStage.Victory)));
+            QuestStage next = QuestEvents.Instance != null ? QuestEvents.Instance.NextStage : QuestStage.Victory;
+            if (next == QuestStage.Victory) return;
+            BlendTo(ColorFor(next));
         }
 
         private void BlendTo(Color color)
@@ -99,6 +107,16 @@ namespace WandQuest
             from = Color.Lerp(from, to, blend);
             to = color;
             blend = 0f;
+        }
+
+        private void LateUpdate()
+        {
+            for (int i = 0; i < pipDecor.Length && i < pipOf.Length; i++)
+            {
+                if (pipDecor[i] == null || pipOf[i] == null) continue;
+                bool on = pipOf[i].activeSelf;
+                if (pipDecor[i].activeSelf != on) pipDecor[i].SetActive(on);
+            }
         }
 
         private void Update()

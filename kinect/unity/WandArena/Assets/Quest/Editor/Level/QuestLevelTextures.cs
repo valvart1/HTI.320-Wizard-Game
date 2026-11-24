@@ -7,7 +7,7 @@ using UnityEngine;
 /// Assets/Quest/CREDITS.md) and the mask each of them needs. (The moon's light cookie and the light shafts
 /// are painted by QuestLevelLightAssets.)
 /// </summary>
-public static class QuestLevelTextures
+public static partial class QuestLevelTextures
 {
     public const string Folder = QuestPaths.Root + "/Textures/Level";
     public const string PolyHavenFolder = Folder + "/PolyHaven";
