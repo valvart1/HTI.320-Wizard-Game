@@ -109,77 +109,19 @@ namespace WandQuest
         }
 
         /// <summary>
-        /// The prologue scream's shape, made to fit the Keeper's pause after "came" ("Then the dragon came." ... "It tore
-        /// the light ...": the nasal of "came" fades until 1.97 s, "It" begins at 2.30 s; QuestTitleFx.Prologue.cs starts
-        /// the scream 30 ms after the nasal has faded): it rises over ScreamRiseSeconds (polish, 23 Nov: begun at full
-        /// level over the nasal's tail, it turned "came" into "cave" or "King"), is at its full level until
-        /// ScreamFullSeconds (80 ms before "It"), then the jaw closes over ScreamCloseSeconds (about 15 dB down as "It"
-        /// begins, and dipped under it besides), then a short breath of a tail (ScreamTailSeconds) under his words.
-        /// (24 Nov: begun 40 ms sooner and held 40 ms longer than the first fit, about 0.25 s at full level.)
-        /// </summary>
-        public const float ScreamRiseSeconds = 0.07f, ScreamFullSeconds = 0.22f, ScreamCloseSeconds = 0.12f, ScreamTailSeconds = 0.18f;
-
-        /// <summary>
-        /// The prologue dragon's scream as it dives at the castle (beat 3, in the pause of the Keeper's line): one short,
-        /// whole call that ends by itself as he speaks again (polish, 23 Nov: the fight's 2.9 s shriek was dipped under his
-        /// next words after 0.45 s and sounded turned down). Made from its shriek ('call': the designed BossShriek, else
-        /// the synthesised BossRoar), evened out by a gentle compressor (about 2:1, 5 ms attack, 150 ms release) so it
-        /// comes about 3 dB louder at the same peak: its first cry (the bright, rising one) from just before its attack,
-        /// rising in over ScreamRiseSeconds; after ScreamFullSeconds the jaw closes over ScreamCloseSeconds: the pitch
-        /// sinks about 4 semitones, it darkens (a low-pass closing from 9 kHz to 1.5 kHz) and falls 20 dB, then fades
-        /// away in a breath. Null if the call cannot be read.
+        /// The prologue dragon's scream as it dives at the castle (beat 3, in the pause of the Keeper's line): its whole
+        /// shriek ('call': the designed BossShriek, else the synthesised BossRoar) evened out by a gentle compressor (about
+        /// 2:1, 5 ms attack, 150 ms release) so it comes about 3 dB louder at the same peak. It starts in his short pause at
+        /// full level and rings on under his next words, dipped there (QuestTitleFx.Prologue.cs). (24 Nov: back to this,
+        /// the whole shriek, by request: a version cut down to a 0.5 s call that ended before his next word sounded muted.)
+        /// Null if the call cannot be read.
         /// </summary>
         public static AudioClip DragonScream(AudioClip call)
         {
-            float[] src = ReadMono(call, 1f, 10f, 0f, 0f, out int n);
-            if (src == null) return null;
-            Compress(src, n, 0.5f, 0.005f, 0.15f);
-            // where its cry begins: 15 ms before the first 10 ms within 6 dB of its loudest
-            double at = Mathf.Max(0, Attack(src, n, 6f) - (int)(0.015f * Rate));
-            int total = (int)((ScreamFullSeconds + ScreamCloseSeconds + ScreamTailSeconds) * Rate);
-            var d = new float[total];
-            float lp1 = 0f, lp2 = 0f;
-            for (int i = 0; i < total; i++)
-            {
-                float t = i / (float)Rate;
-                float rise = Mathf.SmoothStep(0f, 1f, t / ScreamRiseSeconds);
-                float close = Mathf.SmoothStep(0f, 1f, (t - ScreamFullSeconds) / ScreamCloseSeconds);
-                float after = Mathf.Max(0f, t - ScreamFullSeconds - ScreamCloseSeconds);
-                float s = Read(src, n, at);
-                at += Mathf.Lerp(1f, 0.8f, close) - 0.3f * after;
-                float lk = 1f - Mathf.Exp(-TwoPi * Mathf.Lerp(9000f, 1500f, close) / Rate);
-                lp1 += lk * (s - lp1);
-                lp2 += lk * (lp1 - lp2);
-                d[i] = lp2 * rise * Mathf.Pow(10f, (-20f * close - 120f * after) / 20f);
-            }
+            float[] d = ReadMono(call, 1f, 10f, 0f, 0f, out int n);
+            if (d == null) return null;
+            Compress(d, n, 0.5f, 0.005f, 0.15f);
             return SynthClips.Clip("QuestDragonScream", d, 0.95f);
-        }
-
-        // A sample between two (linear); 0 outside the first n.
-        private static float Read(float[] d, int n, double at)
-        {
-            int j = (int)at;
-            if (at < 0 || j + 1 >= n) return 0f;
-            float f = (float)(at - j);
-            return d[j] + (d[j + 1] - d[j]) * f;
-        }
-
-        // The first sample of the first 10 ms block within 'rangeDb' of the loudest block (of the first n samples).
-        private static int Attack(float[] d, int n, float rangeDb)
-        {
-            int block = Rate / 100, blocks = n / block;
-            var level = new float[blocks];
-            float top = 0f;
-            for (int k = 0; k < blocks; k++)
-            {
-                double sum = 0;
-                for (int i = k * block; i < (k + 1) * block; i++) sum += d[i] * d[i];
-                level[k] = (float)System.Math.Sqrt(sum / block);
-                top = Mathf.Max(top, level[k]);
-            }
-            float floor = top * Mathf.Pow(10f, -rangeDb / 20f);
-            for (int k = 0; k < blocks; k++) if (level[k] >= floor) return k * block;
-            return 0;
         }
 
         /// <summary>

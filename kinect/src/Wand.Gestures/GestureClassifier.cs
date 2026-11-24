@@ -44,7 +44,8 @@ namespace Wand.Gestures
 
         /// <summary>
         /// True if Confidence >= MinConfidence and Margin >= MinMargin, and (only with "none" templates)
-        /// Confidence - NotASpellConfidence >= RejectMargin.
+        /// Confidence - NotASpellConfidence >= RejectMargin; with "none" templates the gesture's own minimum
+        /// (RecognizerOptions.GestureMinConfidence) replaces MinConfidence.
         /// </summary>
         public bool Accepted { get; }
 
@@ -244,7 +245,9 @@ namespace Wand.Gestures
             float bestConfidence = ranked[0].Value;
             string runnerUp = ranked.Count > 1 ? ranked[1].Key : "";
             float runnerUpConfidence = ranked.Count > 1 ? ranked[1].Value : 0f;
-            bool accepted = bestConfidence >= _options.MinConfidence
+            // A gesture's own, lower minimum only counts when "none" templates can veto (RecognizerOptions.GestureMinConfidence).
+            float minConfidence = hasNegatives ? _options.MinConfidenceFor(best) : _options.MinConfidence;
+            bool accepted = bestConfidence >= minConfidence
                             && bestConfidence - runnerUpConfidence >= _options.MinMargin
                             && (!hasNegatives || bestConfidence - notASpell >= _options.RejectMargin);
             return new Classification(best, bestConfidence, runnerUp, runnerUpConfidence, accepted, scores, bestDistance[best],

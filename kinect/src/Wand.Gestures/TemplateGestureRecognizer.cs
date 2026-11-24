@@ -358,6 +358,8 @@ namespace Wand.Gestures
             var combined = StrokeClassifier as TemplatesWithVeto;
             if (StrokeClassifier != null && combined == null)
                 return c;
+            // MinConfidence, not the swipe up's lower RecognizerOptions.GestureMinConfidence: every recorded swipe from the
+            // hanging arm reached 0.71 or more, and this is the exception closest to an arm raise.
             bool templatesWouldAccept = c.NotASpellConfidence > 0 && c.Confidence >= Options.MinConfidence && c.Margin >= Options.MinMargin;
             return templatesWouldAccept && (combined == null || !combined.Vetoes(segment)) ? c.AsAccepted() : c;
         }

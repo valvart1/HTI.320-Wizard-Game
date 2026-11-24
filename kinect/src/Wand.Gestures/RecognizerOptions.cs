@@ -5,8 +5,50 @@ namespace Wand.Gestures
     /// <summary>Settings for <see cref="GestureClassifier"/> and <see cref="TemplateGestureRecognizer"/>.</summary>
     public sealed class RecognizerOptions
     {
-        /// <summary>A gesture is accepted only if its confidence is at least this (0..1).</summary>
+        /// <summary>
+        /// A gesture is accepted only if its confidence is at least this (0..1). With "none" templates
+        /// (<see cref="GestureTemplates.NotASpell"/>) a gesture may have a lower minimum of its own,
+        /// <see cref="GestureMinConfidence"/>.
+        /// </summary>
         public float MinConfidence { get; set; } = 0.65f;
+
+        /// <summary>
+        /// Only with "none" templates (<see cref="GestureTemplates.NotASpell"/>, as in the shipped template file): per
+        /// gesture, its own minimum confidence instead of <see cref="MinConfidence"/> (missing = MinConfidence). Lower
+        /// only for gestures whose real repetitions keep landing just below MinConfidence while the "none" templates
+        /// (<see cref="RejectMargin"/>) and the veto model, not the confidence, keep the non-spell movements of that
+        /// shape out. Without "none" templates the confidence is the main guard and MinConfidence applies to every
+        /// gesture: with the built-in templates alone, 0.58 made 39 of 100 synthetic swipes down a zigzag and 18 of 100
+        /// synthetic arm raises from the side a swipe up (RejectionTests, AdversarialTests).
+        /// <para>
+        /// Measured by leaving one session out through the bridge (kinect/ml/bridge_loso.sh with --swipe-from-rest, as
+        /// the game runs it; one adult player, 104 spells, 152 non-spell strokes). Zigzag: all 5 zigzags that were
+        /// missed were raised from the hanging arm, drawn and lowered in one movement; the templates found a zigzag at
+        /// 0.600-0.642 (the lowering trimmed off) with no rival (next gesture at most 0.24, "none" templates 0, veto
+        /// model 0.00). The most zigzag-like non-spell strokes (the wand brought down after a swipe up) reached 0.58-0.59,
+        /// and the "none" templates (0.61-0.71) and the veto model (0.99) reject each of them. Swipe up: two swipes
+        /// started at the chest with a dip before the sweep reached 0.587 and 0.608 (the dip and the end trimmed off,
+        /// nothing else against them); the most swipe-like non-spell strokes, arm raises from the hanging arm (0.57-0.87),
+        /// are rejected by the "none" templates (0.72-0.89) and the veto model (0.70-1.00), not by the confidence.
+        /// With 0.58 for both: zigzag 19 -> 24 of 24, swipe up 13 -> 15 of 25 (all spells 78 -> 85 of 104; without
+        /// --swipe-from-rest 75 -> 82), no false or wrong spell on the 152 non-spell strokes. 0.55 casts the same, and
+        /// 0.60 keeps the weakest zigzag (0.600) only by a hair. The synthetic report (TemplatesWithVetoTests,
+        /// ThreeClassifiers_OnSyntheticMovements) does not change at all: 0 spells on the 1100 everyday and non-gesture
+        /// movements, 375 of 400 textbook gestures, the same spells on movements from the hanging arm.
+        /// </para>
+        /// </summary>
+        public Dictionary<string, float> GestureMinConfidence { get; set; } = new Dictionary<string, float>
+        {
+            [SpellBook.Zigzag] = 0.58f,
+            [SpellBook.SwipeUp] = 0.58f,
+        };
+
+        /// <summary>
+        /// The minimum confidence of <paramref name="gesture"/> when there are "none" templates: its
+        /// <see cref="GestureMinConfidence"/>, else <see cref="MinConfidence"/>.
+        /// </summary>
+        public float MinConfidenceFor(string gesture) =>
+            gesture != null && GestureMinConfidence != null && GestureMinConfidence.TryGetValue(gesture, out float min) ? min : MinConfidence;
 
         /// <summary>... and it beats the best *different* gesture by at least this much confidence.</summary>
         public float MinMargin { get; set; } = 0.1f;
@@ -140,6 +182,12 @@ namespace Wand.Gestures
         /// at the hips is about -0.55 m), movements with the wand in front of the chest at -0.45 m or higher.
         /// -0.6 m lies between the two. A small child's hanging arm may end above it: raise it (e.g. -0.5).
         /// </para>
+        /// <para>
+        /// Leaving one session out through the bridge (24 Nov 2026), -0.5 or -0.45 cast exactly the same spells and
+        /// send cast_start / cast_fail for 2 fewer non-spell movements (a fidget and walking out, starting at -0.56 and
+        /// -0.52 m): no recorded spell needs it. Every movement starting below it fails silently, so a player whose
+        /// wand rests higher than the recorded -0.72 to -0.89 m would get no fizzle (and the game no miss) for it.
+        /// </para>
         /// </summary>
         public double RestPoseMaxY { get; set; } = -0.6;
 
@@ -173,6 +221,8 @@ namespace Wand.Gestures
         /// 13 zigzags came in 2-3 pieces 0.20-0.30 s apart (the gap includes the next movement's pre-roll); every
         /// gap from 0.25 to 1.0 s joined exactly these 9 and nothing else. Waiting longer before ending every
         /// movement instead would delay every spell and glue a spell to the lowering or return right after it.
+        /// Leaving one session out through the bridge (24 Nov 2026) all 9 were cast, and 0.6 or 1.0 cast nothing more:
+        /// no zigzag was missed because of its pieces.
         /// </para>
         /// </summary>
         public double JoinGap { get; set; } = 0.4;
@@ -190,6 +240,12 @@ namespace Wand.Gestures
         /// Off by default because other big upward movements (stretching, waving above the head, raising a hand
         /// to ask a question) can then become a levitate. kinect/SPELL-ACTIVATION.md proposes a safer way.
         /// </para>
+        /// <para>
+        /// Synthetic movements from the hanging arm (100 each, the shipped templates and veto model): a hand raised
+        /// straight up above the head in 0.6-1.2 s becomes a levitate 100 times with this option (56 without it), the
+        /// same raise in 1.2-2.2 s (stretching) 99 (54), a quick raise of the hand to the face 30 (29); a raise to the
+        /// upper left and waving from the side never. No real recording has such a raise held above the head, so these are not in the "none" templates.
+        /// </para>
         /// </summary>
         public bool SwipeFromRest { get; set; }
 
@@ -198,16 +254,31 @@ namespace Wand.Gestures
         /// shoulder centre; the top of the head is about +0.25). In the real recordings the swipes from the hanging
         /// arm ended at +0.42 to +0.66 m, the arm raises at -0.04 to +0.29 m (the highest: raised to the upper left
         /// where a zigzag starts, and raised straight up in front of the face).
+        /// <para>
+        /// Leaving one session out through the bridge (24 Nov 2026): every swipe from the hanging arm was cast (7 of 7),
+        /// and lowering this to 0.30, 0.25, 0.20 or 0.15 casts no more spells. From 0.25 down, two arm raises pass
+        /// every test of the rule (raised to the upper left before a zigzag: +0.29 m, rise 1.08 m, 4.6 m/s; raised in
+        /// front of the face: +0.26 m, rise 1.00 m, 2.4 m/s), and only the veto model (p(none) 0.88 and 0.70) keeps
+        /// them from being a levitate; without it both are. The veto model is no safe guard here: it gave a raise above
+        /// the head p(none) 0.01. In the synthetic report (movements from the hanging arm, 100 each) 0.25 makes a quick
+        /// raise of the hand to the face a levitate 90 times instead of 30 (0.15: 100), just as it makes a swipe that
+        /// stops at the face one 92 times instead of 21: the two are the same movement, apart from speed.
+        /// </para>
         /// </summary>
         public double SwipeFromRestMinEndY { get; set; } = 0.35;
 
-        /// <summary><see cref="SwipeFromRest"/>: the movement must end at least this much higher than it started, meters.</summary>
+        /// <summary>
+        /// <see cref="SwipeFromRest"/>: the movement must end at least this much higher than it started, meters. The
+        /// recorded swipes from the hanging arm rose 1.14-1.48 m, the arm raises up to 1.08 m. Leaving one session out
+        /// through the bridge, 0.9 or 0.8 changes nothing (the end height decides).
+        /// </summary>
         public double SwipeFromRestMinRise { get; set; } = 1.0;
 
         /// <summary>
         /// <see cref="SwipeFromRest"/>: the tip must reach at least this speed (m/s, over 0.1 s), so slowly raising
         /// the arm above the head (stretching) stays quiet. The recorded swipes from the hanging arm peaked at
-        /// 2.2-7.0 m/s; arm raises at 1.5-3.4 m/s, so speed alone cannot tell them apart.
+        /// 2.2-7.0 m/s; arm raises at 1.5-3.4 m/s, so speed alone cannot tell them apart. Leaving one session out
+        /// through the bridge, 1.5 changes nothing.
         /// </summary>
         public double SwipeFromRestMinSpeed { get; set; } = 2.0;
 

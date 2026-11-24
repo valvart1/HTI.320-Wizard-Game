@@ -28,14 +28,14 @@ namespace WandQuest
     /// (QuestTitleBuilder.Prologue.cs checks it).
     /// PrologueEnded lets what is left of it die out quickly (after a skip in beats 1-4), TitleEnded puts it all away.
     /// Without a prologue (-quest-no-prologue, or skipped during the burst) none of it shows.
-    /// The dragon's voice (23 Nov): it screams as it dives at the castle (QuestSynth.DragonScream: one whole call made
-    /// from the fight's BossShriek to fit his pause, ending by itself as he speaks again) and cries once more, far off,
-    /// as it climbs away toward its lair (QuestSynth.DragonFarCry), from its own source that follows it (panned with its
-    /// flight, quieter and darker far off, a gentle Doppler). Both are timed by the Keeper's beat-3 line, read from his
-    /// clip: the scream in its pause ("Then the dragon came." ... "It tore the light ..."), once "came" has really faded
-    /// (its nasal sounds on 0.2 s past the 22 dB words), the cry after his last word;
-    /// under his words the voice dips about 15 dB, smoothly and ahead of each word (his clip read ahead), so he stays
-    /// clear. As it glides low over the castle a rush of air (QuestSynth.DragonPassRush) swells and fades with its
+    /// The dragon's voice (23 Nov): it screams as it dives at the castle (QuestSynth.DragonScream: the fight's whole
+    /// BossShriek, evened out to carry) and cries once more, far off, as it climbs away toward its lair
+    /// (QuestSynth.DragonFarCry), from its own source that follows it (panned with its flight, quieter and darker far
+    /// off, a gentle Doppler). Both are timed by the Keeper's beat-3 line, read from his clip: the scream in its pause
+    /// ("Then the dragon came." ... "It tore the light ..."), the cry after his last word; under his words the voice
+    /// dips about 15 dB, quickly (his clip read a little ahead), and swells back between them, so he stays clear and the
+    /// scream rings on. (24 Nov: back to this scream, by request: a shortened call begun later, with a dip held through
+    /// his next phrase, sounded muted.) As it glides low over the castle a rush of air (QuestSynth.DragonPassRush) swells and fades with its
     /// nearness, under his words. A skip (Enter) in the prologue never lets the voice swell: it only fades with the dive.
     /// </summary>
     public partial class QuestTitleFx
@@ -93,8 +93,8 @@ namespace WandQuest
         [Tooltip("The quietest the distance makes it (a dragon's call carries; the far cry is made distant already).")]
         [Range(0f, 1f)] public float voiceFarFloor = 0.55f;
         [Tooltip("Seconds into beat 3 for the scream and the cry when the Keeper's line cannot be read (no narrator, or no pause in it): " +
-                 "where his line puts them (the scream 30 ms after \"came\" has faded, the cry after his last word).")]
-        public Vector2 voiceFallbackAt = new Vector2(2.0f, 6.7f);
+                 "where his line puts them (the scream at his pause, the cry after his last word).")]
+        public Vector2 voiceFallbackAt = new Vector2(1.8f, 6.7f);
 
         private bool prologueSeen, inPrologue;
         private int beat;
@@ -592,20 +592,15 @@ namespace WandQuest
         private static float[] keeperSamples;
         private const int WordBlocksPerSecond = 100;
         private const float WordsDb = 22f;
-        // A word's real edges at his pause (LinePauses): 40 dB under his loudest moment. The 22 dB words end where the
-        // nasal of "came" begins to fade, and it sounds on for 0.2 s more (polish, 23 Nov: the scream, begun there,
-        // turned "came" into "cave" or "King").
+        // A word's real edges at his pause (LinePauses, logged): 40 dB under his loudest moment. The 22 dB words end
+        // where the nasal of "came" begins to fade; it sounds on for about 0.2 s more. The scream starts at the 22 dB
+        // edge, as first built (24 Nov: by request; a scream begun 30 ms after the 40 dB edge sounded late and muted).
+        // Where a speech recogniser heard "came" as "cave", the title music under the fading nasal did it:
+        // QuestTitleAudio's duckedVolume is 6 dB deeper since 24 Nov.
         private const float WordEdgeDb = 40f;
-        // The scream begins this long after the word before his pause has faded (40 dB down), and rises over
-        // QuestSynth.ScreamRiseSeconds: a breath the ear hears as the end of his word. (Measured, 23 Nov: begun anywhere
-        // from 1.98 s to 2.12 s into his beat-3 line, it no longer changes how "came" reads; where a speech recogniser
-        // still heard "cave", the title music under the fading nasal did it, with no dragon at all: QuestTitleAudio's
-        // duckedVolume is 6 dB deeper since 24 Nov.)
-        private const float ScreamGapSeconds = 0.03f;
-        // The dip under his words comes this far ahead of his next word, reaching its depth as he speaks it; it lifts
-        // again (in VoiceDuckLift) only in a pause of at least VoiceDuckHold, so the short gaps between his words keep it
-        // down (no pumping).
-        private const float VoiceDuckAhead = 0.2f, VoiceDuckHold = 0.35f, VoiceDuckLift = 0.25f;
+        // The dip under his words: it falls to voiceUnderKeeper over VoiceDuckFall while he speaks a word now or within
+        // VoiceDuckAhead, and swells back to full over VoiceDuckRise between his words (the scream rings on in his gaps).
+        private const float VoiceDuckAhead = 0.1f, VoiceDuckFall = 0.05f, VoiceDuckRise = 0.15f;
         // After a skip (PrologueEnded while the voice or the rush sounds) they fade over this many seconds, with the dive's start.
         private const float VoiceSkipFade = 0.4f;
 
@@ -698,15 +693,14 @@ namespace WandQuest
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
             if (inPrologue && beat == 3) TimeDragonVoice(now);
 
-            // Under the Keeper's words it dips: smoothly, from VoiceDuckAhead before his next word (his clip is read
-            // ahead) to voiceUnderKeeper as he speaks it; it lifts again only in a pause of his (VoiceDuckHold). A call
-            // that begins in his pause begins at the level it has there. After a skip (PrologueEnded) it never lifts
-            // again (his line stops with the skip: it swelled about 12 dB there) and fades with the dive's start.
-            float ahead = KeeperNextWord(VoiceDuckHold);
-            float dip = voiceUnderKeeper + (1f - voiceUnderKeeper) * QuestEase.Smoothstep(ahead / VoiceDuckAhead);
+            // Under the Keeper's words it dips, quickly (his clip is read ahead), and comes back a little more slowly
+            // between them; a call that begins in his pause begins at its full level. After a skip (PrologueEnded) it
+            // never lifts again (his line stops with the skip: it would swell about 12 dB) and fades with the dive's start.
+            bool words = !float.IsPositiveInfinity(KeeperNextWord(VoiceDuckAhead));
+            float dip = words ? voiceUnderKeeper : 1f;
             if (voiceNext != null) voiceDuck = dip;
-            else if (dip < voiceDuck || !inPrologue) voiceDuck = Mathf.Min(voiceDuck, dip);
-            else if (ahead >= VoiceDuckHold) voiceDuck = Mathf.MoveTowards(voiceDuck, 1f, dt / VoiceDuckLift);
+            else if (!inPrologue) voiceDuck = Mathf.Min(voiceDuck, dip);
+            else voiceDuck = Mathf.MoveTowards(voiceDuck, dip, dt / (words ? VoiceDuckFall : VoiceDuckRise));
             if (!inPrologue) voiceFade = Mathf.MoveTowards(voiceFade, 0f, dt / VoiceSkipFade);
             bool flying = dragon != null && dragon.gameObject.activeSelf;
             if (!flying && voiceNext == null && !dragonVoice.isPlaying && (dragonRush == null || !dragonRush.isPlaying)) return;
@@ -774,17 +768,15 @@ namespace WandQuest
                 if (!hasLine && now - voiceBeatAt < 0.3f) return;
                 voiceTimed = true;
                 bool[] spoken = hasLine ? KeeperWords(v.clip) : null;
-                float wordEnd = 0f, nextWord = 0f, lastWord = 0f;
-                bool paused = spoken != null && LinePauses(spoken, KeeperLevels(v.clip), out wordEnd, out nextWord, out lastWord);
+                float pause = 0f, wordEnd = 0f, nextWord = 0f, lastWord = 0f;
+                bool paused = spoken != null && LinePauses(spoken, KeeperLevels(v.clip), out pause, out wordEnd, out nextWord, out lastWord);
                 if (paused)
                 {
                     lineAt = now - v.time;
                     keeperLine = v.clip;        // the dip reads his words on the same clock
                     keeperLineAt = lineAt;
-                    // the scream rises after a short gap once his word has faded, and ends by itself as he speaks again;
-                    // never so late that its full part would run into his next word (a breath held in a pause)
-                    screamAt = Mathf.Min(wordEnd + ScreamGapSeconds,
-                        nextWord - (QuestSynth.ScreamFullSeconds + QuestSynth.ScreamCloseSeconds) * 0.5f);
+                    // the scream at his pause (its 22 dB edge), at full level; it rings on, dipped, under his next words
+                    screamAt = pause;
                     cryAt = lastWord + 0.1f;
                 }
                 else
@@ -797,7 +789,7 @@ namespace WandQuest
                     "[QuestFx] title prologue: the dragon screams {0:0.00} s and cries {1:0.00} s into the Keeper's line ({2})",
                     screamAt, cryAt, paused
                         ? string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                            "his pause: his word fades out at {0:0.00} s, the next begins at {1:0.00} s; his last word", wordEnd, nextWord)
+                            "his pause at {0:0.00} s: his word fades out at {1:0.00} s, the next begins at {2:0.00} s; his last word", pause, wordEnd, nextWord)
                         : "no line to read: the fallback times"));
             }
             float into = now - lineAt;
@@ -880,14 +872,14 @@ namespace WandQuest
 
         /// <summary>
         /// The first pause in a line (a quiet stretch of at least 0.25 s in its words, from 0.8 s after its first word,
-        /// before its last word), read finer at its edges, and the end of its last word, in seconds; false without such a
-        /// pause. Its edges (WordEdgeDb: the first and the last 30 ms under it): where the word before it has really
+        /// before its last word): where it begins at the 22 dB words ('pause'), read finer at its edges, and the end of
+        /// its last word, in seconds; false without such a pause. Its finer edges (WordEdgeDb: the first and the last 30 ms under it): where the word before it has really
         /// faded ('wordEnd', the nasal of "came" included) and where the next really begins ('nextWord', a soft "It"
         /// rises 0.08 s before the 22 dB words see it); the 22 dB edges where none is found.
         /// </summary>
-        private static bool LinePauses(bool[] spoken, float[] levels, out float wordEnd, out float nextWord, out float lastWord)
+        private static bool LinePauses(bool[] spoken, float[] levels, out float pause, out float wordEnd, out float nextWord, out float lastWord)
         {
-            wordEnd = nextWord = lastWord = 0f;
+            pause = wordEnd = nextWord = lastWord = 0f;
             int first = System.Array.IndexOf(spoken, true), last = System.Array.LastIndexOf(spoken, true);
             if (first < 0) return false;
             lastWord = (last + 1) / (float)WordBlocksPerSecond;
@@ -906,6 +898,7 @@ namespace WandQuest
                     while (start - 3 >= end && !(Under(levels, start - 1) && Under(levels, start - 2) && Under(levels, start - 3))) start--;
                     if (start - 3 < end) start = next;
                 }
+                pause = from / (float)WordBlocksPerSecond;
                 wordEnd = end / (float)WordBlocksPerSecond;
                 nextWord = start / (float)WordBlocksPerSecond;
                 return true;
