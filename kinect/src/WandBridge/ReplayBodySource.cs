@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using Wand;
 using Wand.Core;
+using Wand.Core.IrTip;
 
 namespace WandBridge
 {
@@ -21,8 +23,12 @@ namespace WandBridge
     ///   new pass are shifted so they keep increasing, as the Kinect's clock would.</item>
     /// </list>
     /// The whole recording is read into memory up front (about 1 MB per minute).
+    /// <para>
+    /// With --ir-tip it also hands out the tip recorded with each frame (<see cref="IIrTipProvider"/>): the one
+    /// recorded with the frame it returned last, so the pipeline gets the same observation as the live run did.
+    /// </para>
     /// </summary>
-    internal sealed class ReplayBodySource : IBodySource
+    internal sealed class ReplayBodySource : IBodySource, IIrTipProvider
     {
         /// <summary>
         /// Recorded time inserted between two passes of a looped replay, seconds. Longer than the wand
@@ -32,6 +38,9 @@ namespace WandBridge
         public const double LoopPause = 0.75;
 
         private readonly List<SensorFrame> _frames;
+        private readonly List<IrTipObservation?> _tips;   // parallel to _frames; null without --ir-tip
+        private SensorFrame _lastFrame;        // the frame returned last (a shifted copy in a later loop pass)
+        private IrTipObservation? _lastTip;    // the tip recorded with it
         private readonly double[] _due;        // real seconds from the start of a pass when frame i is due
         private readonly double _passLength;   // recorded seconds from the first frame to the latest one
         private readonly Stopwatch _clock = new Stopwatch();
@@ -39,7 +48,8 @@ namespace WandBridge
         private double _passStart;             // wall-clock start of the current pass
         private double _timeShift;             // added to the recorded times in the current pass
 
-        public ReplayBodySource(string path, double speed = 1.0, bool loop = false, double maxWait = 2.0)
+        /// <param name="irTips">--ir-tip: also read the tips recorded with the frames; a recording without any is an error.</param>
+        public ReplayBodySource(string path, double speed = 1.0, bool loop = false, double maxWait = 2.0, bool irTips = false)
         {
             if (!(speed > 0)) throw new ArgumentOutOfRangeException(nameof(speed));
             Path = path;
@@ -50,7 +60,17 @@ namespace WandBridge
             using (var reader = new RecordingReader(path))
             {
                 Metadata = new Dictionary<string, string>(reader.Metadata.ToDictionary(p => p.Key, p => p.Value));
-                _frames = reader.ReadFrames().ToList();
+                if (irTips)
+                {
+                    _frames = IrTipRecording.ReadFrames(reader, out _tips);
+                    if (!IrTipSettings.HasTips(Metadata, _tips))
+                        throw new InvalidDataException(IrTipSettings.NoTipsMessage);
+                    IrTipCount = _tips.Count(t => t.HasValue);
+                }
+                else
+                {
+                    _frames = reader.ReadFrames().ToList();
+                }
                 TruncatedLastLine = reader.TruncatedLastLine;
             }
 
@@ -75,6 +95,9 @@ namespace WandBridge
         public IReadOnlyDictionary<string, string> Metadata { get; }
         public bool TruncatedLastLine { get; }
         public int FrameCount => _frames.Count;
+
+        /// <summary>--ir-tip: how many frames have a recorded tip (0 without --ir-tip).</summary>
+        public int IrTipCount { get; }
 
         /// <summary>Recorded length, seconds (a backwards jump of the recorded clock adds nothing).</summary>
         public double Duration { get; }
@@ -117,11 +140,28 @@ namespace WandBridge
             if (_clock.Elapsed.TotalSeconds < _passStart + _due[_next])
                 return false;
 
-            SensorFrame recorded = _frames[_next++];
+            int index = _next++;
+            SensorFrame recorded = _frames[index];
             frame = _timeShift == 0 ? recorded : Shift(recorded, _timeShift);
             IsAvailable = frame.SensorAvailable;
+            _lastFrame = frame;
+            _lastTip = _tips?[index];
             return true;
         }
+
+        /// <summary>--ir-tip: the tip recorded with <paramref name="frame"/>, if it is the frame returned last.</summary>
+        public IrTipObservation? TipFor(SensorFrame frame, BodyFrame player, JointId hand)
+        {
+            if (frame == null || !ReferenceEquals(frame, _lastFrame) || !_lastTip.HasValue)
+                return null;
+            WandLength = _lastTip.Value.WandLength;
+            return _lastTip;
+        }
+
+        /// <summary>The length recorded with the latest tip handed out.</summary>
+        public float? WandLength { get; private set; }
+
+        public int? StuckPixelCount => null;
 
         public void Dispose() { }
 

@@ -13,6 +13,11 @@ namespace Wand.Core
     /// reported through <see cref="TruncatedLastLine"/>. A bad line anywhere else, or a wrong
     /// header, throws <see cref="InvalidDataException"/> naming the problem.
     /// </para>
+    /// <para>
+    /// Infrared tip records ("#ir ..." lines after their frame, see <see cref="RecordingFormat"/>) are attached to
+    /// their frame by <see cref="ReadFramesWithTips"/>; <see cref="ReadFrames"/> skips them, as it always skipped
+    /// '#' lines after the first frame. Recordings without tip records read exactly as before.
+    /// </para>
     /// </summary>
     public sealed class RecordingReader : IDisposable
     {
@@ -57,10 +62,31 @@ namespace Wand.Core
         /// </summary>
         public IEnumerable<SensorFrame> ReadFrames()
         {
+            StartFrames();
+            return FramesOnly(ReadRecordsLazily(withTips: false));
+        }
+
+        /// <summary>
+        /// The recorded frames in file order, each with its infrared tip record (null where it has none). Lazy and
+        /// once only, like <see cref="ReadFrames"/> (and either one or the other).
+        /// </summary>
+        public IEnumerable<RecordedFrame> ReadFramesWithTips()
+        {
+            StartFrames();
+            return ReadRecordsLazily(withTips: true);
+        }
+
+        private void StartFrames()
+        {
             if (_framesStarted)
-                throw new InvalidOperationException("ReadFrames can only be enumerated once per RecordingReader.");
+                throw new InvalidOperationException("ReadFrames/ReadFramesWithTips can only be enumerated once per RecordingReader.");
             _framesStarted = true;
-            return ReadFramesLazily();
+        }
+
+        private static IEnumerable<SensorFrame> FramesOnly(IEnumerable<RecordedFrame> records)
+        {
+            foreach (RecordedFrame record in records)
+                yield return record.Frame;
         }
 
         public void Dispose()
@@ -69,27 +95,41 @@ namespace Wand.Core
                 _reader.Dispose();
         }
 
-        private IEnumerable<SensorFrame> ReadFramesLazily()
+        /// <param name="withTips">False: tip records are skipped unread, like any other comment (ReadFrames).</param>
+        private IEnumerable<RecordedFrame> ReadRecordsLazily(bool withTips)
         {
-            string line = _firstFrameLine;
+            string line = _firstFrameLine;   // never a tip record: '#' lines before the first frame are metadata
             int number = _firstFrameLineNumber;
             while (line != null)
             {
                 // Look one line ahead: only the very last line may be broken.
-                string next = NextFrameLine(out int nextNumber);
-                if (RecordingFormat.TryParseFrame(line, out SensorFrame frame, out string error))
+                string next = NextDataLine(withTips, out int nextNumber);
+                if (!RecordingFormat.TryParseFrame(line, out SensorFrame frame, out string error))
                 {
-                    yield return frame;
-                }
-                else if (next == null)
-                {
-                    TruncatedLastLine = true;
-                    yield break;
-                }
-                else
-                {
+                    if (next == null)
+                    {
+                        TruncatedLastLine = true;
+                        yield break;
+                    }
                     throw new InvalidDataException("Recording line " + number + ": " + error);
                 }
+
+                // The frame's tip record, if any, follows it directly (comments may sit in between).
+                var record = new RecordedFrame(frame, null);
+                while (next != null && RecordingFormat.IsIrTipLine(next))
+                {
+                    string tipLine = next;
+                    int tipNumber = nextNumber;
+                    next = NextDataLine(withTips, out nextNumber);
+                    if (RecordingFormat.TryParseIrTip(tipLine, out var tip, out string tipError))
+                        record.Tip = tip;
+                    else if (next == null)
+                        TruncatedLastLine = true; // a cut-off tip record at the very end: the frame stays, without it
+                    else
+                        throw new InvalidDataException("Recording line " + tipNumber + ": " + tipError);
+                }
+
+                yield return record;
                 line = next;
                 number = nextNumber;
             }
@@ -133,15 +173,18 @@ namespace Wand.Core
             }
         }
 
-        /// <summary>Next non-blank, non-comment line, or null at the end of the file.</summary>
-        private string NextFrameLine(out int number)
+        /// <summary>
+        /// Next frame line, or tip record when <paramref name="withTips"/> (non-blank, not another comment), or null
+        /// at the end of the file.
+        /// </summary>
+        private string NextDataLine(bool withTips, out int number)
         {
             string line;
             while ((line = _reader.ReadLine()) != null)
             {
                 _lineNumber++;
                 string trimmed = line.Trim();
-                if (trimmed.Length > 0 && trimmed[0] != '#')
+                if (trimmed.Length > 0 && (trimmed[0] != '#' || (withTips && RecordingFormat.IsIrTipLine(trimmed))))
                 {
                     number = _lineNumber;
                     return line;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Wand;
 using Wand.Core;
+using Wand.Core.IrTip;
 using Wand.Gestures;
 
 namespace WandBridge
@@ -22,6 +23,13 @@ namespace WandBridge
 
         /// <summary>--swipe-from-rest: a decisive swipe up from the hanging arm counts (RecognizerOptions.SwipeFromRest).</summary>
         public bool SwipeFromRest { get; set; }
+
+        /// <summary>
+        /// --ir-tip: where the wand tip seen in infrared comes from (the live Kinect, or the tips recorded with a
+        /// recording). The estimator then takes the wand's direction from the tape while it is seen. Null (the
+        /// default) = the skeleton alone, exactly as without the option.
+        /// </summary>
+        public IIrTipProvider IrTips { get; set; }
 
         /// <summary>No frame for this long (while the sensor claims to be available) = stalled, seconds.</summary>
         public double StallTimeout { get; set; } = 1.0;
@@ -69,6 +77,8 @@ namespace WandBridge
     /// <summary>
     /// The bridge's processing, one frame at a time:
     /// SensorFrame -> PlayerTracker (PlayerSelector) -> WandEstimator -> TemplateGestureRecognizer -> ProtocolWriter -> sinks.
+    /// With --ir-tip (<see cref="PipelineSettings.IrTips"/>) the estimator also gets the tip that the infrared
+    /// camera saw for the player in that frame.
     /// <para>
     /// No clocks or threads in here: the caller passes "now" (seconds since the bridge started, the
     /// protocol's "t"), so exactly the same code runs live, from a replay and offline in "eval".
@@ -92,6 +102,7 @@ namespace WandBridge
         private readonly PlayerTracker _tracker;
         private readonly WandEstimator _estimator;
         private readonly TemplateGestureRecognizer _recognizer;
+        private readonly IrTipLog _irTipLog;
 
         private bool _sensorUp;
         private double _lastFrameAt = double.NegativeInfinity;
@@ -114,6 +125,8 @@ namespace WandBridge
             {
                 StrokeClassifier = _settings.StrokeClassifier,
             };
+            if (_settings.IrTips != null)
+                _irTipLog = new IrTipLog();
         }
 
         /// <summary>A spell/cast message went out (after the cast_start/result pairing checks). Time = now.</summary>
@@ -131,6 +144,18 @@ namespace WandBridge
         public bool PlayerPresent => _playerPresent;
         public ulong PlayerId => _playerId;
         public bool IsCastOpen => _castOpen;
+
+        /// <summary>--ir-tip: the tip provider (null without --ir-tip).</summary>
+        public IIrTipProvider IrTips => _settings.IrTips;
+
+        /// <summary>--ir-tip: how often the tape was seen, for the log lines (null without --ir-tip).</summary>
+        public IrTipLog IrTipLog => _irTipLog;
+
+        /// <summary>
+        /// --ir-tip: the tip observation the estimator got for the latest frame, null when there was none (no
+        /// player body in it, nothing to look in, or no --ir-tip). run --record saves it with the frame.
+        /// </summary>
+        public IrTipObservation? LastIrTip { get; private set; }
 
         /// <summary>Frames per second measured for the latest status message.</summary>
         public float Fps { get; private set; }
@@ -158,6 +183,7 @@ namespace WandBridge
         /// <summary>Handles one sensor frame that arrived at <paramref name="now"/>.</summary>
         public void ProcessFrame(SensorFrame frame, double now)
         {
+            LastIrTip = null; // set below only for this frame
             if (frame == null)
                 return;
             FramesProcessed++;
@@ -178,7 +204,23 @@ namespace WandBridge
                 return;
 
             // During the grace period the estimator gets null and reports Tracked = false.
-            WandPose pose = _estimator.Update(frame.Time, body);
+            WandPose pose;
+            if (_settings.IrTips == null)
+            {
+                pose = _estimator.Update(frame.Time, body);
+            }
+            else
+            {
+                // --ir-tip: the tape seen near the player's wand hand gives the wand's direction (null = not seen).
+                IrTipObservation? tip = null;
+                if (body != null)
+                {
+                    tip = _settings.IrTips.TipFor(frame, body, _estimator.HandJoint);
+                    _irTipLog.Add(tip);
+                }
+                LastIrTip = tip;
+                pose = _estimator.Update(frame.Time, body, tip);
+            }
             LastPose = pose;
             IReadOnlyList<GestureEvent> events = _recognizer.Update(pose);
 

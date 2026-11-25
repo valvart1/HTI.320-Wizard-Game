@@ -4,22 +4,25 @@ using System.IO;
 using System.Linq;
 using Wand;
 using Wand.Core;
+using Wand.Core.IrTip;
 
 namespace WandBridge
 {
     /// <summary>
     /// A recording loaded completely into memory for the offline commands (train, eval), plus the
     /// helpers they share: which gesture a recording shows, and running its frames through the pipeline
-    /// as fast as possible.
+    /// as fast as possible. Loaded for --ir-tip, it also holds the tip recorded with each frame.
     /// </summary>
     internal sealed class OfflineRecording
     {
-        private OfflineRecording(string path, IReadOnlyDictionary<string, string> metadata, List<SensorFrame> frames, bool truncated)
+        private OfflineRecording(string path, IReadOnlyDictionary<string, string> metadata, List<SensorFrame> frames, bool truncated,
+            List<IrTipObservation?> irTips)
         {
             Path = path;
             Metadata = metadata;
             Frames = frames;
             TruncatedLastLine = truncated;
+            IrTips = irTips;
         }
 
         public string Path { get; }
@@ -28,6 +31,15 @@ namespace WandBridge
         public List<SensorFrame> Frames { get; }
         public bool TruncatedLastLine { get; }
 
+        /// <summary>
+        /// Loaded with --ir-tip: parallel to <see cref="Frames"/>, the tip recorded with each frame or null where it
+        /// has none. Null when the recording was loaded without --ir-tip.
+        /// </summary>
+        public IReadOnlyList<IrTipObservation?> IrTips { get; }
+
+        /// <summary>Loaded with --ir-tip: the recorded tips as the pipeline's tip provider (null otherwise).</summary>
+        public IIrTipProvider IrTipProvider() => IrTips == null ? null : new RecordedIrTips(Frames, IrTips);
+
         /// <summary>Recorded length in seconds; a backwards jump of the recorded clock adds nothing (see <see cref="ElapsedTimes"/>).</summary>
         public double Duration => Frames.Count == 0 ? 0 : ElapsedTimes(Frames)[Frames.Count - 1];
 
@@ -35,16 +47,24 @@ namespace WandBridge
         public bool LeftHanded =>
             Metadata.TryGetValue("hand", out string hand) && hand.Trim().Equals("left", StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>Reads the whole file. Throws (with the file name in the message) if it is not a valid recording.</summary>
-        public static OfflineRecording Load(string path)
+        /// <summary>
+        /// Reads the whole file. Throws (with the file name in the message) if it is not a valid recording, or,
+        /// with <paramref name="irTips"/> (--ir-tip), if it has no infrared tip records.
+        /// </summary>
+        public static OfflineRecording Load(string path, bool irTips = false)
         {
             try
             {
                 using (var reader = new RecordingReader(path))
                 {
                     var metadata = reader.Metadata.ToDictionary(p => p.Key, p => p.Value);
-                    List<SensorFrame> frames = reader.ReadFrames().ToList();
-                    return new OfflineRecording(path, metadata, frames, reader.TruncatedLastLine);
+                    if (!irTips)
+                        return new OfflineRecording(path, metadata, reader.ReadFrames().ToList(), reader.TruncatedLastLine, null);
+
+                    List<SensorFrame> frames = IrTipRecording.ReadFrames(reader, out List<IrTipObservation?> tips);
+                    if (!IrTipSettings.HasTips(metadata, tips))
+                        throw new InvalidDataException(IrTipSettings.NoTipsMessage);
+                    return new OfflineRecording(path, metadata, frames, reader.TruncatedLastLine, tips);
                 }
             }
             catch (Exception ex) when (IsFileProblem(ex))
@@ -138,15 +158,25 @@ namespace WandBridge
         /// (on the clock of <see cref="ElapsedTimes"/>) and wand estimation, without the timing. Frames
         /// without the player give untracked poses, like a lost hand. (The estimator restarts its filters
         /// by itself when the player's TrackingId changes.)
+        /// With <paramref name="irTips"/> (--ir-tip, the recording loaded with its tips) the estimator gets the
+        /// tip recorded with each frame in which the player's body is there, as the pipeline would.
         /// </summary>
-        public List<WandPose> WandPoses(bool leftHanded)
+        public List<WandPose> WandPoses(bool leftHanded, bool irTips = false)
         {
+            if (irTips && IrTips == null)
+                throw new InvalidOperationException("the recording was loaded without its infrared tips");
             var tracker = new PlayerTracker(new PipelineSettings().PlayerLostGrace);
             var estimator = new WandEstimator(PipelineSettings.EstimatorOptions(leftHanded));
             double[] times = ElapsedTimes(Frames);
             var poses = new List<WandPose>(Frames.Count);
             for (int i = 0; i < Frames.Count; i++)
-                poses.Add(estimator.Update(Frames[i].Time, tracker.Update(Frames[i], times[i])));
+            {
+                BodyFrame body = tracker.Update(Frames[i], times[i]);
+                if (!irTips)
+                    poses.Add(estimator.Update(Frames[i].Time, body));
+                else
+                    poses.Add(estimator.Update(Frames[i].Time, body, body != null ? IrTips[i] : null));
+            }
             return poses;
         }
 

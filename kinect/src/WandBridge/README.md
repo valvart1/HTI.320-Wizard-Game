@@ -8,7 +8,9 @@ is in [`kinect/RECORDING.md`](../../RECORDING.md).
 ```
 IBodySource ──> PlayerTracker ──> WandEstimator ──> TemplateGestureRecognizer ──> ProtocolWriter ──> UDP / console
 (Kinect or       (+ PlayerSelector  (Wand.Core)       (Wand.Gestures; by default    (Wand.Core)
- recording)       from Wand.Core)                      templates + veto model)
+ recording)       from Wand.Core)        ▲              templates + veto model)
+                                         │ --ir-tip: the wand's tape seen in the infrared image
+                                         │ (IrTipDetector in Wand.Core) or recorded with the frames
 ```
 
 `WandBridge --help` prints the full reference. This file gives examples and explains the
@@ -63,6 +65,7 @@ WandBridge run --classifier templates         :: the templates without the veto 
 WandBridge run --classifier ml                :: the trained model names the spells instead of the templates
 WandBridge run --swipe-from-rest              :: a fast swipe up from the hanging arm counts (off by default, below)
 WandBridge run --record recordings\session_01.rec   :: also save the raw session
+WandBridge run --ir-tip                       :: wand direction from the tape on the real wand (below)
 WandBridge run --seconds 15                   :: stop by itself (e.g. for run-in-desktop.ps1)
 WandBridge run --skip-mic-check               :: leave out the Kinect microphone check (below)
 ```
@@ -107,6 +110,8 @@ WandBridge record recordings\wave_01.rec --label wave       :: a new gesture
   deleted again, so you can simply retry with the same name.
 - At the end it prints in how many frames a player was tracked, and warns if nobody was (such a
   recording is of no use for `train` or `eval`).
+- `--ir-tip` (and `--wand-length`) as for `run`: the infrared tips are saved with the frames (see
+  "--ir-tip" below).
 - How to record good takes:
   - Stand in front of the sensor before the recording starts and hold still for the first second:
     the bridge needs 0.5 s to pick you as the player, and a movement in that time is lost.
@@ -133,6 +138,8 @@ WandBridge replay recordings\session_01.rec --loop --speed 0.5
 - `--loop` starts again after a 0.75 s pause: longer than the wand filter's 0.5 s reset gap,
   shorter than the 1 s stall timeout. Timestamps keep increasing, as they would with a live sensor.
 - A recording marked `# hand=left` is replayed left-handed.
+- `--ir-tip` takes the wand's direction from the tips recorded with the frames (a recording made with
+  `run --ir-tip --record`), as the live run did; on a recording without tips it stops with an error.
 
 Use replay to work on Unity without a Kinect.
 
@@ -165,7 +172,9 @@ clock makes stalls behave as they would live. It runs on the recorded time, and 
 recorded clock backwards (a Kinect clock reset) simply adds nothing.
 
 A file that cannot be read gets an `error:` line and a `CHECK (unreadable: ...)` line in the
-summary, and eval goes on with the next file.
+summary, and eval goes on with the next file. `--ir-tip` uses the tips recorded with the frames (see
+"--ir-tip" below) and prints in how many of the player's frames the tape was seen; with it, a
+recording without tips counts as unreadable.
 
 For each file it prints every event the game would get, with the classifier's scores, and then a
 verdict:
@@ -274,7 +283,8 @@ WandBridge segments recordings\real\*.rec --out C:\kinect\tmp\segments.jsonl
 Runs each recording through the same player selection, wand estimation and recognizer as `train`
 and `eval`, and writes every movement the gesture `Segmenter` found, one JSON object per line. It
 lists also the movements the game never hears about: raising the arm from the rest pose and return
-strokes right after a cast (the quiet ones, see "Getting ready is not a spell" below). Each line has
+strokes right after a cast (the quiet ones, see "Getting ready is not a spell" below); with `--ir-tip`
+the wand poses use the tips recorded with the frames (a recording without them stops it). Each line has
 the movement's wand frames (time, tip, direction, speed, tracked), how the segmenter ended it
 (`completed`, `too_long`, `lost_tracking`), why it was quiet (`rest_pose`, `follow_through`, `return`),
 what the game got (`spell`, `cast_fail` or `silent`) and how many movements the classification spanned
@@ -347,6 +357,118 @@ A model file that is missing or broken stops the command with an error that name
 whole output folder (`templates\` and `models\`). The inference is plain C# in `Wand.Gestures/Ml`
 (`StrokeFeatures`, `MlpModel`, `MlStrokeClassifier`, `TemplatesWithVeto`), no packages; tests check that
 it gives the same probabilities as Python on every stroke of the dataset.
+
+### --ir-tip: the wand's direction from the infrared tape (off by default)
+
+```bat
+WandBridge run --ir-tip                                     :: live: the wand points from the hand to the tape
+WandBridge run --ir-tip --wand-length 0.38                  :: the same, with the wand's length fixed
+WandBridge run --ir-tip --record recordings\session_ir.rec  :: also save the session, with the tips
+WandBridge replay recordings\session_ir.rec --ir-tip        :: replay it with the recorded tips
+WandBridge eval recordings\session_ir.rec --ir-tip
+```
+
+Without the option the Kinect cannot see the wand: the bridge infers its direction from the arm (elbow to
+hand, nudged by the hand tip) and puts the tip 0.25 m from the hand along it (`WandEstimator`). The players
+now hold a real wand with retroreflective tape at its tip. The Kinect lights the room with its own infrared,
+and the tape sends it straight back: it saturates the infrared sensor (65535) whenever it is seen, while
+skin reads 1,000-2,000. With `--ir-tip` the bridge finds the tape near the player's wand hand in every frame
+and points the wand from the hand toward it. Without `--ir-tip` everything is exactly as before.
+
+How it works:
+
+- **Reading the Kinect** (`KinectIrBodySource.cs`). `run --ir-tip` opens one `MultiSourceFrameReader` for
+  bodies, infrared and depth instead of the body reader, so each infrared image belongs to the bodies it came
+  with; it is copied into one reused buffer per frame. A frame whose infrared image is missing (expired,
+  unreadable) still delivers its bodies, it just has no tip. Without `--ir-tip` the bridge opens exactly the
+  body reader it always did (`KinectBodySource.cs`).
+- **Finding the tape** (`IrTipDetector` in `Wand.Core/IrTip`). Once the pipeline has picked the player, their
+  hand and head joints are mapped to infrared pixels with the `CoordinateMapper`. The tape is a saturated
+  spot (at least 30000), and the tip is the spot's far end: the mean of its pixels within 1.5 px of its pixel
+  farthest from the hand, so tape wrapped round the last 5-10 cm of the wand, or a reflective end cap, gives
+  the wand's end and not the middle of the band (a small spot, a strip seen end-on, gives its centre as
+  before). That end lies 0.08-0.45 m from the hand in the image (measured at the hand's depth); the spot is not
+  within 0.11 m of the head (glasses glint, and can saturate when they face the camera), at most 30 cm² (not a
+  white sweater or a lamp), without stuck pixels. Of several such spots, the one whose end is nearest the
+  previous tip (if that is at most 0.15 s old and the jump at most 0.2 m), else the largest. Stuck pixels (saturated in at least 90%
+  of the last 300 frames; the laptop's Kinect has one) are learned while the bridge runs, also from the
+  frames before a player steps in, never hard-coded. The spot taken for the tape is left out of that count
+  whenever it moved since the previous frame (a hand always jitters), so a tape held still through a long
+  scene is not learned as stuck pixels, while a stuck pixel taken for the tip (it never moves) still is.
+- **Where the tip is.** The depth at the tape's own pixels is mostly invalid, and the pixels around a thin
+  tip read the wall behind it, so the depth image is not used: the tip lies on the camera ray through the
+  spot's far end (from the mapper's depth-frame-to-camera-space table, `PixelRayTable.cs`), at the wand's
+  length from the hand. The ray meets that sphere twice, at mirror images across the plane through the hand
+  square to the ray. The detector reports the point nearer the camera; the estimator takes the farther one
+  when the arm points away from the camera along the ray, so the tip is on the arm's side. (Always taking
+  the nearer point put a wand in line with the arm more than 20 degrees off in 8.6% of the raised-arm frames
+  of the real recordings, in 20% during swipe up; an upright wand above the camera's axis already points
+  away from it along its ray.)
+- **The wand's length.** Measured while playing: the 95th percentile of the hand's distance from the camera
+  ray through the tape's far end over the last 600 frames in which it was seen and moved (the tape is on that
+  ray at the wand's length from the hand, so the distance is the wand's length when the wand is square to the
+  ray, as when it is swung across the camera, and less otherwise; a reflection in the room stands still, so it
+  cannot pull the length up to the search radius), kept within 0.25-0.60 m (and never more than the 0.45 m
+  search radius), starting at 0.37 m until 60 such frames. Not the distance in the image at the hand's depth:
+  a tip nearer the camera than the hand looks longer there, and on a synthetic 0.40 m wand that came out
+  0.5-3.6 cm long (2.5 m to 1.2 m from the sensor), which tilts a wand held across the camera toward it.
+  Hand-joint jitter still makes it up to about 1 cm long (with 1 cm of jitter). `--wand-length M` (0.2-0.8 m, `run` and `record`) fixes it instead; a length over
+  0.40 m also widens the search radius to the length + 0.05 m, so a longer wand is found across the camera.
+- **Only the direction changes, and only slowly on its own.** The tape is seen in about half of the
+  frames, so how the estimator (`WandEstimator`) takes it over and hands back matters most: every turn of
+  the direction moves the published tip, and a quick one looks like a stroke. (A first version blended the
+  tape in over 0.1 s and out over 0.2 s; with the wand 35 degrees off the arm and the tape coming and going,
+  a raised, still arm gave 24 cast_start + cast_fail a minute.) Now:
+  - the tape appears or comes back: within 10 degrees of the wand's direction it is taken at once, else the
+    wand turns to it at most 60 degrees a second (the tip at most 0.26 m/s), and only while the hand is
+    still (below 0.15 m/s), so a turn never adds its own movement to a stroke; once there, the wand follows
+    the tape, wrist flicks included (a change faster than 900 degrees a second is a jumping hand joint or
+    another spot: turned, not followed);
+  - the tape is lost: the wand keeps its direction relative to the arm (it turns with the arm) for 1 s,
+    then turns back to the arm's direction at 45 degrees a second, again only while the hand is still;
+  - a spot more than 110 degrees from the arm's direction is ignored (a reflection behind the hand).
+
+  The tip sent to Unity stays hand + direction x 0.25 m, the lever the gesture templates were made with,
+  and the usual filters smooth it. What gets better: a bent wrist and a wand held at an angle to the
+  forearm now show. In the synthetic tests (tape records added to the real recordings) the arm held still
+  with the tape flickering at any angle gives no cast; the spell recordings lose a few spells against the
+  skeleton alone when the wand is held 25-45 degrees off the arm (the templates were trained on the arm),
+  none when it is in line.
+- **The log line.** Every 5 s, for example `ir tip: seen 55% (5 s), wand length 0.37 m, stuck pixels 1`: in
+  how many of the player's frames the tape was seen, the wand length in use, and the stuck pixels found.
+  The totals come at the end. A replay prints the same line from the recorded tips (without stuck pixels).
+- **Robustness.** An exception in the tip search (mapping or detector) only means "no tip" for that frame
+  (the first 3 are printed); the skeleton keeps the wand going and the player is not reset.
+- **Recordings.** `run --ir-tip --record FILE` and `record --ir-tip` save each frame's tip in the recording
+  with its frame, and `# ir_tip=on` (plus `# wand_length=` when it was fixed) at the top. `replay`, `eval` and
+  `segments` with `--ir-tip` use those tips, so they reproduce the live run; on a recording without tips they
+  stop with an error (`eval` counts that file as unreadable and goes on). Without `--ir-tip` they ignore the
+  tips, and a recording made without `--ir-tip` is the same as before (`kinect/RECORDING.md`).
+
+What a probe measured with the real wand in the real room (November 2026): with these rules the tape was
+found in 52-55% of the frames during spells, but in 13% while the wand pointed at the screen (the tip faces
+the camera end-on or hides behind the hand), with no frame-to-frame jump of the tape over 15 cm, and the
+calibrated length came out at 0.39 m. The room had other saturated reflections 0.5-1.2 m from the hand, and
+one sensor pixel was saturated in every frame. **Caveat:** in that probe run (the one with the full infrared
+images, `src/TestData/ir`) the Kinect tracked a person standing behind the wand holder, so these rates show
+that the detector works on real infrared images, not how often the tape is seen at the hand that holds it.
+In an earlier run with the wand holder tracked (one player at about 1.6 m), the tape was about 0.26 m
+(median) from the hand in the image and within 0.31-0.33 m in 95% of the frames: the wand is about
+0.35-0.40 m from grip to tape. Measure the real share with the first live check below.
+
+**How to tape the wand:**
+
+- Wrap the retroreflective tape all the way round the last 5-10 cm of the wand, so it shows whichever way
+  the wand is turned, and over the end, so it also shows when the tip points at the Kinect (end-on was the
+  hardest case in the probe).
+- Nothing else reflective on the wand or the wand hand: no tape near the grip, no shiny watch, ring or
+  bracelet. Keep the tape clean and smooth.
+- Hold the wand at its other end. The length is measured from the hand joint (the middle of the palm).
+
+**The first live check:** run `WandBridge run --ir-tip` and cast a few spells. The 5 s line should say the tape
+was seen in about half of the frames or more while casting, a wand length close to the real one, and
+1 stuck pixel. If the length is clearly off, give `--wand-length`. If the share stays low, check the
+taping, and that nothing else bright is near the hand.
 
 ### listen: a stand-in for Unity (debugging)
 
@@ -465,6 +587,10 @@ it while Unity is using the same port.
 | `WindowsAudioEndpoints.cs` | finds the Kinect microphone and reads/changes its enhancement setting (COM) |
 | `BridgeLoop.cs` | the real-time loop: polling, recording, status line |
 | `KinectBodySource.cs` | live Kinect as `IBodySource` |
+| `KinectIrBodySource.cs` | live Kinect with `--ir-tip`: bodies + infrared image, the tip search for the player |
+| `IrTip.cs` | `--ir-tip` plumbing: the tip provider interface, recorded tips, the 5 s log line |
+| `IrTipRecording.cs` | writing and reading the tip records of a recording (the only place that knows that API) |
+| `PixelRayTable.cs` | the camera ray through any depth-image pixel, from the mapper's table |
 | `ReplayBodySource.cs` | a recording as `IBodySource`, in real time |
 | `OfflineRecording.cs` | loading recordings for train/eval, label rules, wildcard expansion |
 | `SyntheticSkeleton.cs` | wand pose to a whole Kinect body, for `synth` |

@@ -36,19 +36,19 @@ namespace WandBridge
         {
             ["run"] = new Spec
             {
-                Values = PipelineOptions.Concat(new[] { "host", "port", "record" }).ToArray(),
-                Flags = PipelineFlags.Concat(new[] { "skip-mic-check" }).ToArray(),
+                Values = PipelineOptions.Concat(new[] { "host", "port", "record", "wand-length" }).ToArray(),
+                Flags = PipelineFlags.Concat(new[] { "skip-mic-check", "ir-tip" }).ToArray(),
             },
             ["replay"] = new Spec
             {
                 Values = PipelineOptions.Concat(new[] { "host", "port", "speed" }).ToArray(),
-                Flags = PipelineFlags.Concat(new[] { "loop" }).ToArray(),
+                Flags = PipelineFlags.Concat(new[] { "loop", "ir-tip" }).ToArray(),
                 MinArgs = 1, MaxArgs = 1, ArgsHelp = "replay FILE",
             },
             ["record"] = new Spec
             {
-                Values = PipelineOptions.Concat(new[] { "label" }).ToArray(),
-                Flags = PipelineFlags.Concat(new[] { "skip-mic-check" }).ToArray(),
+                Values = PipelineOptions.Concat(new[] { "label", "wand-length" }).ToArray(),
+                Flags = PipelineFlags.Concat(new[] { "skip-mic-check", "ir-tip" }).ToArray(),
                 MinArgs = 1, MaxArgs = 1, ArgsHelp = "record FILE",
             },
             ["train"] = new Spec
@@ -59,7 +59,7 @@ namespace WandBridge
             ["eval"] = new Spec
             {
                 Values = new[] { "templates", "classifier", "model" },
-                Flags = new[] { "left-handed", "swipe-from-rest" },
+                Flags = new[] { "left-handed", "swipe-from-rest", "ir-tip" },
                 MinArgs = 1, MaxArgs = int.MaxValue, ArgsHelp = "eval REC_FILES...",
             },
             ["synth"] = new Spec
@@ -70,7 +70,7 @@ namespace WandBridge
             ["segments"] = new Spec
             {
                 Values = new[] { "out", "templates", "classifier", "model" },
-                Flags = new[] { "left-handed", "swipe-from-rest" },
+                Flags = new[] { "left-handed", "swipe-from-rest", "ir-tip" },
                 MinArgs = 1, MaxArgs = int.MaxValue, ArgsHelp = "segments REC_FILES... --out FILE",
             },
             ["listen"] = new Spec
@@ -222,6 +222,22 @@ namespace WandBridge
             }
             if (problem != null)
                 throw new UsageException("'" + path + "' is not a valid file name: " + problem);
+        }
+
+        /// <summary>Shortest and longest wand (grip to tape) that --wand-length accepts, meters.</summary>
+        public const double MinWandLength = 0.2, MaxWandLength = 0.8;
+
+        /// <summary>
+        /// --wand-length M (run and record): the infrared tip detector's fixed wand length, grip to tape, in meters;
+        /// null when not given (the detector calibrates the length itself). Only together with --ir-tip.
+        /// </summary>
+        public float? GetWandLength()
+        {
+            if (!HasValue("wand-length"))
+                return null;
+            if (!Has("ir-tip"))
+                throw new UsageException("--wand-length only works together with --ir-tip");
+            return (float)GetDouble("wand-length", 0, MinWandLength, MaxWandLength);
         }
 
         /// <summary>--seconds N as a stop time, or null when not given (run until Ctrl+C).</summary>

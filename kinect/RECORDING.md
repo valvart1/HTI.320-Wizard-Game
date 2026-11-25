@@ -56,6 +56,44 @@ All 25 joints are always written, in `JointId` order (same numbering as `Microso
 
 Size: about 620 bytes per body per frame, so one player at 30 fps is roughly 1.1 MB per minute.
 
+## Infrared tip records (`run --ir-tip --record`, `record --ir-tip`)
+
+With `--ir-tip` the bridge also saves what the infrared tip detector saw (the retroreflective tape at the
+real wand's tip, see `src/WandBridge/README.md`, "--ir-tip"), so `replay`, `eval` and `segments` with
+`--ir-tip` reproduce the live run. A recording made without `--ir-tip` has none of this and is exactly as
+described above.
+
+```
+# ir_tip=on                      <- metadata: made with --ir-tip (even if the tape was never seen)
+# wand_length=0.38               <- metadata, only when --wand-length fixed the length
+...
+714848.640686 1 1 | ...          <- a frame line
+#ir 2 1 312.40 188.15 21 65535 -0.1204,0.3178,1.9122 0.2861 0.3700 0.0340   <- its tip record (tape seen)
+714848.674019 1 1 | ...
+#ir 2 0 0.00 0.00 0 0 0.0000,0.0000,0.0000 0.0000 0.3700 0.0000             <- looked, tape not seen
+```
+
+`#ir <version> <found> <pixelX> <pixelY> <size> <peak> <x>,<y>,<z> <impliedLength> <wandLength> <spotLength>`,
+right after its frame line (comments may sit in between), only for frames in which the player's body was there:
+
+| field | meaning |
+|---|---|
+| `version` | `2` (written now); `1` in recordings made before `spotLength` was added. A later version may only append fields, and a reader ignores fields it does not know (a version 1 reader reads a version 2 record without its `spotLength`) |
+| `found` | `1` the tape was seen, `0` the detector looked and did not see it (the other fields are 0 then, except `wandLength`) |
+| `pixelX`, `pixelY` | the tip in depth/infrared image pixels, 2 decimals: the tape spot's far end (the mean of its pixels within 1.5 px of its pixel farthest from the hand; in version 1 records made before the far end, the spot's centre) |
+| `size`, `peak` | saturated pixels in the spot, its brightest value |
+| `x`,`y`,`z` | the tip in Kinect camera space, meters, 4 decimals |
+| `impliedLength` | hand to the tip pixel in the image at the hand's depth, meters (the reach gate's measure; the length calibration uses the hand's distance from the tip's camera ray instead, which a recording gives back as \|hand × tip\| / \|tip\| from `x`,`y`,`z` and the frame's hand joint) |
+| `wandLength` | the wand length (hand joint to tape) the detector used, meters |
+| `spotLength` | (version 2) the spot's length along the wand in the image at the hand's depth, meters: its nearest to its farthest pixel from the hand, plus one pixel (about 0.08 for an 8 cm band of tape across the camera); read as 0 from version 1 records |
+
+The line starts with `#`, so readers that do not know it skip it as a comment (`ReadFrames` does). A frame
+without a record (no player, or no infrared image for that frame) gets no tip in a replay, as it got none
+live. A cut-off record on the last line keeps its frame; a bad record anywhere else throws
+`InvalidDataException` with its line number. Code: `RecordingWriter.Write(frame, tip)`,
+`RecordingReader.ReadFramesWithTips()` (gives `RecordedFrame { Frame, Tip }`), `RecordingFormat.FormatIrTip` /
+`TryParseIrTip`.
+
 ## Interrupted recordings and errors
 
 - The writer flushes every line, so a crash or Ctrl+C loses at most the line being written.

@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using Wand;
+using Wand.Core.IrTip;
+using static System.FormattableString;
+
+namespace WandBridge
+{
+    /// <summary>
+    /// --ir-tip: where the pipeline gets the wand tip that the Kinect's infrared camera saw (the retroreflective
+    /// tape at the tip of the real wand). The live Kinect looks for it in the infrared image that came with the
+    /// frame (<see cref="KinectIrBodySource"/>); a replay, eval or segments run hands out the tips that were
+    /// recorded with the frames (<see cref="RecordedIrTips"/>, <see cref="ReplayBodySource"/>).
+    /// <para>
+    /// The pipeline asks once per frame in which the player's body is there, right after the player was picked,
+    /// always for the frame the source returned last. The observation goes to the WandEstimator, which takes the
+    /// wand's direction from it while the tape is seen and falls back to the skeleton smoothly when it is not.
+    /// </para>
+    /// </summary>
+    internal interface IIrTipProvider
+    {
+        /// <summary>
+        /// The tip seen for <paramref name="player"/> (whose wand is in <paramref name="hand"/>) in
+        /// <paramref name="frame"/>, or null when there was nothing to look in: no infrared image came with the
+        /// frame, the hand is not tracked or not in the image, or the recording has no tip for this frame.
+        /// An observation with Found = false means the detector looked and did not see the tape.
+        /// </summary>
+        IrTipObservation? TipFor(SensorFrame frame, BodyFrame player, JointId hand);
+
+        /// <summary>The wand length (grip to tape) the tips use now, meters; null while it is not known.</summary>
+        float? WandLength { get; }
+
+        /// <summary>How many stuck (always saturated) sensor pixels the detector has learned; null for recorded tips.</summary>
+        int? StuckPixelCount { get; }
+    }
+
+    /// <summary>Settings shared by the commands that take --ir-tip.</summary>
+    internal static class IrTipSettings
+    {
+        /// <summary>
+        /// Metadata line written at the top of a recording made with run --ir-tip --record ("# ir_tip=on"), so a
+        /// replay can tell such a recording from one without tips even if the tape was never seen.
+        /// </summary>
+        public const string MetadataKey = "ir_tip";
+
+        /// <summary>Metadata line with the fixed wand length (--wand-length), meters; absent when it was calibrated.</summary>
+        public const string WandLengthMetadataKey = "wand_length";
+
+        /// <summary>Added to a fixed wand length for the search radius (m): the hand joint is the middle of the palm, not the grip.</summary>
+        public const float ReachMargin = 0.05f;
+
+        /// <summary>
+        /// The detector's settings: the library defaults, plus --wand-length (null = calibrate the length). The tape is at
+        /// most the wand's length from the hand in the image, so a fixed length longer than the default search radius
+        /// (MaxReach 0.45 m) opens the radius to the length plus <see cref="ReachMargin"/>; otherwise a longer wand would
+        /// only be found while it points toward or away from the camera. A calibrated length stays within 0.45 m.
+        /// </summary>
+        public static IrTipOptions DetectorOptions(float? wandLength)
+        {
+            var options = new IrTipOptions();
+            if (wandLength.HasValue)
+            {
+                options.FixedWandLength = wandLength.Value;
+                options.MaxReach = Math.Max(options.MaxReach, wandLength.Value + ReachMargin);
+            }
+            return options;
+        }
+
+        /// <summary>For the start-up line: how the wand's direction is found.</summary>
+        public static string DescribeLive(IrTipOptions options) =>
+            options.FixedWandLength.HasValue
+                ? Invariant($"wand direction from the infrared tape (--ir-tip), wand length fixed at {options.FixedWandLength.Value:0.00} m")
+                : Invariant($"wand direction from the infrared tape (--ir-tip), wand length calibrated from {options.InitialWandLength:0.00} m");
+
+        /// <summary>The error for --ir-tip on a recording that was made without it.</summary>
+        public const string NoTipsMessage =
+            "it has no infrared tip records (it was not made with 'run --ir-tip --record FILE'); leave out --ir-tip to use the skeleton alone";
+
+        /// <summary>
+        /// True when a recording carries tips: its metadata says it was made with --ir-tip, or any frame has a tip
+        /// record (also for a file whose metadata got lost).
+        /// </summary>
+        public static bool HasTips(IReadOnlyDictionary<string, string> metadata, IReadOnlyList<IrTipObservation?> tips)
+        {
+            if (metadata != null && metadata.TryGetValue(MetadataKey, out string value)
+                && value.Trim().Equals("on", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            if (tips != null)
+            {
+                foreach (IrTipObservation? tip in tips)
+                {
+                    if (tip.HasValue)
+                        return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The tips recorded with a recording's frames (eval, segments): the same observation the live run passed on
+    /// for the same frame, so the offline run reproduces it. Frames are matched by object identity.
+    /// </summary>
+    internal sealed class RecordedIrTips : IIrTipProvider
+    {
+        private readonly Dictionary<SensorFrame, IrTipObservation> _tips = new Dictionary<SensorFrame, IrTipObservation>();
+
+        /// <param name="frames">The recording's frames.</param>
+        /// <param name="tips">Parallel to <paramref name="frames"/>: the tip recorded with each frame, or null.</param>
+        public RecordedIrTips(IReadOnlyList<SensorFrame> frames, IReadOnlyList<IrTipObservation?> tips)
+        {
+            if (frames == null) throw new ArgumentNullException(nameof(frames));
+            if (tips == null) throw new ArgumentNullException(nameof(tips));
+            if (tips.Count != frames.Count) throw new ArgumentException("one tip entry per frame is needed", nameof(tips));
+            for (int i = 0; i < frames.Count; i++)
+            {
+                if (tips[i].HasValue && frames[i] != null)
+                    _tips[frames[i]] = tips[i].Value; // SensorFrame has no Equals override: identity
+            }
+        }
+
+        /// <summary>Number of frames with a tip record.</summary>
+        public int Count => _tips.Count;
+
+        public IrTipObservation? TipFor(SensorFrame frame, BodyFrame player, JointId hand)
+        {
+            if (frame == null || !_tips.TryGetValue(frame, out IrTipObservation tip))
+                return null;
+            WandLength = tip.WandLength;
+            return tip;
+        }
+
+        /// <summary>The length of the latest tip handed out (recorded with it).</summary>
+        public float? WandLength { get; private set; }
+
+        public int? StuckPixelCount => null;
+    }
+
+    /// <summary>
+    /// Counts how often the tape was seen, for the log line every <see cref="Interval"/> seconds of run and replay
+    /// ("ir tip: seen 55% (5 s), wand length 0.37 m, stuck pixels 1") and the totals at the end. Fed once per
+    /// frame in which the player's body was there to look for the tip.
+    /// </summary>
+    internal sealed class IrTipLog
+    {
+        /// <summary>Seconds between two log lines.</summary>
+        public const double Interval = 5.0;
+
+        private int _frames;
+        private int _found;
+
+        /// <summary>Frames with the player's body since the start.</summary>
+        public long TotalFrames { get; private set; }
+
+        /// <summary>Frames in which the tape was seen since the start.</summary>
+        public long TotalFound { get; private set; }
+
+        /// <summary>One frame with the player's body: <paramref name="tip"/> as the provider gave it (null = not looked for).</summary>
+        public void Add(IrTipObservation? tip)
+        {
+            bool found = tip.HasValue && tip.Value.Found;
+            _frames++;
+            TotalFrames++;
+            if (found)
+            {
+                _found++;
+                TotalFound++;
+            }
+        }
+
+        /// <summary>The line for the last <paramref name="seconds"/> seconds; starts counting the next interval.</summary>
+        public string TakeLine(double seconds, float? wandLength, int? stuckPixels)
+        {
+            string seen = _frames == 0
+                ? Invariant($"ir tip: no player ({seconds:0} s)")
+                : Invariant($"ir tip: seen {Percent(_found, _frames)}% ({seconds:0} s)");
+            _frames = 0;
+            _found = 0;
+            return seen + Details(wandLength, stuckPixels);
+        }
+
+        /// <summary>The totals, for the end of a run.</summary>
+        public string SummaryLine(float? wandLength, int? stuckPixels)
+        {
+            string seen = TotalFrames == 0
+                ? "ir tip: no frame with the player"
+                : Invariant($"ir tip: seen in {Percent(TotalFound, TotalFrames)}% of the player's frames ({TotalFound} of {TotalFrames})");
+            return seen + Details(wandLength, stuckPixels);
+        }
+
+        private static string Details(float? wandLength, int? stuckPixels) =>
+            (wandLength.HasValue ? Invariant($", wand length {wandLength.Value:0.00} m") : "")
+            + (stuckPixels.HasValue ? Invariant($", stuck pixels {stuckPixels.Value}") : "");
+
+        private static long Percent(long part, long whole) => whole <= 0 ? 0 : (long)Math.Round(100.0 * part / whole);
+    }
+}

@@ -78,6 +78,79 @@ namespace WandBridge.Tests
         }
 
         [Fact]
+        public void IrTip_IsAFlagOfTheCommandsThatEstimateTheWand()
+        {
+            foreach (string[] args in new[]
+                     {
+                         new[] { "run", "--ir-tip" }, new[] { "--ir-tip" }, new[] { "record", "x.rec", "--ir-tip" },
+                         new[] { "replay", "x.rec", "--ir-tip" }, new[] { "eval", "x.rec", "--ir-tip" },
+                         new[] { "segments", "x.rec", "--out", "y.jsonl", "--ir-tip" }, new[] { "run", "--IR-TIP" },
+                     })
+            {
+                Assert.True(CommandLine.Parse(args).Has("ir-tip"), string.Join(" ", args));
+            }
+            // Off by default: without it the bridge behaves exactly as before.
+            foreach (string[] args in new[] { new[] { "run" }, new string[0], new[] { "replay", "x.rec" }, new[] { "eval", "x.rec" } })
+                Assert.False(CommandLine.Parse(args).Has("ir-tip"), string.Join(" ", args));
+            Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "train", "t.txt", "x.rec", "--ir-tip" }));
+            Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "synth", "x.rec", "circle", "--ir-tip" }));
+            Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "listen", "--ir-tip" }));
+            var ex = Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "run", "--ir-tip=yes" }));
+            Assert.Equal("--ir-tip does not take a value", ex.Message);
+        }
+
+        [Theory]
+        [InlineData("0.4", 0.4f)]
+        [InlineData("0,4", 0.4f)]
+        [InlineData("0.37", 0.37f)]
+        [InlineData("0.2", 0.2f)]
+        [InlineData("0.8", 0.8f)]
+        public void WandLength_FixesTheDetectorsLength(string text, float meters)
+        {
+            using (CultureScope.Finnish())
+            {
+                Assert.Equal(meters, CommandLine.Parse(new[] { "run", "--ir-tip", "--wand-length", text }).GetWandLength());
+                Assert.Equal(meters, CommandLine.Parse(new[] { "--wand-length=" + text, "--ir-tip" }).GetWandLength());
+                Assert.Equal(meters, CommandLine.Parse(new[] { "record", "x.rec", "--ir-tip", "--wand-length", text }).GetWandLength());
+            }
+        }
+
+        [Theory]
+        [InlineData("0.19")]
+        [InlineData("0.81")]
+        [InlineData("0")]
+        [InlineData("-0.4")]
+        [InlineData("40")]        // centimeters by mistake
+        [InlineData("abc")]
+        [InlineData("")]
+        [InlineData("NaN")]
+        [InlineData("Infinity")]
+        public void WandLength_OutsideTheRange_IsAUsageError(string text)
+        {
+            var ex = Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "run", "--ir-tip", "--wand-length", text }).GetWandLength());
+            Assert.Equal("--wand-length must be a number from 0.2 to 0.8, not '" + text + "'", ex.Message);
+        }
+
+        [Fact]
+        public void WandLength_OnlyWithIrTip_AndOnlyLive()
+        {
+            Assert.Null(CommandLine.Parse(new[] { "run", "--ir-tip" }).GetWandLength()); // null = the detector calibrates it
+            Assert.Null(CommandLine.Parse(new[] { "run" }).GetWandLength());
+
+            var ex = Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "run", "--wand-length", "0.4" }).GetWandLength());
+            Assert.Equal("--wand-length only works together with --ir-tip", ex.Message);
+            Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "record", "x.rec", "--wand-length", "0.4" }).GetWandLength());
+
+            ex = Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "run", "--ir-tip", "--wand-length" }));
+            Assert.Equal("--wand-length needs a value", ex.Message);
+
+            // Offline the tips carry the length they were recorded with: replay, eval and segments do not take it.
+            Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "replay", "x.rec", "--ir-tip", "--wand-length", "0.4" }));
+            Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "eval", "x.rec", "--ir-tip", "--wand-length", "0.4" }));
+            Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "segments", "x.rec", "--out", "y.jsonl", "--ir-tip", "--wand-length", "0.4" }));
+        }
+
+        [Fact]
         public void Numbers_AreParsedTheSameUnderTheFinnishCulture()
         {
             using (CultureScope.Finnish())

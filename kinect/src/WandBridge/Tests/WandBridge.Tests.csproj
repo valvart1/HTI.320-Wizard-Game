@@ -28,8 +28,11 @@
     <Compile Include="../ClassifierOption.cs" Link="Bridge/ClassifierOption.cs" />
     <Compile Include="../CommandLine.cs" Link="Bridge/CommandLine.cs" />
     <Compile Include="../ConsoleOutput.cs" Link="Bridge/ConsoleOutput.cs" />
+    <Compile Include="../IrTip.cs" Link="Bridge/IrTip.cs" />
+    <Compile Include="../IrTipRecording.cs" Link="Bridge/IrTipRecording.cs" />
     <Compile Include="../KinectMicCheck.cs" Link="Bridge/KinectMicCheck.cs" />
     <Compile Include="../OfflineRecording.cs" Link="Bridge/OfflineRecording.cs" />
+    <Compile Include="../PixelRayTable.cs" Link="Bridge/PixelRayTable.cs" />
     <Compile Include="../PlayerTracker.cs" Link="Bridge/PlayerTracker.cs" />
     <Compile Include="../ReplayBodySource.cs" Link="Bridge/ReplayBodySource.cs" />
     <Compile Include="../StrokeExport.cs" Link="Bridge/StrokeExport.cs" />

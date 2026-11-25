@@ -16,6 +16,10 @@ namespace WandBridge
     /// right away (an undisposed frame blocks all later ones), the Body array is reused, and an exception
     /// while reading one frame only skips that frame.
     /// </para>
+    /// <para>
+    /// This is the source without --ir-tip. With --ir-tip the bridge uses <see cref="KinectIrBodySource"/>,
+    /// which reads the infrared image along with the bodies.
+    /// </para>
     /// </summary>
     internal sealed class KinectBodySource : IBodySource
     {
@@ -93,7 +97,8 @@ namespace WandBridge
             try { _sensor?.Close(); } catch (Exception) { }
         }
 
-        private static WandBodyFrame Convert(Body body)
+        /// <summary>One tracked Kinect body as the bridge's BodyFrame (also used by <see cref="KinectIrBodySource"/>).</summary>
+        internal static WandBodyFrame Convert(Body body)
         {
             var result = new WandBodyFrame
             {

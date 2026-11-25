@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Wand.Core.IrTip;
 
 namespace Wand.Core
 {
@@ -49,10 +50,20 @@ namespace Wand.Core
         /// <summary>Number of frames written so far.</summary>
         public int FrameCount { get; private set; }
 
-        public void Write(SensorFrame frame)
+        public void Write(SensorFrame frame) => Write(frame, null);
+
+        /// <summary>
+        /// Writes <paramref name="frame"/> and, when <paramref name="tip"/> is not null, its infrared tip record on
+        /// the next line (see <see cref="RecordingFormat"/>). Both go out in one write and one flush. With a null tip
+        /// the output is exactly what <see cref="Write(SensorFrame)"/> writes.
+        /// </summary>
+        public void Write(SensorFrame frame, IrTipObservation? tip)
         {
             if (_disposed) throw new ObjectDisposedException(nameof(RecordingWriter));
-            WriteLine(RecordingFormat.FormatFrame(frame));
+            string line = RecordingFormat.FormatFrame(frame);
+            if (tip.HasValue)
+                line += "\n" + RecordingFormat.FormatIrTip(tip.Value);
+            WriteLine(line);
             _writer.Flush();
             FrameCount++;
         }

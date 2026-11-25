@@ -28,7 +28,14 @@ COMMANDS
         --swipe-from-rest   a fast swipe up from the hanging arm that ends above the head counts
                             as levitate (default: off, because raising the arm also looks like
                             a swipe up; other movements from the hanging arm stay quiet)
-        --record FILE       also save the raw session as a recording (FILE must not exist yet)
+        --ir-tip            take the wand's direction from the reflective tape at the tip of the
+                            real wand, seen by the Kinect's infrared camera; back to the arm's
+                            direction while the tape is not seen (see INFRARED TIP below)
+        --wand-length M     with --ir-tip: the wand's length from the hand to the tape, in meters
+                            (0.2-0.8; default: measured while playing, starting at 0.37); over 0.40
+                            it also widens the search for the tape around the hand
+        --record FILE       also save the raw session as a recording (FILE must not exist yet);
+                            with --ir-tip each frame's tip is saved too
         --seconds N         stop by itself after N seconds (default: run until Ctrl+C)
         --verbose           print every message sent, except the 30-per-second wand messages
         --verbose-wand      like --verbose, and print the wand messages too
@@ -44,6 +51,7 @@ COMMANDS
                             from the file name: circle_01.rec -> circle, swipe_up_2.rec -> swipe_up
         --seconds N, --left-handed, --templates FILE, --classifier C, --model FILE,
         --swipe-from-rest, --verbose, --verbose-wand, --skip-mic-check    as for run
+        --ir-tip, --wand-length M   as for run; the tips are saved with the frames
       Tip: stand in front of the sensor before it starts (finding the player takes 0.5 s),
       perform the gesture 5-10 times and keep the wand still for a moment before and after
       each one. For a new gesture, bring the arm back slowly (see train).
@@ -55,6 +63,8 @@ COMMANDS
                             and player timeouts below scale with it, so a replay behaves the
                             same at any speed.
         --loop              start again at the end (until Ctrl+C or --seconds)
+        --ir-tip            the wand's direction from the tips recorded with the frames (a
+                            recording made with run --ir-tip --record; an error for one without)
         --host, --port, --left-handed, --templates, --classifier, --model, --seconds,
         --swipe-from-rest, --verbose, --verbose-wand   as for run
       Long sensor stalls in the recording are shortened to 2 s (of recorded time).
@@ -75,14 +85,17 @@ COMMANDS
         --left-handed       treat all recordings as left-handed (""# hand=left"" also does this)
 
   eval REC_FILES... [--templates FILE] [--classifier C] [--model FILE] [--left-handed] [--swipe-from-rest]
+                    [--ir-tip]
       Offline check for tuning: runs each recording through the full pipeline (as fast as
       possible, with the same templates or model as run) and prints every event the game would get,
       with the classifier's scores, then
       whether the recording gave only its labeled spell. Exit code 3 if any did not. A file
       that cannot be read is reported, counts as a mismatch, and eval goes on with the next.
+      --ir-tip uses the tips recorded with the frames, as replay does (a recording without
+      them counts as unreadable).
 
   segments REC_FILES... --out FILE [--templates FILE] [--classifier C] [--model FILE] [--left-handed]
-           [--swipe-from-rest]
+           [--swipe-from-rest] [--ir-tip]
       For building datasets (kinect/ml): runs each recording through the same player selection,
       wand estimation and recognizer as train and eval, and writes EVERY movement the gesture
       segmenter found to FILE, one JSON object per line: its wand frames (time, tip, direction,
@@ -90,7 +103,8 @@ COMMANDS
       it was quiet (rest_pose: started with the arm hanging; follow_through: less than 1 s after
       a cast; return: going back the way the previous cast went), what the game got (spell,
       cast_fail or nothing) and whether that came from joining it with the pieces before it.
-      Fields: kinect/ml/data/README.md.
+      Fields: kinect/ml/data/README.md. --ir-tip uses the tips recorded with the frames, as
+      replay does (a recording without them stops it with an error).
 
   synth OUT_FILE GESTURE [--seed N] [--repeat K]
       Write a SYNTHETIC recording: a person standing 2 m from the sensor performs GESTURE
@@ -112,6 +126,25 @@ CONSOLE OUTPUT
   Events (cast_start, spell, cast_fail, player and sensor changes) also get a line each.
   In a console window the status line updates in place; when the output goes to a file or a
   pipe, every status is a plain line.
+
+INFRARED TIP (--ir-tip)
+  The real wand has reflective tape at its tip. In the Kinect's infrared image the tape is brighter
+  than anything else near the hand (it saturates the sensor), so with --ir-tip the bridge looks for
+  it near the wand hand in every frame and points the wand from the hand toward it. When the tape
+  appears, the wand turns to it slowly (at most 60 degrees a second, and only while the hand is
+  still), then follows it. While the tape is not seen (the tip pointing straight at the sensor or
+  hidden behind the hand), the wand keeps the tape's last direction relative to the arm for 1 s,
+  then turns slowly back to the arm's direction. So the tape coming and going never looks like a
+  stroke. A spot more than 110 degrees from the arm's direction is ignored. The tip sent to Unity
+  stays 0.25 m from the hand along that direction, as without --ir-tip, so the spell templates
+  still fit. Glints of glasses near the head, other bright spots in the room and stuck sensor
+  pixels (learned while running) are ignored. Every 5 s a line like
+    ir tip: seen 55% (5 s), wand length 0.37 m, stuck pixels 1
+  says in how many of the player's frames the tape was seen, the wand length in use (measured from
+  how far the tape gets from the hand, unless --wand-length fixes it) and the stuck pixels.
+  run --ir-tip --record saves each frame's tip, so replay, eval and segments with --ir-tip give the
+  same wand as the live run. Wrap the tape all round the last 5-10 cm of the wand and over its end.
+  Without --ir-tip nothing changes.
 
 KINECT MICROPHONE CHECK (run and record)
   On Windows 11 the Kinect stalls and resets every 10-15 s while Windows' audio enhancements are
@@ -144,6 +177,9 @@ WHAT IS SENT (details in kinect/PROTOCOL.md)
 EXAMPLES
   WandBridge                                          live, to Unity on this PC
   WandBridge run --host 192.168.1.20 --verbose        live, to Unity on another PC
+  WandBridge run --ir-tip                             live, wand direction from the infrared tape
+  WandBridge run --ir-tip --record recordings\session_ir.rec
+  WandBridge replay recordings\session_ir.rec --ir-tip
   WandBridge record recordings\circle_01.rec --seconds 30
   WandBridge synth recordings\synth_circle.rec circle --seed 7 --repeat 5
   WandBridge replay recordings\synth_circle.rec --loop --verbose

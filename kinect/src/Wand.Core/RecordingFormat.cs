@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Text;
+using Wand.Core.IrTip;
 
 namespace Wand.Core
 {
@@ -11,13 +12,129 @@ namespace Wand.Core
     /// joint = &lt;x&gt;,&lt;y&gt;,&lt;z&gt;,&lt;state&gt;
     /// </code>
     /// Invariant culture everywhere; time has 6 decimals, joint coordinates 4 (0.1 mm).
+    /// <para>
+    /// Optional infrared tip record (run --ir-tip --record): a line right after its frame line,
+    /// <code>
+    /// #ir &lt;version&gt; &lt;found 0|1&gt; &lt;pixelX&gt; &lt;pixelY&gt; &lt;size&gt; &lt;peak&gt; &lt;tipX&gt;,&lt;tipY&gt;,&lt;tipZ&gt; &lt;impliedLength&gt; &lt;wandLength&gt; &lt;spotLength&gt;
+    /// </code>
+    /// (an <see cref="IrTipObservation"/>; pixels with 2 decimals, meters with 4). It starts with '#', so readers
+    /// that do not know it skip it as a comment, and a recording without tips is exactly what it was before.
+    /// Version 1 has the fields up to wandLength; version 2 (written now) appends spotLength. A later version may only
+    /// append fields, and this reader reads the ones it knows and ignores the rest (so a version 1 reader reads a
+    /// version 2 record without its spotLength, and this reader reads a version 1 record with spotLength 0).
+    /// </para>
     /// </summary>
     public static class RecordingFormat
     {
         /// <summary>Required first line of every recording.</summary>
         public const string Header = "# wandrec v1";
 
+        /// <summary>First word of a tip record line.</summary>
+        public const string IrTipTag = "#ir";
+
+        /// <summary>The tip record version this code writes (2: version 1 + spotLength).</summary>
+        public const int IrTipVersion = 2;
+
         private const int TokensPerBody = 3 + BodyFrame.JointCount;
+        private const int IrTipTokensV1 = 10; // tag, version and the 8 fields of version 1
+        private const int IrTipTokensV2 = 11; // + spotLength
+
+        /// <summary>One tip record as a single line (without the line break).</summary>
+        public static string FormatIrTip(IrTipObservation tip)
+        {
+            var sb = new StringBuilder(96);
+            sb.Append(IrTipTag).Append(' ')
+              .Append(IrTipVersion.ToString(CultureInfo.InvariantCulture)).Append(' ')
+              .Append(tip.Found ? '1' : '0').Append(' ')
+              .Append(Fixed(tip.PixelX, "F2")).Append(' ')
+              .Append(Fixed(tip.PixelY, "F2")).Append(' ')
+              .Append(Math.Max(0, tip.Size).ToString(CultureInfo.InvariantCulture)).Append(' ')
+              .Append(tip.Peak.ToString(CultureInfo.InvariantCulture)).Append(' ')
+              .Append(Fixed(tip.TipCamera.X, "F4")).Append(',')
+              .Append(Fixed(tip.TipCamera.Y, "F4")).Append(',')
+              .Append(Fixed(tip.TipCamera.Z, "F4")).Append(' ')
+              .Append(Fixed(tip.ImpliedLength, "F4")).Append(' ')
+              .Append(Fixed(tip.WandLength, "F4")).Append(' ')
+              .Append(Fixed(tip.SpotLength, "F4"));
+            return sb.ToString();
+        }
+
+        /// <summary>True when <paramref name="line"/> is a tip record ("#ir" followed by a space or tab).</summary>
+        public static bool IsIrTipLine(string line)
+        {
+            if (line == null)
+                return false;
+            int start = 0;
+            while (start < line.Length && (line[start] == ' ' || line[start] == '\t'))
+                start++;
+            return line.Length > start + IrTipTag.Length
+                   && string.CompareOrdinal(line, start, IrTipTag, 0, IrTipTag.Length) == 0
+                   && (line[start + IrTipTag.Length] == ' ' || line[start + IrTipTag.Length] == '\t');
+        }
+
+        /// <summary>Parses one tip record line. On failure returns false with a short reason in <paramref name="error"/>.</summary>
+        public static bool TryParseIrTip(string line, out IrTipObservation tip, out string error)
+        {
+            tip = default(IrTipObservation);
+            if (!IsIrTipLine(line))
+            {
+                error = "not a tip record (expected '" + IrTipTag + " <version> ...')";
+                return false;
+            }
+
+            string[] t = SplitWords(line);
+            if (t.Length < 2 || !int.TryParse(t[1], NumberStyles.None, CultureInfo.InvariantCulture, out int version) || version < 1)
+            {
+                error = "tip record: bad version '" + (t.Length > 1 ? t[1] : "") + "'";
+                return false;
+            }
+            int needed = version >= 2 ? IrTipTokensV2 : IrTipTokensV1;
+            if (t.Length < needed)
+            {
+                error = "tip record: expected " + (needed - 1) + " fields after '" + IrTipTag + " " + version + "', found " + (t.Length - 1);
+                return false;
+            }
+
+            string[] position = t[7].Split(',');
+            if ((t[2] != "0" && t[2] != "1")
+                || !TryParseFloat(t[3], out float pixelX)
+                || !TryParseFloat(t[4], out float pixelY)
+                || !int.TryParse(t[5], NumberStyles.None, CultureInfo.InvariantCulture, out int size)
+                || !ushort.TryParse(t[6], NumberStyles.None, CultureInfo.InvariantCulture, out ushort peak)
+                || position.Length != 3
+                || !TryParseFloat(position[0], out float x)
+                || !TryParseFloat(position[1], out float y)
+                || !TryParseFloat(position[2], out float z)
+                || !TryParseFloat(t[8], out float implied)
+                || !TryParseFloat(t[9], out float wandLength))
+            {
+                error = "tip record: bad field in '" + Shorten(line.Trim()) + "'";
+                return false;
+            }
+            float spotLength = 0f;
+            if (version >= 2 && !TryParseFloat(t[10], out spotLength))
+            {
+                error = "tip record: bad spot length in '" + Shorten(line.Trim()) + "'";
+                return false;
+            }
+
+            tip = new IrTipObservation
+            {
+                Found = t[2] == "1",
+                PixelX = pixelX,
+                PixelY = pixelY,
+                Size = size,
+                Peak = peak,
+                TipCamera = new Vec3(x, y, z),
+                ImpliedLength = implied,
+                WandLength = wandLength,
+                SpotLength = spotLength,
+            };
+            error = null;
+            return true;
+        }
+
+        private static string Shorten(string text) => text.Length <= 60 ? text : text.Substring(0, 60) + "...";
 
         /// <summary>One frame as a single line (without the line break).</summary>
         public static string FormatFrame(SensorFrame frame)

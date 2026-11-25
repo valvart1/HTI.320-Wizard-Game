@@ -38,16 +38,20 @@ namespace WandBridge
             }
             if (cmd.Has("swipe-from-rest"))
                 Console.WriteLine("Swipe up from the rest pose: on (--swipe-from-rest)");
+            bool irTip = cmd.Has("ir-tip");
+            if (irTip)
+                Console.WriteLine("Infrared tip: the wand direction comes from the tips recorded with the frames (--ir-tip)");
 
             var summary = new List<string>();
             int checkCount = 0;
             foreach (string file in OfflineRecording.ExpandWildcards(cmd.Args))
             {
                 // An unreadable file is reported and counted as a mismatch, and eval goes on with the next one.
+                // With --ir-tip, so is a recording without tip records.
                 OfflineRecording recording;
                 try
                 {
-                    recording = OfflineRecording.Load(file);
+                    recording = OfflineRecording.Load(file, irTip);
                 }
                 catch (InvalidDataException ex)
                 {
@@ -70,7 +74,7 @@ namespace WandBridge
                     new PipelineSettings
                     {
                         LeftHanded = leftHanded, Templates = templates, StrokeClassifier = classifier, Replay = true,
-                        SwipeFromRest = cmd.Has("swipe-from-rest"),
+                        SwipeFromRest = cmd.Has("swipe-from-rest"), IrTips = recording.IrTipProvider(),
                     }, null);
                 var spells = new List<string>();
                 var fails = new List<string>();
@@ -100,6 +104,8 @@ namespace WandBridge
                 };
 
                 recording.RunThrough(pipeline);
+                if (pipeline.IrTipLog != null)
+                    Console.WriteLine("  " + pipeline.IrTipLog.SummaryLine(pipeline.IrTips.WandLength, null));
 
                 // A recording of one known gesture should give that spell for every cast and nothing else,
                 // and as many of them as the recording says it contains ("# repeat=", written by synth).

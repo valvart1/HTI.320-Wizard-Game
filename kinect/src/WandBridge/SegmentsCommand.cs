@@ -12,6 +12,7 @@ namespace WandBridge
     /// segments REC_FILES... --out FILE : writes every movement the Segmenter finds in the recordings, with
     /// its wand frames and what the bridge did with it, as JSON lines (one movement per line, see
     /// <see cref="StrokeExport"/>). For building labeled datasets (kinect/ml); nothing is classified differently.
+    /// With --ir-tip the wand poses use the tips recorded with the frames.
     /// </summary>
     internal static class SegmentsCommand
     {
@@ -28,15 +29,17 @@ namespace WandBridge
             GestureTemplates templates = LiveCommands.LoadTemplates(cmd) ?? GestureTemplates.CreateDefault();
             IStrokeClassifier classifier = ClassifierOption.Load(cmd, templates);
             List<string> known = OfflineRecording.BuiltInGestures.Concat(templates.Gestures).Distinct().ToList();
+            bool irTip = cmd.Has("ir-tip");
 
             // Everything is read before the output is written, so a bad file leaves no half-written output.
+            // With --ir-tip a recording without tip records is such a bad file.
             var lines = new StringBuilder();
             foreach (string file in files)
             {
-                OfflineRecording recording = OfflineRecording.Load(file);
+                OfflineRecording recording = OfflineRecording.Load(file, irTip);
                 bool leftHanded = cmd.Has("left-handed") || recording.LeftHanded;
                 string label = recording.GestureLabel(known);
-                List<ExportedStroke> strokes = StrokeExport.Run(recording, templates, leftHanded, classifier, cmd.Has("swipe-from-rest"));
+                List<ExportedStroke> strokes = StrokeExport.Run(recording, templates, leftHanded, classifier, cmd.Has("swipe-from-rest"), irTip);
                 double t0 = recording.Frames.Count > 0 ? recording.Frames[0].Time : 0;
                 foreach (ExportedStroke stroke in strokes)
                     lines.Append(StrokeExport.ToJsonLine(recording.FileName, label, stroke, t0)).Append('\n');

@@ -11,7 +11,8 @@ namespace WandBridge
     /// <summary>
     /// The real-time shell around <see cref="BridgePipeline"/> for run, replay and record: polls the body
     /// source (non-blocking), optionally records every raw frame, ticks the pipeline and prints the status
-    /// line once per second, until Ctrl+C, --seconds or the end of a replay.
+    /// line once per second, until Ctrl+C, --seconds or the end of a replay. With --ir-tip it also prints how
+    /// often the tape was seen every 5 s, and the recording gets each frame's tip.
     /// </summary>
     internal sealed class BridgeLoop
     {
@@ -44,6 +45,9 @@ namespace WandBridge
         /// <summary>Optional: every raw frame is also written here.</summary>
         public RecordingWriter Recorder { get; set; }
 
+        /// <summary>--ir-tip with a recorder: each frame is written with the tip the pipeline used for it.</summary>
+        public bool RecordIrTips { get; set; }
+
         /// <summary>Stop when the recorder fails (record command) instead of just ending the recording (run --record).</summary>
         public bool StopOnRecorderError { get; set; }
 
@@ -63,6 +67,7 @@ namespace WandBridge
             uint timerResult = BeginTimerResolution();
             double now = _clock.Elapsed.TotalSeconds;
             double nextConsoleAt = now;
+            double irTipLogFrom = now;
             try
             {
                 while (true)
@@ -72,10 +77,15 @@ namespace WandBridge
                     if (StopAfter.HasValue && now >= StopAfter.Value) { StopReason = "--seconds"; break; }
 
                     // A replay can have several frames due at once; the Kinect gives at most the latest one.
+                    // With --ir-tip each frame is recorded after the pipeline has seen it, so its tip can go with
+                    // it; without it, before (as always).
                     while (_source.TryGetFrame(out SensorFrame frame))
                     {
-                        Record(frame);
+                        if (!RecordIrTips)
+                            Record(frame);
                         Safely(() => _pipeline.ProcessFrame(frame, now), now);
+                        if (RecordIrTips)
+                            Record(frame);
                     }
                     if (RecorderFailed && StopOnRecorderError) { StopReason = "recording failed"; break; }
 
@@ -86,6 +96,13 @@ namespace WandBridge
                     {
                         _console.Status(StatusLine(now));
                         nextConsoleAt = Math.Max(nextConsoleAt + 1.0, now + 0.5);
+                    }
+
+                    if (_pipeline.IrTipLog != null && now - irTipLogFrom >= IrTipLog.Interval)
+                    {
+                        IIrTipProvider tips = _pipeline.IrTips;
+                        _console.Line(_pipeline.IrTipLog.TakeLine(now - irTipLogFrom, tips.WandLength, tips.StuckPixelCount));
+                        irTipLogFrom = now;
                     }
 
                     if (_source.IsFinished) { StopReason = "end of recording"; break; }
@@ -109,7 +126,10 @@ namespace WandBridge
                 return;
             try
             {
-                Recorder.Write(frame);
+                if (RecordIrTips)
+                    IrTipRecording.Write(Recorder, frame, _pipeline.LastIrTip);
+                else
+                    Recorder.Write(frame);
             }
             catch (Exception ex)
             {

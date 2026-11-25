@@ -66,10 +66,11 @@ namespace WandBridge
     {
         /// <param name="strokeClassifier">--classifier ml: names the movements instead of the templates (null = templates).</param>
         /// <param name="swipeFromRest">--swipe-from-rest (RecognizerOptions.SwipeFromRest).</param>
+        /// <param name="irTips">--ir-tip: the wand poses use the tips recorded with the frames (the recording must be loaded with them).</param>
         public static List<ExportedStroke> Run(OfflineRecording recording, GestureTemplates templates, bool leftHanded,
-            IStrokeClassifier strokeClassifier = null, bool swipeFromRest = false)
+            IStrokeClassifier strokeClassifier = null, bool swipeFromRest = false, bool irTips = false)
         {
-            List<WandPose> poses = recording.WandPoses(leftHanded);
+            List<WandPose> poses = recording.WandPoses(leftHanded, irTips);
             var recognizer = new TemplateGestureRecognizer(templates ?? GestureTemplates.CreateDefault(), PipelineSettings.GestureOptions(swipeFromRest))
             {
                 StrokeClassifier = strokeClassifier,

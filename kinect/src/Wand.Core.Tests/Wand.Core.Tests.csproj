@@ -20,6 +20,8 @@
   <ItemGroup>
     <!-- Real Kinect recordings (copies of kinect/recordings/real/*_162804.rec) for RealRecordingPlayerTests. -->
     <None Include="../TestData/real/*.rec" Link="TestData/real/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The IR probe's frames (pixels >= 30000 and the joints, see TestData/ir/README.md) for IrTipReplayTests. -->
+    <None Include="../TestData/ir/*.irfix.gz" Link="TestData/ir/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Wand.Core/Wand.Core.csproj" />
