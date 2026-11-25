@@ -6,6 +6,12 @@ namespace WandQuest
     /// <summary>Which sketch the box runs (-quest-box): today's (FIRE, SHIELD, LIGHT, OFF) or wizard_box.ino (also HEAL, WIN, HIT, SHOW).</summary>
     public enum QuestBox { Basic, Wizard }
 
+    /// <summary>
+    /// The wizard box's ambient light (-quest-box-ambient): on (the default with -quest-box wizard: the RGB LED rests
+    /// in the screen's colour, "BG r g b"), off, or log (on, and every BG is logged).
+    /// </summary>
+    public enum QuestBoxAmbientMode { On, Off, Log }
+
     /// <summary>Whether the code door uses the box's keypad (-quest-keypad).</summary>
     public enum QuestKeypadMode { Off, On, Sim }
 
@@ -48,6 +54,9 @@ namespace WandQuest
     ///   -quest-no-prologue             testing: the circle at the title goes straight to the dive (no prologue)
     ///   -quest-box &lt;basic|wizard&gt;     which sketch the board runs (2.8): basic (today's, the default) gets only FIRE,
     ///                                  SHIELD, LIGHT and OFF; wizard (wizard_box.ino) also HEAL, WIN, HIT and SHOW
+    ///   -quest-box-ambient &lt;on|off|log&gt;  with -quest-box wizard: the box's RGB LED rests in the screen's colour
+    ///                                  (QuestBoxAmbient, QuestArduino's "BG r g b"); on by default, off turns it off,
+    ///                                  log logs every BG (else the first and one line every 10 s). Never on the basic box
     ///   -quest-keypad &lt;on|off|sim&gt;    whether the code door uses the box's keypad: on (with -quest-box wizard and the
     ///                                  board connected), off (the default: no keypad, the code is typed on the
     ///                                  computer's keyboard), sim (only injected keys: QuestKeypad.Inject; the
@@ -83,6 +92,7 @@ namespace WandQuest
             public QuestLength length;
             public bool dragonPlaceholder;
             public QuestBox box;
+            public QuestBoxAmbientMode boxAmbient;   // -quest-box-ambient (only with the wizard box: BoxAmbientOf)
             public QuestKeypadMode keypad;
             public bool keypadGiven;         // -quest-keypad was on the command line (else the autopilot uses sim)
             public string code;              // "" = a random code per run
@@ -120,6 +130,13 @@ namespace WandQuest
         public static QuestLength Length => Current.length;
         public static bool DragonPlaceholder => Current.dragonPlaceholder;
         public static QuestBox Box => Current.box;
+        /// <summary>-quest-box-ambient as given (on unless it says off or log).</summary>
+        public static QuestBoxAmbientMode BoxAmbient => Current.boxAmbient;
+        /// <summary>Whether the box's RGB LED follows the screen's colour this run (BG): the wizard box, not switched off.</summary>
+        public static bool BoxAmbientOn => BoxAmbientOf(Current);
+
+        /// <summary>The ambient light of a set of switches (a plain function): only the wizard box, unless -quest-box-ambient off.</summary>
+        public static bool BoxAmbientOf(Settings s) => s.box == QuestBox.Wizard && s.boxAmbient != QuestBoxAmbientMode.Off;
         /// <summary>
         /// The keypad mode. The autopilot uses sim (it types with QuestKeypad.Inject) unless -quest-keypad is given:
         /// "-quest-keypad off" tests the door without a keypad (it waits; the keyboard types the code), "on" with the
@@ -171,6 +188,7 @@ namespace WandQuest
                     case "-quest-length": s.length = ParseLength(next, s.length); break;
                     case "-quest-dragon": s.dragonPlaceholder = string.Equals(next, "placeholder", StringComparison.OrdinalIgnoreCase); break;
                     case "-quest-box": s.box = string.Equals(next, "wizard", StringComparison.OrdinalIgnoreCase) ? QuestBox.Wizard : QuestBox.Basic; break;
+                    case "-quest-box-ambient": s.boxAmbient = ParseAmbient(next, s.boxAmbient); break;
                     case "-quest-keypad": s.keypad = ParseKeypad(next, s.keypad); s.keypadGiven = true; break;
                     case "-quest-code": s.code = QuestKeypad.IsValidCode(next) ? next : ""; break;
                     case "-quest-shield": s.shield = ParseShield(next); break;
@@ -204,6 +222,18 @@ namespace WandQuest
                 case "on": return QuestKeypadMode.On;
                 case "off": return QuestKeypadMode.Off;
                 case "sim": return QuestKeypadMode.Sim;
+                default: return fallback;
+            }
+        }
+
+        /// <summary>on, off or log (any case); anything else keeps the fallback.</summary>
+        public static QuestBoxAmbientMode ParseAmbient(string text, QuestBoxAmbientMode fallback)
+        {
+            switch ((text ?? "").ToLowerInvariant())
+            {
+                case "on": return QuestBoxAmbientMode.On;
+                case "off": return QuestBoxAmbientMode.Off;
+                case "log": return QuestBoxAmbientMode.Log;
                 default: return fallback;
             }
         }

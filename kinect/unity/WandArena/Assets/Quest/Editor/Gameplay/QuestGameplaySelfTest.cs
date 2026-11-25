@@ -69,6 +69,7 @@ public static partial class QuestGameplaySelfTest
         Hud();                   // QuestGameplaySelfTest.Hud.cs (GAMEPLAY / HUD-AUTOPILOT)
         DragonBoss();            // QuestGameplaySelfTest.Dragon.cs (GAMEPLAY / DRAGON)
         Title();                 // QuestGameplaySelfTest.Title.cs (the title screen: its flow, the director's wiring, the sounds)
+        Ambient();               // QuestGameplaySelfTest.Ambient.cs (the wizard box's ambient light: BG, its colour and its place in the outbox)
 
         string summary = string.Format(CultureInfo.InvariantCulture, "[QuestSelfTest] {0} check(s) passed, {1} failed", passed, Failures.Count);
         if (Failures.Count > 0) throw new InvalidOperationException(summary + ":\n  " + string.Join("\n  ", Failures));
@@ -956,8 +957,8 @@ public static partial class QuestGameplaySelfTest
         Check(QuestArduino.MaySend(10, 7, 8) == 1 && QuestArduino.MaySend(3, 0, 8) == 3 && QuestArduino.MaySend(5, 8, 8) == 0, "at most 8 commands a second go to the box");
         var table = ScriptableObject.CreateInstance<QuestSpellTable>();
         Check(string.Format(table.codeShowCommand, "____") == "SHOW CODE ____" && string.Format(table.codeShowCommand, "4721") == "SHOW CODE 4721" &&
-              table.codeWrongCommand == "HIT" && table.codeRightCommand == "HEAL" && table.hitCommand == "HIT" && table.showNoneCommand == "SHOW NONE",
-              "the code door's commands: SHOW CODE ____ / HIT / HEAL / SHOW CODE 4721; a ward hit HIT; SHOW NONE");
+              table.codeWrongCommand == "HIT" && table.codeRightCommand == "OPEN" && table.hitCommand == "HIT" && table.showNoneCommand == "SHOW NONE",
+              "the code door's commands: SHOW CODE ____ / HIT / OPEN / SHOW CODE 4721; a ward hit HIT; SHOW NONE");
 
         // A success's command (one gesture, one spell, decision 48): Levitation is HEAL on the wizard box (the rising
         // arrow; SHIELD there is the Shield's circle rune) and SHIELD on the basic box; the others their own.

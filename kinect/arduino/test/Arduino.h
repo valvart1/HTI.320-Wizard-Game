@@ -1,5 +1,6 @@
 // A tiny stand-in for the Arduino core, so wizard_box.ino can be compiled and tested on a PC.
-// Only what the sketch uses. The test (test_box.cpp) implements these functions and drives time.
+// Only what the sketch uses (no tone(): the box has no buzzer). The test (test_box.cpp) implements these functions
+// and drives time; Tools/fake-box/sketch-host.cpp implements them against the real clock.
 #pragma once
 #include <cctype>
 #include <cstdint>
@@ -19,8 +20,6 @@ void pinMode(uint8_t pin, uint8_t mode);
 void digitalWrite(uint8_t pin, uint8_t value);
 int digitalRead(uint8_t pin);
 void analogWrite(uint8_t pin, int value);
-void tone(uint8_t pin, unsigned int hz, unsigned long ms = 0);
-void noTone(uint8_t pin);
 unsigned long millis();
 void delayMicroseconds(unsigned int us);
 void delay(unsigned long ms);   // the sketch must never call it: the test fails if it does

@@ -23,11 +23,11 @@ MonoBehaviour:
       color: {r: 1, g: 0.5411765, b: 0.16470589, a: 1}
       intensity: 5
   - spell: 2
-    gesture: circle
+    gesture: swipe_up
     displayName: Levitation
-    gestureLabel: draw a circle
+    gestureLabel: sweep the wand upward
     arduinoCommand: SHIELD
-    showCommand: SHOW SHIELD
+    showCommand: SHOW HEAL
     tint:
       color: {r: 0.30980393, g: 0.72156864, b: 1, a: 1}
       intensity: 3.5
@@ -40,15 +40,6 @@ MonoBehaviour:
     tint:
       color: {r: 0.7254902, g: 0.54901963, b: 1, a: 1}
       intensity: 5
-  - spell: 4
-    gesture: swipe_up
-    displayName: Restoration
-    gestureLabel: sweep the wand upward
-    arduinoCommand: LIGHT
-    showCommand: SHOW HEAL
-    tint:
-      color: {r: 0.49803922, g: 1, b: 0.8784314, a: 1}
-      intensity: 4
   - spell: 5
     gesture: circle
     displayName: Shield
@@ -69,6 +60,7 @@ MonoBehaviour:
       enemy: 0
       attack: 0
       secondsToHalt: 0
+      damage: 0
     station: 0
     victoryStation: -1
     successSeconds: 3
@@ -148,6 +140,7 @@ MonoBehaviour:
       enemy: 0
       attack: 0
       secondsToHalt: 0
+      damage: 0
     station: 1
     victoryStation: -1
     successSeconds: 1.6
@@ -227,6 +220,7 @@ MonoBehaviour:
       enemy: 0
       attack: 0
       secondsToHalt: 0
+      damage: 0
     station: 2
     victoryStation: -1
     successSeconds: 2.8
@@ -300,12 +294,13 @@ MonoBehaviour:
     act: 1
     kind: 0
     steps:
-    - spell: 4
+    - spell: 1
       targetName: crystal
-      objective: Restore the crystal's magic
+      objective: Wake the crystal with light
       enemy: 0
       attack: 0
       secondsToHalt: 0
+      damage: 0
     station: 3
     victoryStation: 4
     successSeconds: 7
@@ -385,6 +380,7 @@ MonoBehaviour:
       enemy: 0
       attack: 0
       secondsToHalt: 0
+      damage: 0
     station: 5
     victoryStation: -1
     successSeconds: 0.1
@@ -464,12 +460,14 @@ MonoBehaviour:
       enemy: 0
       attack: 1
       secondsToHalt: 0
+      damage: 0
     - spell: 5
       targetName: fireball
       objective: Turn its fire back
       enemy: 0
       attack: 1
       secondsToHalt: 0
+      damage: 0
     station: 6
     victoryStation: -1
     successSeconds: 5
@@ -549,12 +547,14 @@ MonoBehaviour:
       enemy: 1
       attack: 0
       secondsToHalt: 18
+      damage: 0
     - spell: 1
       targetName: Shade
       objective: Burn the Shades
       enemy: 1
       attack: 0
       secondsToHalt: 15
+      damage: 0
     station: 7
     victoryStation: -1
     successSeconds: 1.2
@@ -630,10 +630,11 @@ MonoBehaviour:
     steps:
     - spell: 2
       targetName: key
-      objective: Bring down the key and unlock the gate
+      objective: Lift the key off its hook and unlock the gate
       enemy: 0
       attack: 0
       secondsToHalt: 0
+      damage: 0
     station: 7
     victoryStation: -1
     successSeconds: 1.2
@@ -713,13 +714,28 @@ MonoBehaviour:
       enemy: 0
       attack: 2
       secondsToHalt: 0
+      damage: 0.06
+    - spell: 5
+      targetName: fire
+      objective: Turn its fire back
+      enemy: 0
+      attack: 2
+      secondsToHalt: 0
+      damage: 0.06
+    - spell: 5
+      targetName: fire
+      objective: Turn its fire back
+      enemy: 0
+      attack: 2
+      secondsToHalt: 0
+      damage: 0.06
     station: 8
     victoryStation: -1
     successSeconds: 1
-    reactSeconds: 5
+    reactSeconds: 3.5
     placedSeconds: 0
     arduinoPulses: 1
-    liveSeconds: 15
+    liveSeconds: 28
     hintSeconds: 10
     aimAnywhereSeconds: 22
     anyCastSeconds: -1
@@ -747,7 +763,7 @@ MonoBehaviour:
     slowWindUp: 2.4
     flight: 2
     slowFlight: 2
-    rest: 3
+    rest: 2.5
     holdMax: 2.5
     keepBefore: 1.5
     keptDelay: 0.5
@@ -784,7 +800,7 @@ MonoBehaviour:
     codeHelpWrong: 0
   - stage: 9
     act: 3
-    kind: 0
+    kind: 3
     steps:
     - spell: 3
       targetName: armour
@@ -792,13 +808,42 @@ MonoBehaviour:
       enemy: 0
       attack: 0
       secondsToHalt: 0
+      damage: 0.07
+    - spell: 5
+      targetName: fire
+      objective: Throw its fire slash back
+      enemy: 0
+      attack: 4
+      secondsToHalt: 0
+      damage: 0
+    - spell: 3
+      targetName: armour
+      objective: Shatter its armour
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+      damage: 0.07
+    - spell: 5
+      targetName: fire
+      objective: Throw its fire slash back
+      enemy: 0
+      attack: 4
+      secondsToHalt: 0
+      damage: 0
+    - spell: 3
+      targetName: armour
+      objective: Shatter its last plates
+      enemy: 0
+      attack: 0
+      secondsToHalt: 0
+      damage: 0.07
     station: 8
     victoryStation: -1
     successSeconds: 2
-    reactSeconds: 5
+    reactSeconds: 3.5
     placedSeconds: 0
     arduinoPulses: 1
-    liveSeconds: 19
+    liveSeconds: 30
     hintSeconds: 10
     aimAnywhereSeconds: 22
     anyCastSeconds: -1
@@ -822,16 +867,16 @@ MonoBehaviour:
     endingVisionAt: 0
     endingWalkAt: 0
     outroSeconds: 0
-    windUp: 0
-    slowWindUp: 0
-    flight: 0
-    slowFlight: 0
-    rest: 2.5
+    windUp: 1
+    slowWindUp: 1.8
+    flight: 1.2
+    slowFlight: 2
+    rest: 2
     holdMax: 2.5
     keepBefore: 1.5
     keptDelay: 0.5
     firstAtHintSpeed: 1
-    reboundSeconds: 0
+    reboundSeconds: 0.5
     landsBeforeFireEnds: 0
     nearestMetres: 7
     circleSeconds: 0
@@ -871,13 +916,21 @@ MonoBehaviour:
       enemy: 0
       attack: 3
       secondsToHalt: 0
+      damage: 0.09
+    - spell: 1
+      targetName: dragon
+      objective: Blind it as it dives
+      enemy: 0
+      attack: 3
+      secondsToHalt: 0
+      damage: 0.09
     station: 8
     victoryStation: -1
-    successSeconds: 0.1
-    reactSeconds: 0
+    successSeconds: 1
+    reactSeconds: 3.5
     placedSeconds: 0
     arduinoPulses: 1
-    liveSeconds: 17
+    liveSeconds: 26
     hintSeconds: 10
     aimAnywhereSeconds: 22
     anyCastSeconds: -1
@@ -940,16 +993,125 @@ MonoBehaviour:
     codeSelfOpenSeconds: 0
     noKeypadSeconds: 0
     codeHelpWrong: 0
+  - stage: 14
+    act: 3
+    kind: 3
+    steps:
+    - spell: 5
+      targetName: fire
+      objective: Turn its fire back
+      enemy: 0
+      attack: 2
+      secondsToHalt: 0
+      damage: 0.06
+    - spell: 5
+      targetName: fire
+      objective: Throw its fire slash back
+      enemy: 0
+      attack: 4
+      secondsToHalt: 0
+      damage: 0.06
+    - spell: 1
+      targetName: dragon
+      objective: Blind it as it leaps
+      enemy: 0
+      attack: 3
+      secondsToHalt: 0
+      damage: 0.06
+    - spell: 5
+      targetName: fire
+      objective: Turn its fire back
+      enemy: 0
+      attack: 2
+      secondsToHalt: 0
+      damage: 0.06
+    - spell: 1
+      targetName: dragon
+      objective: Blind it as it leaps
+      enemy: 0
+      attack: 3
+      secondsToHalt: 0
+      damage: 0.06
+    station: 8
+    victoryStation: -1
+    successSeconds: 0.1
+    reactSeconds: 0
+    placedSeconds: 0
+    arduinoPulses: 1
+    liveSeconds: 36
+    hintSeconds: 10
+    aimAnywhereSeconds: 22
+    anyCastSeconds: -1
+    solveSeconds: -1
+    missThresholds: 0100000002000000ffffffff
+    nearMissFromStart: 0
+    aimAnywhereFromStart: 0
+    hasShortHelp: 0
+    shortHelp:
+      hintSeconds: 0
+      aimAnywhereSeconds: 0
+      anyCastSeconds: 0
+      solveSeconds: 0
+      missThresholds: 
+      nearMissFromStart: 0
+      aimAnywhereFromStart: 0
+    awayOk: 0
+    waitForPlayer: 0
+    helpedText: The crystal's light lends you its magic
+    wardMetres: 1.5
+    endingVisionAt: 0
+    endingWalkAt: 0
+    outroSeconds: 0
+    windUp: 1.2
+    slowWindUp: 2.4
+    flight: 2
+    slowFlight: 2
+    rest: 1.8
+    holdMax: 2.5
+    keepBefore: 1.5
+    keptDelay: 0.5
+    firstAtHintSpeed: 1
+    reboundSeconds: 0.5
+    landsBeforeFireEnds: 0
+    nearestMetres: 7
+    circleSeconds: 1.5
+    busyCircleSeconds: 0
+    usesDragon: 1
+    dragon:
+      scale: 1
+      fallbackScale: 1
+      animatorSpeed: 1
+      takeOffAirborneAt: 0.85
+      landTouchdownAt: 1
+      breathInhaleTo: 1
+      breathFireFrom: 1.2
+      breathFireTo: 3.2
+      fireballLaunchAt: 0.55
+      roarFrom: 0.6
+      roarTo: 2.3
+      hitImpactAt: 0
+      hitRecoilAt: 0.13
+      crashImpactAt: 0.5
+      crashRestAt: 1.9
+      deathStillFrom: 3.1
+    portcullisRestHeight: 0
+    heaveSeconds: 0
+    codeDigits: 0
+    codeHelpSeconds: 0
+    codeSelfOpenSeconds: 0
+    noKeypadSeconds: 0
+    codeHelpWrong: 0
   - stage: 11
     act: 3
     kind: 0
     steps:
-    - spell: 2
-      targetName: portcullis
-      objective: Bring down the portcullis
+    - spell: 3
+      targetName: chain
+      objective: Break the chain that holds the portcullis
       enemy: 0
       attack: 0
       secondsToHalt: 0
+      damage: 0.13
     station: 9
     victoryStation: -1
     successSeconds: 5.3
@@ -1029,12 +1191,14 @@ MonoBehaviour:
       enemy: 1
       attack: 0
       secondsToHalt: 18
+      damage: 0
     - spell: 1
       targetName: Shade
       objective: Burn the Shades
       enemy: 1
       attack: 0
       secondsToHalt: 15
+      damage: 0
     station: 10
     victoryStation: -1
     successSeconds: 1.2
@@ -1108,12 +1272,13 @@ MonoBehaviour:
     act: 3
     kind: 0
     steps:
-    - spell: 4
+    - spell: 1
       targetName: crystal
       objective: Wake the final crystal
       enemy: 0
       attack: 0
       secondsToHalt: 0
+      damage: 0
     station: 10
     victoryStation: 11
     successSeconds: 3
@@ -1199,8 +1364,8 @@ MonoBehaviour:
     rimPower: 2.5
     rimStrength: 1
   shortStages: 00000000010000000200000003000000
-  mediumStages: 0000000004000000010000000200000005000000030000000700000008000000090000000a0000000b0000000d000000
-  fullStages: 000000000400000001000000020000000500000003000000060000000700000008000000090000000a0000000b0000000c0000000d000000
+  mediumStages: 0000000004000000010000000200000005000000030000000700000008000000090000000a0000000e0000000b0000000d000000
+  fullStages: 000000000400000001000000020000000500000003000000060000000700000008000000090000000a0000000e0000000b0000000c0000000d000000
   budgetBehindSeconds: 60
   budgetMisses: 8
   budgetHelpFactor: 1
@@ -1210,7 +1375,7 @@ MonoBehaviour:
   showNoneCommand: SHOW NONE
   codeShowCommand: SHOW CODE {0}
   codeWrongCommand: HIT
-  codeRightCommand: HEAL
+  codeRightCommand: OPEN
   wardHitsShownPerStage: 2
   keypadDoubleSeconds: 2
   lowerWandRestSeconds: 4

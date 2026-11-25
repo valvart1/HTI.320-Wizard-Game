@@ -149,7 +149,7 @@ public static partial class QuestGameplaySelfTest
         // ---- the box's matrix and the bars
         Check(QuestArduino.HealthColumns(1f) == 8 && QuestArduino.HealthColumns(0.13f) == 2 && QuestArduino.HealthColumns(0.01f) == 1 && QuestArduino.HealthColumns(0f) == 0,
               "fight: the box's health bar (-quest-box-health): 8 columns whole, at least 1 while it lives, 0 dead");
-        Check(!QuestArduino.BoxHealth, "fight: the box's health bar is off without -quest-box-health (wizard_box.ino does not know SHOW BAR yet)");
+        Check(!QuestArduino.BoxHealth, "fight: the box's health bar is off without -quest-box-health (the laptop's launchers pass it; older sketches do not know SHOW BAR)");
         bool names = true;
         foreach (QuestStage s in new[] { QuestStage.DragonFire, QuestStage.DragonArmour, QuestStage.DragonDive, QuestStage.DragonRage, QuestStage.DragonPortcullis })
             names &= !string.IsNullOrEmpty(QuestHud.PhaseName(s)) && QuestHud.PhaseName(s) != s.ToString();

@@ -1,82 +1,82 @@
 /*
-  Wizard box: the Wizard Quest's hardware feedback (Arduino Mega 2560)
+  Wizard Quest hardware box -- Arduino Mega 2560
+  WizardBox3: the revised WizardBox2 (RGB LED + 4x4 keypad + MAX7219 8x8 matrix ONLY;
+  no individual LEDs, no buzzer, no LCD) with two new things, everything else unchanged:
+    BG r g b     the game's background colour (0-255 each). The RGB LED glows in it at rest, like a TV
+                 backlight: 80% of the colour, gliding to each new one over 0.5 s.
+    spell fade   while the background is active (a BG within the last 5 s), a spell's colour shows at full
+                 for 2 s, then fades over 0.8 s into the background colour (a fade once begun runs to its
+                 end, into the dark if the background lapses); HEAL fades in from the glow; HIT, OPEN, WIN
+                 and OFF return to it instead of going dark. Without BG (before the first, or 5 s after the
+                 last) the box rests dark and holds a spell 7 s, exactly as WizardBox2.
 
-  Parts
-    today   red, blue and yellow LEDs, passive buzzer   (wired as in WIzard_game_LED_BUZZ.ino: no rewiring)
-    new     RGB LED (common cathode), 8x8 LED matrix with MAX7219, 4x4 membrane keypad
-  Wiring: see the pin list below and kinect/arduino/README.md.
+  WIRING
+    RGB LED: R->330ohm->D44, G->330ohm->D45, B->330ohm->D46
+             common -> GND (common-cathode, default)
+    Matrix (MAX7219 input header): DIN D30, CS D31, CLK D32, VCC 5V, GND GND
+    Keypad R1-R4 -> D8,D7,D6,D5; C1-C4 -> D4,D3,D2,D22
+    IMPORTANT: move fourth keypad column from D1 (TX) to D22!
 
-  Protocol (USB serial, 9600 baud, one command per line, upper or lower case)
-    game -> box   FIRE  SHIELD  LIGHT    red / blue / yellow, 220 / 523 / 880 Hz, rune on the matrix  (as today;
-                                         the RGB LED: red-orange / silver-white / violet: Ignite (thrust) /
-                                         Shield (circle) / Disintegration (zigzag), as on the screen)
-                  OFF                    LEDs and sound off; the matrix goes back to its SHOW symbol    (as today)
-                  HEAL                   Levitation (swipe up): light blue, a rising tone, the arrow rises
-                                         on the matrix                                                  (new)
-                  WIN                    a 3 s show on everything with a short tune, then dark          (new)
-                  HIT                    a ward hit: red double flash and a low buzz, then OFF          (new)
-                  OPEN                   the right code (the code door): a check mark, a warm flash and a
-                                         rising chime, then the resting display (the code is cleared)   (new)
-                  SHOW FIRE|SHIELD|LIGHT|HEAL|NONE   the matrix's resting symbol (the next rune, an
-                                         enemy's weakness). Kept through OFF; NONE or WIN clears it     (new)
-                  SHOW CODE cccc         four characters, each 1-9 or _ : the resting display cycles them
-                                         (the code door). _ is an empty slot, a blinking underline, so
-                                         SHOW CODE ____ means "type now". Kept through OFF and under the
-                                         key echo; any other SHOW, or the end of WIN, clears it          (new)
-                  SHOW BAR n             the dragon's health as the resting display: a framed bar with n
-                                         of 8 columns lit (n = 0-8), steady. Kept through OFF and HIT; any
-                                         other SHOW, NONE or the end of WIN clears it                    (new)
-                  TEST                   plays every effect once (about 9 s)                            (new)
-    box -> game   Spell cast: <line>     the answer to every known command (the game finds the board by
-                                         sending OFF and waiting for this)
-                  Unknown command: <line>   anything else; nothing changes
-                  KEY <k>                a keypad key (0-9 A B C D * #). Only after the first command from
-                                         the game, so a key press can never spoil the game's OFF probe.
+  Protocol (USB serial, 9600 baud, newline-terminated, case-insensitive)
+    Unity -> Arduino:
+      FIRE, SHIELD, LIGHT, HEAL, HIT, WIN, OPEN, OFF, OFF NOW, TEST
+      ZIGZAG alias for LIGHT, LEVITATE alias for HEAL
+      SHOW FIRE|SHIELD|LIGHT|HEAL|ZIGZAG|LEVITATE|NONE
+      SHOW CODE cccc   (0-9 or '_' per character)
+      SHOW BAR n       (0 through 8)
+      BG r g b         background colour, three numbers 0-255 (e.g. BG 40 60 120)
+    Arduino -> Unity:
+      Spell cast: <command>      accepted command / OFF probe response
+                                 (BG answers normalised: single spaces, no leading zeros)
+      Unknown command: <command>
+      KEY <key>                  keypad press after first host command
 
-  Rules
-    - Never waits: no delay(), effects run on millis(), replies leave through a queue. OFF always gets through.
-    - Any command ends the running effect at once. LEDs of FIRE, SHIELD, LIGHT and HEAL stay on until the next
-      command, as the game expects (it sends OFF itself).
-    - Without a game (no command since power-up or reset) the keypad tests the box on its own:
-      1 FIRE  2 SHIELD  3 LIGHT  4 HEAL  5 HIT  6 WIN  7 OPEN  0 OFF  D TEST. Press the reset button to get back here.
+  Regular spells have a 7-second minimum visible duration, even when Unity sends OFF early
+  (2 seconds while the background is active: then the colour fades into the background).
+  OFF NOW bypasses the minimum, and SHOW commands take priority on the matrix.
+  Existing non-blocking animations, resting displays, and keypad test mode retained.
+  Before the first host command, keypad keys 1-7 and D demo the effects;
+  0 clears. After the first host command, all keys are sent as KEY <key>.
+  The Unity game (not Arduino) verifies the door password and sends OPEN.
 
-  No libraries needed: the matrix and the keypad are driven directly.
+  No external libraries required: the matrix and keypad are driven directly.
 */
 
 // ------------------------------------------------------------------ pins
 
-// Today's parts, unchanged.
-const uint8_t PIN_LED_RED = 5;
-const uint8_t PIN_LED_BLUE = 8;
-const uint8_t PIN_LED_YELLOW = 10;   // only switched on/off: tone() takes PWM from 9 and 10, which is fine here
-const uint8_t PIN_BUZZER = 13;       // passive buzzer (tone() needs one; the active one only clicks)
-
-// RGB LED: three PWM pins that neither tone() (timer 2) nor a servo (timer 5) uses.
-const uint8_t PIN_RGB_RED = 2;
-const uint8_t PIN_RGB_GREEN = 3;
-const uint8_t PIN_RGB_BLUE = 4;
+// RGB LED: three PWM-capable Mega pins.
+const uint8_t PIN_RGB_RED = 44;
+const uint8_t PIN_RGB_GREEN = 45;
+const uint8_t PIN_RGB_BLUE = 46;
 
 // MAX7219 matrix module: in the order of the module's input header (VCC GND DIN CS CLK).
-const uint8_t PIN_MATRIX_DIN = 23;
-const uint8_t PIN_MATRIX_CS = 25;
-const uint8_t PIN_MATRIX_CLK = 27;
+const uint8_t PIN_MATRIX_DIN = 30;
+const uint8_t PIN_MATRIX_CS = 31;
+const uint8_t PIN_MATRIX_CLK = 32;
 
 // 4x4 keypad, its 8 pins left to right: R1 R2 R3 R4 C1 C2 C3 C4, on one straight row of the double header.
-const uint8_t KEYPAD_ROW_PINS[4] = {22, 24, 26, 28};
-const uint8_t KEYPAD_COL_PINS[4] = {30, 32, 34, 36};
+const uint8_t KEYPAD_ROW_PINS[4] = {8, 7, 6, 5};
+const uint8_t KEYPAD_COL_PINS[4] = {4, 3, 2, 22};
 
-// Reserved for later: 0/1 USB serial (never use), 44 servo gate, 49-53 RFID reader (SPI).
+// D0/D1 are reserved for USB serial. D44-D46 are dedicated to RGB. SPI pins remain free.
 
 // ------------------------------------------------------------------ settings
 
 const long BAUD = 9600;
-const bool RGB_COMMON_ANODE = false;                // the kit's RGB LED is common cathode (long leg to GND)
+const bool RGB_COMMON_ANODE = false;                // set true if the RGB LED common leg goes to +5V
 const uint8_t RGB_BALANCE[3] = {255, 140, 200};     // green looks brightest; tune until white looks white
 const uint8_t MATRIX_BRIGHTNESS = 6;                // 0-15. 4-8 is plenty; 15 with all dots on draws ~300 mA
+const uint32_t SPELL_MIN_MS = 7000UL;              // 7 seconds minimum for Fire, Shield, ZigZag, Levitate
+const uint16_t SPELL_AFTERGLOW_FADE_MS = 1200;      // fade RGB during the final 1.2 seconds after SHOW
+const uint8_t BG_LEVEL_PERCENT = 80;                // the resting glow is 80% of the game's colour (spells: 100%)
+const uint16_t BG_GLIDE_MS = 500;                   // the resting glow glides to a new BG colour over 0.5 s
+const uint16_t BG_ACTIVE_MS = 5000;                 // the background stays active 5 s after the last BG
+const uint16_t SPELL_FULL_MS = 2000;                // background active: a spell's colour at full for 2 s,
+const uint16_t BG_FADE_MS = 800;                    //   then 0.8 s into the background (also after HIT, OFF ...)
 const uint8_t MATRIX_ROTATION = 0;                  // quarter turns clockwise, if the symbols appear turned
 const bool MATRIX_MIRROR = false;                   // if they appear mirrored
 
-// Spell colours on the RGB LED (before balance), the same as the LEDs and the runes on screen.
+// Spell colours on the RGB LED (before per-channel balance); preserve the Unity visual palette.
 const uint8_t COLOR_FIRE[3] = {255, 40, 0};
 const uint8_t COLOR_SHIELD[3] = {170, 200, 255};  // silver-white: Shield (circle), as on the screen
 const uint8_t COLOR_LIGHT[3] = {170, 0, 255};     // violet: Disintegration (zigzag); on screen #B98CFF, saturated for an LED
@@ -198,36 +198,14 @@ const char KEYMAP[4][4] = {
   {'*', '0', '#', 'D'},
 };
 
-// ------------------------------------------------------------------ sounds
-
-struct Note {
-  uint16_t at;       // ms after the effect starts
-  uint16_t hz;
-  uint16_t ms;
-  uint16_t glideTo;  // 0 = a plain note, else slide from hz to this over ms
-};
-
-const Note SOUND_FIRE[] = {{0, 220, 400, 0}};
-const Note SOUND_SHIELD[] = {{0, 523, 800, 0}};
-const Note SOUND_LIGHT[] = {{0, 880, 500, 0}};
-const Note SOUND_HEAL[] = {{0, 440, 900, 1320}};
-const Note SOUND_HIT[] = {{0, 110, 160, 0}, {200, 90, 220, 0}};
-const Note SOUND_OPEN[] = {{0, 784, 120, 0}, {130, 1175, 320, 0}};   // a lock clicks open: a rising fifth
-const Note SOUND_WIN[] = {
-  {0, 523, 140, 0}, {150, 659, 140, 0}, {300, 784, 140, 0}, {450, 1047, 380, 0},
-  {900, 784, 120, 0}, {1030, 1047, 500, 0},
-};
-
 // ------------------------------------------------------------------ state
 
 enum Effect : uint8_t { FX_NONE, FX_BOOT, FX_FIRE, FX_SHIELD, FX_LIGHT, FX_HEAL, FX_HIT, FX_WIN, FX_OPEN };
 
-const uint8_t LED_RED = 1, LED_BLUE = 2, LED_YELLOW = 4;
-
 const uint16_t BOOT_MS = 600;     // the self-check sweep at power-up / when the game connects (silent)
 const uint16_t HIT_MS = 450;
-const uint16_t WIN_MS = 3000;
-const uint16_t OPEN_MS = 1200;    // OPEN: then back to the resting display
+const uint16_t WIN_MS = 6000;
+const uint16_t OPEN_MS = 3000;    // longer door-opening gold effect
 const uint16_t KEY_ECHO_MS = 400;
 const uint16_t CODE_CHAR_MS = 600;   // SHOW CODE: each character shows 0.6 s,
 const uint16_t CODE_STEP_MS = 800;   //   then 0.2 s dark before the next,
@@ -238,25 +216,23 @@ const uint8_t KEY_STABLE_SCANS = 3;
 
 Effect fx = FX_NONE;
 uint32_t fxStart = 0;
+
+// Keep a spell visible for SPELL_MIN_MS, even if the game sends OFF too soon.
+// After SHOW CODE/BAR/SYMBOL replaces the animation, the RGB keeps a fading afterglow.
+bool spellHoldActive = false;
+bool offRequested = false;
+uint32_t spellHoldStart = 0;
+uint8_t spellHoldColor[3] = {0, 0, 0};
 Symbol pinned = SYM_NONE;         // the matrix's resting symbol (SHOW)
 char code[5] = "";                // SHOW CODE: the four characters the resting display cycles ("" = none)
 int8_t pinnedBar = -1;            // SHOW BAR n: the dragon's health as n lit columns (0-8); -1 = none
 uint32_t codeStart = 0;
 
-const Note* song = 0;
-uint8_t songLength = 0;
-uint8_t songNext = 0;
-uint32_t songStart = 0;
-bool gliding = false;
-uint32_t glideStart = 0;
-uint16_t glideFrom = 0, glideTo = 0, glideMs = 0, glideHz = 0;
-uint32_t soundUntil = 0;
-
 int8_t echoGlyph = -1;            // index into KEY_GLYPHS, or -1
 uint32_t echoUntil = 0;
 
 const Effect TEST_EFFECTS[] = {FX_FIRE, FX_SHIELD, FX_LIGHT, FX_HEAL, FX_HIT, FX_WIN};
-const uint16_t TEST_MS[] = {1200, 1200, 1200, 1500, 700, 3200};
+const uint16_t TEST_MS[] = {4000, 4000, 4000, 4000, 700, 6200};  // shorter preview per spell than normal hold
 const int8_t TEST_STEPS = 6;
 int8_t testStep = -1;             // -1 = no self-test running
 uint32_t testNextAt = 0;
@@ -275,7 +251,20 @@ uint8_t keyStableScans = 0;
 char keyDown = 0;
 uint32_t nextScanAt = 0;
 
-uint8_t shownLeds = 0xFF;          // what the outputs show now (0xFF / -1 = unknown, write on first use)
+// The game's background colour (BG r g b): the RGB LED's resting glow. "Active" = a BG within BG_ACTIVE_MS.
+bool bgSeen = false;              // a BG arrived and BG_ACTIVE_MS has not passed since
+uint32_t bgLastAt = 0;            // when the last BG arrived
+uint32_t bgActiveSince = 0;       // when the background became active (a spell never fades before that)
+uint32_t bgGlideStart = 0;
+uint8_t bgFrom[3] = {0, 0, 0};    // the background glides from bgFrom to bgTarget over BG_GLIDE_MS
+uint8_t bgTarget[3] = {0, 0, 0};
+bool spellFadeStarted = false;    // the running spell's colour has begun to fade into the background: it goes on
+uint32_t spellFadeFrom = 0;       //   to the end and stays gone; it began this many ms after the spell
+bool rgbResting = true;           // the RGB LED showed its rest (the glow, or dark) in the last frame
+uint32_t restFadeStart = 0;       // when the RGB LED last handed over to the glow: it fades into it from
+uint8_t restFadeFrom[3] = {0, 0, 0};  //   the colour it showed then
+uint8_t lastColor[3] = {0, 0, 0};     // the colour of the last frame (before gamma and balance)
+
 int16_t shownRgb[3] = {-1, -1, -1};
 uint8_t shownRows[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 uint8_t shownIntensity = MATRIX_BRIGHTNESS;
@@ -292,6 +281,16 @@ uint8_t noise8(uint32_t n) {
 
 void scaleColor(const uint8_t color[3], uint8_t level, uint8_t out[3]) {
   for (uint8_t i = 0; i < 3; i++) out[i] = (uint16_t)color[i] * level / 255;
+}
+
+// From a to b: weight 0 = all a, 255 = all b. With b dark it is scaleColor(a, 255 - weight). out may be a.
+void blendColor(const uint8_t a[3], const uint8_t b[3], uint8_t weight, uint8_t out[3]) {
+  for (uint8_t i = 0; i < 3; i++) out[i] = ((uint16_t)a[i] * (255 - weight) + (uint16_t)b[i] * weight) / 255;
+}
+
+// weight 0-255 for `elapsed` of `span` ms
+uint8_t progress(uint32_t elapsed, uint16_t span) {
+  return elapsed >= span ? 255 : (uint8_t)(elapsed * 255UL / span);
 }
 
 void hueColor(uint16_t hue, uint8_t out[3]) {
@@ -442,15 +441,7 @@ void showMatrix(const uint8_t frame[8], uint8_t intensity) {
   }
 }
 
-// ------------------------------------------------------------------ LEDs
-
-void showLeds(uint8_t leds) {
-  if (leds == shownLeds) return;
-  digitalWrite(PIN_LED_RED, (leds & LED_RED) ? HIGH : LOW);
-  digitalWrite(PIN_LED_BLUE, (leds & LED_BLUE) ? HIGH : LOW);
-  digitalWrite(PIN_LED_YELLOW, (leds & LED_YELLOW) ? HIGH : LOW);
-  shownLeds = leds;
-}
+// ------------------------------------------------------------------ RGB LED
 
 void showRgb(const uint8_t color[3]) {
   const uint8_t pins[3] = {PIN_RGB_RED, PIN_RGB_GREEN, PIN_RGB_BLUE};
@@ -463,77 +454,102 @@ void showRgb(const uint8_t color[3]) {
   }
 }
 
-// ------------------------------------------------------------------ sound
+// ------------------------------------------------------------------ background colour (BG)
 
-void stopSound() {
-  noTone(PIN_BUZZER);
-  song = 0;
-  songLength = 0;
-  songNext = 0;
-  gliding = false;
-  soundUntil = 0;
+bool backgroundActive(uint32_t now) {
+  return bgSeen && (uint32_t)(now - bgLastAt) < BG_ACTIVE_MS;
 }
 
-void playSong(const Note* notes, uint8_t count, uint32_t now) {
-  stopSound();
-  song = notes;
-  songLength = count;
-  songStart = now;
+// While the background is active, a spell holds 2 s against OFF and then fades into it, so the box keeps up with
+// the screen; else the 7-second minimum. TEST keeps its full previews.
+bool spellsFadeIntoBackground(uint32_t now) {
+  return backgroundActive(now) && testStep < 0;
 }
 
-void updateSound(uint32_t now) {
-  while (song && songNext < songLength && reached(now, songStart + song[songNext].at)) {
-    const Note& note = song[songNext++];
-    if (note.glideTo) {
-      gliding = true;
-      glideStart = now;
-      glideFrom = note.hz;
-      glideTo = note.glideTo;
-      glideMs = note.ms;
-      glideHz = note.hz;
-      tone(PIN_BUZZER, note.hz);
-    } else {
-      gliding = false;
-      tone(PIN_BUZZER, note.hz, note.ms);   // the timer ends it by itself
-    }
-    soundUntil = now + note.ms;
+uint32_t spellHoldMs(uint32_t now) {
+  return (spellsFadeIntoBackground(now) || spellFadeStarted) ? SPELL_FULL_MS : SPELL_MIN_MS;
+}
+
+// The background colour at this moment, gliding from bgFrom to bgTarget.
+void backgroundNow(uint32_t now, uint8_t out[3]) {
+  blendColor(bgFrom, bgTarget, progress(now - bgGlideStart, BG_GLIDE_MS), out);
+}
+
+// The RGB LED's rest: BG_LEVEL_PERCENT of the background colour, or dark while the background is not active.
+void restColor(uint32_t now, uint8_t out[3]) {
+  out[0] = out[1] = out[2] = 0;
+  if (!backgroundActive(now)) return;
+  backgroundNow(now, out);
+  for (uint8_t i = 0; i < 3; i++) out[i] = (uint16_t)out[i] * BG_LEVEL_PERCENT / 100;
+}
+
+// BG r g b: the rest glides from what it shows now (dark if the background was not active) to the new colour.
+void setBackground(const uint8_t rgb[3], uint32_t now) {
+  uint8_t current[3] = {0, 0, 0};
+  if (backgroundActive(now)) backgroundNow(now, current);
+  else bgActiveSince = now;
+  for (uint8_t i = 0; i < 3; i++) {
+    bgFrom[i] = current[i];
+    bgTarget[i] = rgb[i];
   }
-  if (gliding) {
-    uint32_t elapsed = now - glideStart;
-    if (elapsed >= glideMs) {
-      noTone(PIN_BUZZER);
-      gliding = false;
-    } else {
-      int32_t span = (int32_t)glideTo - (int32_t)glideFrom;
-      uint16_t hz = (uint16_t)((int32_t)glideFrom + span * (int32_t)elapsed / (int32_t)glideMs);
-      int16_t change = (int16_t)hz - (int16_t)glideHz;
-      if (change >= 8 || change <= -8) {
-        tone(PIN_BUZZER, hz);
-        glideHz = hz;
-      }
-    }
-  }
+  bgGlideStart = now;
+  bgLastAt = now;
+  bgSeen = true;
 }
 
-bool soundPlaying(uint32_t now) {
-  return gliding || (soundUntil != 0 && !reached(now, soundUntil));
+// No BG for BG_ACTIVE_MS: the background is no longer active, the rest is dark again.
+void updateBackground(uint32_t now) {
+  if (bgSeen && !backgroundActive(now)) bgSeen = false;
+}
+
+// When the spell's colour starts to fade into the background, in ms after the spell began: SPELL_FULL_MS, or when the
+// background became active if that was later (so a spell already running then fades instead of jumping). Once the
+// fade has begun, that moment is fixed: a background that lapses and comes back does not restart it.
+uint32_t spellFadeAt() {
+  if (spellFadeStarted) return spellFadeFrom;
+  int32_t since = (int32_t)(bgActiveSince - spellHoldStart);
+  return since > (int32_t)SPELL_FULL_MS ? (uint32_t)since : SPELL_FULL_MS;
+}
+
+// The fade is committed when it begins while the background is active: from then on it runs to its end, into the
+// rest (dark if the background lapses meanwhile), and the spell's colour never comes back at full.
+void commitSpellFade(uint32_t now, uint32_t elapsed) {
+  if (spellFadeStarted || !spellsFadeIntoBackground(now)) return;
+  uint32_t fadeAt = spellFadeAt();
+  if (elapsed < fadeAt) return;
+  spellFadeFrom = fadeAt;
+  spellFadeStarted = true;
+}
+
+// A regular spell's colour while the background is active (or its fade has begun): at full until spellFadeAt(), then
+// BG_FADE_MS into the rest.
+void fadeSpell(const uint8_t spell[3], uint32_t elapsed, const uint8_t rest[3], uint8_t out[3]) {
+  uint32_t fadeAt = spellFadeAt();
+  uint8_t weight = elapsed < fadeAt ? 0 : progress(elapsed - fadeAt, BG_FADE_MS);
+  blendColor(spell, rest, weight, out);
 }
 
 // ------------------------------------------------------------------ effects
+
+bool isSpellEffect(Effect effect) {
+  return effect == FX_FIRE || effect == FX_SHIELD ||
+         effect == FX_LIGHT || effect == FX_HEAL;
+}
 
 void startEffect(Effect effect, uint32_t now) {
   fx = effect;
   fxStart = now;
   echoGlyph = -1;
-  switch (effect) {
-    case FX_FIRE: playSong(SOUND_FIRE, 1, now); break;
-    case FX_SHIELD: playSong(SOUND_SHIELD, 1, now); break;
-    case FX_LIGHT: playSong(SOUND_LIGHT, 1, now); break;
-    case FX_HEAL: playSong(SOUND_HEAL, 1, now); break;
-    case FX_HIT: playSong(SOUND_HIT, 2, now); break;
-    case FX_WIN: playSong(SOUND_WIN, 6, now); break;
-    case FX_OPEN: playSong(SOUND_OPEN, 2, now); break;
-    default: stopSound(); break;
+  offRequested = false;
+  spellFadeStarted = false;
+  spellHoldActive = isSpellEffect(effect);
+  if (spellHoldActive) {
+    spellHoldStart = now;
+    const uint8_t* color = COLOR_FIRE;
+    if (effect == FX_SHIELD) color = COLOR_SHIELD;
+    if (effect == FX_LIGHT) color = COLOR_LIGHT;
+    if (effect == FX_HEAL) color = COLOR_HEAL;
+    for (uint8_t i = 0; i < 3; i++) spellHoldColor[i] = color[i];
   }
 }
 
@@ -541,15 +557,38 @@ void stopEverything() {
   fx = FX_NONE;
   echoGlyph = -1;
   testStep = -1;
-  stopSound();
+  spellHoldActive = false;
+  offRequested = false;
+}
+
+// OFF honors a minimum spell duration (2 s while the background is active or once the spell's fade has begun, else
+// 7 s). OFF NOW can stop immediately.
+void requestOff(uint32_t now) {
+  if (spellHoldActive && (uint32_t)(now - spellHoldStart) < spellHoldMs(now)) {
+    offRequested = true;
+  } else {
+    stopEverything();
+  }
+}
+
+// Let SHOW CODE / SHOW BAR / SHOW <symbol> take over the matrix immediately.
+// The RGB LED can keep its spell afterglow until the 7-second hold ends (2 s and the fade with background).
+void revealRestingDisplay() {
+  fx = FX_NONE;
+  testStep = -1;
+  echoGlyph = -1;
 }
 
 void endFinishedEffect(uint32_t now) {
+  if (offRequested && spellHoldActive &&
+      (uint32_t)(now - spellHoldStart) >= spellHoldMs(now)) {
+    stopEverything();
+  }
   uint32_t t = now - fxStart;
   if (fx == FX_BOOT && t >= BOOT_MS) fx = FX_NONE;
-  if (fx == FX_HIT && t >= HIT_MS) fx = FX_NONE;                       // back to the SHOW symbol
-  if (fx == FX_OPEN && t >= OPEN_MS) fx = FX_NONE;                     // back to the resting display
-  if (fx == FX_WIN && t >= WIN_MS) { fx = FX_NONE; pinned = SYM_NONE; code[0] = 0; pinnedBar = -1; }  // the run is over: dark
+  if (fx == FX_HIT && t >= HIT_MS) fx = FX_NONE;                       // short damage flash
+  if (fx == FX_OPEN && t >= OPEN_MS) fx = FX_NONE;                     // gold door effect
+  if (fx == FX_WIN && t >= WIN_MS) { fx = FX_NONE; pinned = SYM_NONE; code[0] = 0; pinnedBar = -1; }
 }
 
 void startTest(uint32_t now) {
@@ -569,31 +608,31 @@ void updateTest(uint32_t now) {
   testStep++;
 }
 
-// Works out what every output should show now, then writes only what changed.
+// Render RGB and matrix animations without blocking serial input or keypad scanning.
 void render(uint32_t now) {
   uint32_t t = now - fxStart;
-  uint8_t leds = 0;
   uint8_t color[3] = {0, 0, 0};
   uint8_t frame[8] = {0, 0, 0, 0, 0, 0, 0, 0};
   uint8_t intensity = MATRIX_BRIGHTNESS;
+  uint8_t rest[3];
+  restColor(now, rest);       // the background glow; dark while no BG is active, so then all is as before
+  bool resting = false;       // the RGB LED has nothing of its own to show: its rest
 
   switch (fx) {
-    case FX_BOOT: {   // a quick sweep so you can see every part works
-      if (t < 150) { leds = LED_RED; color[0] = 255; }
-      else if (t < 300) { leds = LED_BLUE; color[1] = 255; }
-      else if (t < 450) { leds = LED_YELLOW; color[2] = 255; }
+    case FX_BOOT: {   // quick RGB cycle and matrix sweep on startup
+      if (t < 150) { color[0] = 255; }             // red
+      else if (t < 300) { color[2] = 255; }       // blue
+      else if (t < 450) { color[0] = 255; color[1] = 180; } // yellow
       uint8_t columns = t >= 400 ? 8 : (uint8_t)(t / 50);
       uint8_t mask = (uint8_t)(0xFF << (8 - columns));
       if (t < 450) for (uint8_t row = 0; row < 8; row++) frame[row] = mask;
       break;
     }
     case FX_FIRE:     // a flickering flame
-      leds = LED_RED;
       scaleColor(COLOR_FIRE, 150 + noise8(t / 70) % 106, color);
       loadSymbol((t / 180) % 2 ? SYM_FLAME2 : SYM_FLAME, frame);
       break;
     case FX_SHIELD: { // a slow breath
-      leds = LED_BLUE;
       uint16_t phase = t % 2000;
       uint16_t tri = phase < 1000 ? phase : 2000 - phase;
       scaleColor(COLOR_SHIELD, 170 + (uint32_t)85 * tri / 1000, color);
@@ -601,12 +640,11 @@ void render(uint32_t now) {
       break;
     }
     case FX_LIGHT:
-      leds = LED_YELLOW;
       scaleColor(COLOR_LIGHT, 255, color);
       loadSymbol(SYM_ZIGZAG, frame);
       break;
-    case FX_HEAL: {   // green fades in, the arrow rises into place
-      scaleColor(COLOR_HEAL, t >= 800 ? 255 : (uint8_t)(t * 255 / 800), color);
+    case FX_HEAL: {   // levitation color fades in (from the rest: dark without background), the arrow rises into place
+      blendColor(rest, COLOR_HEAL, t >= 800 ? 255 : (uint8_t)(t * 255 / 800), color);
       uint8_t drop = t >= 560 ? 0 : (uint8_t)(8 - t / 70);
       uint8_t arrow[8];
       loadSymbol(SYM_ARROW, arrow);
@@ -619,31 +657,29 @@ void render(uint32_t now) {
         scaleColor(COLOR_HIT, 255, color);
         loadSymbol(SYM_FULL, frame);
       } else {
+        for (uint8_t i = 0; i < 3; i++) color[i] = rest[i];   // between and after the flashes: the rest
         loadResting(now, frame, &intensity);
         intensity = MATRIX_BRIGHTNESS;
       }
       break;
     }
     case FX_WIN: {
-      if (t < 2400) {
-        const uint8_t chase[3] = {LED_RED, LED_BLUE, LED_YELLOW};
-        leds = chase[(t / 120) % 3];
-      } else if (t < 2800) {
-        leds = LED_RED | LED_BLUE | LED_YELLOW;
-      }
-      if (t < 2600) hueColor((uint16_t)((t * 360 / 900) % 360), color);
-      else if (t < WIN_MS) {
-        uint8_t fade[3];
-        hueColor((uint16_t)((t * 360 / 900) % 360), fade);
-        scaleColor(fade, (uint8_t)((WIN_MS - t) * 255 / 400), color);
+      const uint16_t fadeStart = WIN_MS - 1000;
+      if (t < fadeStart) hueColor((uint16_t)((t * 360 / 900) % 360), color);
+      else if (t < WIN_MS) {   // the last second fades into the rest
+        uint8_t rainbow[3];
+        hueColor((uint16_t)((t * 360 / 900) % 360), rainbow);
+        blendColor(rainbow, rest, 255 - (uint8_t)((WIN_MS - t) * 255UL / 1000), color);
       }
       if (t < 1200) loadSymbol((Symbol)(SYM_RING1 + (t / 100) % 4), frame);
-      else if (t < 2800) loadSymbol(SYM_SUN, frame);
+      else loadSymbol(SYM_SUN, frame);
       break;
     }
-    case FX_OPEN: {   // the right code: a check mark drawn in from the left, a warm flash that fades
-      if (t < 300) leds = LED_RED | LED_BLUE | LED_YELLOW;
-      scaleColor(COLOR_OPEN, t >= OPEN_MS ? 0 : (uint8_t)((uint32_t)(OPEN_MS - t) * 255 / OPEN_MS), color);
+    case FX_OPEN: {   // hold gold for 2 seconds, then fade over 1 second (into the rest)
+      const uint16_t fadeStart = OPEN_MS - 1000;
+      uint8_t strength = t < fadeStart ? 255 :
+        (t >= OPEN_MS ? 0 : (uint8_t)((OPEN_MS - t) * 255UL / 1000));
+      blendColor(COLOR_OPEN, rest, 255 - strength, color);
       uint8_t columns = t >= 280 ? 8 : (uint8_t)(t / 35 + 1);
       uint8_t mask = columns >= 8 ? 0xFF : (uint8_t)(0xFF << (8 - columns));
       loadSymbol(SYM_CHECK, frame);
@@ -656,10 +692,47 @@ void render(uint32_t now) {
       } else {
         loadResting(now, frame, &intensity);
       }
+      // SHOW can replace a spell on the matrix immediately while the RGB keeps glowing.
+      resting = true;
+      if (spellHoldActive) {
+        uint32_t elapsed = now - spellHoldStart;
+        commitSpellFade(now, elapsed);
+        if (spellsFadeIntoBackground(now) || spellFadeStarted) {   // 2 s at full, then 0.8 s into the background
+          if (elapsed <= spellFadeAt() + BG_FADE_MS) {   // its last frame is the background itself
+            fadeSpell(spellHoldColor, elapsed, rest, color);
+            resting = false;
+          }
+        } else if (elapsed < SPELL_MIN_MS) {
+          uint32_t remaining = SPELL_MIN_MS - elapsed;
+          uint8_t strength = remaining >= SPELL_AFTERGLOW_FADE_MS ? 255 :
+            (uint8_t)(remaining * 255UL / SPELL_AFTERGLOW_FADE_MS);
+          scaleColor(spellHoldColor, strength, color);
+          resting = false;
+        }
+      }
       break;
   }
 
-  showLeds(leds);
+  // While the background is active, a running spell's colour shows at full for 2 s, then fades into it (the matrix
+  // keeps the spell's picture until the next command). Once the fade has begun it runs on, into the dark if the
+  // background ends meanwhile, and the colour does not come back.
+  if (isSpellEffect(fx)) {
+    commitSpellFade(now, t);
+    if (spellsFadeIntoBackground(now) || spellFadeStarted) fadeSpell(color, t, rest, color);
+  }
+
+  // At rest the RGB LED shows the background glow; when an effect hands over to it (OFF, OFF NOW, the end of a
+  // spell's hold ...), it fades into it over BG_FADE_MS from the colour it showed. Without background: dark, at once.
+  if (resting && backgroundActive(now)) {
+    if (!rgbResting) {
+      for (uint8_t i = 0; i < 3; i++) restFadeFrom[i] = lastColor[i];
+      restFadeStart = now;
+    }
+    blendColor(restFadeFrom, rest, progress(now - restFadeStart, BG_FADE_MS), color);
+  }
+  rgbResting = resting;
+  for (uint8_t i = 0; i < 3; i++) lastColor[i] = color[i];
+
   showRgb(color);
   showMatrix(frame, intensity);
 }
@@ -681,7 +754,6 @@ char scanKeypad() {
 }
 
 void echoKey(char key, uint32_t now) {
-  if (!soundPlaying(now)) tone(PIN_BUZZER, 2000, 12);   // a tick, unless a spell is sounding
   if (fx != FX_NONE) return;                            // never cover a running effect
   const char* at = strchr(KEY_GLYPH_ORDER, key);
   if (!at) return;
@@ -730,24 +802,55 @@ void updateKeypad(uint32_t now) {
 Symbol symbolNamed(const char* name) {
   if (!strcmp(name, "FIRE")) return SYM_FLAME;
   if (!strcmp(name, "SHIELD")) return SYM_CIRCLE;
-  if (!strcmp(name, "LIGHT")) return SYM_ZIGZAG;
-  if (!strcmp(name, "HEAL")) return SYM_ARROW;
+  if (!strcmp(name, "LIGHT") || !strcmp(name, "ZIGZAG")) return SYM_ZIGZAG;
+  if (!strcmp(name, "HEAL") || !strcmp(name, "LEVITATE")) return SYM_ARROW;
   if (!strcmp(name, "NONE")) return SYM_NONE;
   return SYM_COUNT;                                 // not a symbol
 }
 
-// SHOW CODE cccc: exactly four characters, each a digit 1-9 or '_'. Replaces the SHOW symbol; the cycle starts over.
+// SHOW CODE cccc: exactly four characters, each a digit 0-9 or '_'. Replaces the SHOW symbol; the cycle starts over.
 bool showCode(const char* text, uint32_t now) {
   while (*text == ' ') text++;
   if (strlen(text) != 4) return false;
   for (uint8_t i = 0; i < 4; i++) {
-    if (!((text[i] >= '1' && text[i] <= '9') || text[i] == '_')) return false;
+    if (!((text[i] >= '0' && text[i] <= '9') || text[i] == '_')) return false;
   }
   strcpy(code, text);
   codeStart = now;
   pinned = SYM_NONE;
   pinnedBar = -1;
+  revealRestingDisplay();
   return true;
+}
+
+// BG r g b: three numbers 0-255 apart by spaces (leading zeros allowed). False for any other form.
+bool parseBackground(const char* text, uint8_t rgb[3]) {
+  for (uint8_t i = 0; i < 3; i++) {
+    while (*text == ' ') text++;
+    if (*text < '0' || *text > '9') return false;
+    uint16_t value = 0;
+    while (*text >= '0' && *text <= '9') {
+      value = value * 10 + (uint8_t)(*text++ - '0');
+      if (value > 255) return false;
+    }
+    if (*text != ' ' && *text != 0) return false;
+    rgb[i] = (uint8_t)value;
+  }
+  return *text == 0;
+}
+
+// The answer's form of BG: "BG r g b", single spaces, no leading zeros (at most 14 characters and the end).
+void formatBackground(const uint8_t rgb[3], char out[15]) {
+  uint8_t n = 0;
+  out[n++] = 'B';
+  out[n++] = 'G';
+  for (uint8_t i = 0; i < 3; i++) {
+    out[n++] = ' ';
+    if (rgb[i] >= 100) out[n++] = (char)('0' + rgb[i] / 100);
+    if (rgb[i] >= 10) out[n++] = (char)('0' + rgb[i] / 10 % 10);
+    out[n++] = (char)('0' + rgb[i] % 10);
+  }
+  out[n] = 0;
 }
 
 bool runCommand(const char* command, const char* argument, uint32_t now) {
@@ -760,6 +863,7 @@ bool runCommand(const char* command, const char* argument, uint32_t now) {
       pinnedBar = (int8_t)(n[0] - '0');
       pinned = SYM_NONE;
       code[0] = 0;
+      revealRestingDisplay();
       return true;
     }
     Symbol symbol = symbolNamed(argument);
@@ -767,18 +871,21 @@ bool runCommand(const char* command, const char* argument, uint32_t now) {
     pinned = symbol;
     code[0] = 0;                                    // any other SHOW ends the code
     pinnedBar = -1;                                 // and the health bar
+    revealRestingDisplay();
     return true;
   }
+  // Immediate abort for resetting the scene; regular OFF preserves a spell's minimum hold.
+  if (!strcmp(command, "OFF") && !strcmp(argument, "NOW")) { stopEverything(); return true; }
   if (*argument) return false;
   Effect effect = FX_NONE;
   if (!strcmp(command, "FIRE")) effect = FX_FIRE;
   else if (!strcmp(command, "SHIELD")) effect = FX_SHIELD;
-  else if (!strcmp(command, "LIGHT")) effect = FX_LIGHT;
-  else if (!strcmp(command, "HEAL")) effect = FX_HEAL;
+  else if (!strcmp(command, "LIGHT") || !strcmp(command, "ZIGZAG")) effect = FX_LIGHT;
+  else if (!strcmp(command, "HEAL") || !strcmp(command, "LEVITATE")) effect = FX_HEAL;
   else if (!strcmp(command, "HIT")) effect = FX_HIT;
   else if (!strcmp(command, "WIN")) effect = FX_WIN;
   else if (!strcmp(command, "OPEN")) { effect = FX_OPEN; code[0] = 0; }   // the door is open: the code is done
-  else if (!strcmp(command, "OFF")) { stopEverything(); return true; }
+  else if (!strcmp(command, "OFF")) { requestOff(now); return true; }
   else if (!strcmp(command, "TEST")) { startTest(now); return true; }
   else return false;
   testStep = -1;
@@ -801,6 +908,20 @@ void handleLine(char* line, uint32_t now) {
     while (*argument == ' ') argument++;
   } else {
     argument = command + strlen(command);           // ""
+  }
+
+  // BG r g b: the game's background colour. Changes nothing else; the answer is normalised.
+  if (!strcmp(command, "BG")) {
+    uint8_t rgb[3];
+    if (!parseBackground(argument, rgb)) {
+      queueLine("Unknown command: ", line);
+      return;
+    }
+    setBackground(rgb, now);
+    char answer[15];
+    formatBackground(rgb, answer);
+    queueLine("Spell cast: ", answer);
+    return;
   }
 
   if (runCommand(command, argument, now)) queueLine("Spell cast: ", line);
@@ -831,10 +952,6 @@ void readSerial(uint32_t now) {
 // ------------------------------------------------------------------ Arduino
 
 void setup() {
-  pinMode(PIN_LED_RED, OUTPUT);
-  pinMode(PIN_LED_BLUE, OUTPUT);
-  pinMode(PIN_LED_YELLOW, OUTPUT);
-  pinMode(PIN_BUZZER, OUTPUT);
   pinMode(PIN_RGB_RED, OUTPUT);
   pinMode(PIN_RGB_GREEN, OUTPUT);
   pinMode(PIN_RGB_BLUE, OUTPUT);
@@ -850,10 +967,10 @@ void setup() {
 void loop() {
   uint32_t now = millis();
   readSerial(now);
+  updateBackground(now);
   updateKeypad(now);
   updateTest(now);
   endFinishedEffect(now);
-  updateSound(now);
   render(now);
   pumpSerialOut();
 }

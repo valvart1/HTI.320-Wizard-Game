@@ -6,16 +6,21 @@ It opens a pseudo-terminal and points a link at it (default <scratch>/fake-box/p
 with -arduino-port <link> (Tools/mac-run.sh --fake-box does that, and gives the player the small shim Mono's serial
 port needs to open a pseudo-terminal; see pty-modem-shim.c). Then it acts like the box:
 
-  - every command line is answered as wizard_box.ino answers it: "Spell cast: <LINE>" for FIRE, SHIELD, LIGHT, HEAL,
-    WIN, HIT, OFF, TEST and SHOW FIRE|SHIELD|LIGHT|HEAL|NONE; "Unknown command: <LINE>" for anything else, a line
+  - every command line is answered as wizard_box.ino (WizardBox3) answers it: "Spell cast: <LINE>" for FIRE, SHIELD,
+    LIGHT, ZIGZAG, HEAL, LEVITATE, OPEN, WIN, HIT, OFF, OFF NOW, TEST, SHOW FIRE|SHIELD|LIGHT|HEAL|ZIGZAG|LEVITATE|NONE,
+    SHOW CODE cccc (four of 0-9 or _) and SHOW BAR n (0-8); BG r g b (three numbers 0-255) is answered normalised,
+    "Spell cast: BG 40 60 120" (single spaces, no leading zeros); "Unknown command: <LINE>" for anything else, a line
     longer than 32 characters is "Unknown command: (longer than 32 characters)". Upper or lower case, spaces trimmed,
-    "\\r" and "\\n" both end a line. SHOW CODE cccc (four of 1-9 or _) is known with --sketch-version proposed (the
-    default: PROPOSED-show-code.patch, which the hardware team applies) and unknown with --sketch-version today.
+    "\\r" and "\\n" both end a line. --sketch-version picks an older box for the model: no-bg (the hardware team's
+    WizardBox2: everything but BG, so the game's fallback for an old sketch can be tested) or today (the first
+    wizard_box.ino: no BG, OFF NOW, aliases, SHOW CODE or SHOW BAR).
   - a key sends "KEY <k>\\r\\n", but only after the first command since power-up (the board holds keys back so they
     never spoil the game's OFF probe); a key before that is the box testing itself, logged and not sent.
   - --engine sketch runs the REAL sketch instead of this model: wizard_box.ino (or --sketch FILE) compiled with c++
-    against kinect/arduino/test/Arduino.h and sketch-host.cpp, in real time; its answers and what its LEDs, RGB LED
-    and matrix show go to the log ("box ..." lines).
+    against kinect/arduino/test/Arduino.h and sketch-host.cpp, in real time; its answers and what its RGB LED and
+    matrix show go to the log ("box ..." lines; the RGB LED's colour when it changes by 16 or more, and where it
+    settles), and with --rgb-trace FILE every change of the RGB LED (20 ms steps) goes to a CSV with the log's clock,
+    to compare a run with the screen and the game's BG lines.
 
 What it does and when is a script (--script, or the presets below), steps separated by ';':
   wait <COMMAND>      until the game sends this command (case ignored; a trailing * matches any rest)
@@ -34,8 +39,8 @@ comes from the computer's keyboard). A preset and --script add up
 
 Usage:
   python3 -I Tools/fake-box/fake-box.py [--link PATH] [--log FILE] [--engine model|sketch] [--sketch FILE]
-          [--sketch-version proposed|today] [--code dddd [--wrong dddd]] [--unplug-after s] [--type-after s]
-          [--key-gap s] [--script "..."] [--seconds s] [--quiet]
+          [--rgb-trace FILE] [--sketch-version current|no-bg|today] [--code dddd [--wrong dddd]] [--unplug-after s]
+          [--type-after s] [--key-gap s] [--script "..."] [--seconds s] [--quiet]
   python3 -I Tools/fake-box/fake-box.py --selftest       checks the fake box itself (both engines; no Unity)
 It prints "READY <link>" once the link exists, then one log line per event, and a summary when it stops (SIGTERM,
 SIGINT, quit, --seconds). Exit code 0, or 2 for bad arguments.
@@ -61,10 +66,25 @@ REPO_KINECT = os.path.abspath(os.path.join(TOOLS, "..", "..", ".."))       # ...
 SKETCH = os.path.join(REPO_KINECT, "arduino", "wizard_box", "wizard_box.ino")
 ARDUINO_H_DIR = os.path.join(REPO_KINECT, "arduino", "test")
 
-EFFECTS = {"FIRE", "SHIELD", "LIGHT", "HEAL", "WIN", "HIT", "OFF", "TEST"}
+EFFECTS = {"FIRE", "SHIELD", "LIGHT", "HEAL", "WIN", "HIT", "OFF", "TEST", "OPEN"}
 SYMBOLS = {"FIRE", "SHIELD", "LIGHT", "HEAL", "NONE"}
+ALIASES = {"ZIGZAG", "LEVITATE"}                 # LIGHT and HEAL, as commands and as SHOW symbols (WizardBox2 on)
+VERSIONS = ("current", "no-bg", "today")         # the model's sketch: WizardBox3, WizardBox2, the first wizard_box.ino
 KEYS = set("0123456789ABCD*#")
 MAX_LINE = 32
+DIGITS = set("0123456789")
+RGB_LOG_STEP = 16                                # the sketch engine logs the RGB LED when a channel moved this much,
+RGB_SETTLE_S = 0.3                               #   else where it settles (this long after the last logged colour)
+
+
+def parse_bg(argument):
+    """BG's argument as the sketch reads it (parseBackground): three numbers 0-255 apart by spaces, leading zeros
+    allowed. -> (r, g, b), or None for any other form."""
+    numbers = [part for part in argument.split(" ") if part]
+    if len(numbers) != 3 or not all(part and set(part) <= DIGITS for part in numbers):
+        return None
+    values = tuple(int(part) for part in numbers)
+    return values if all(v <= 255 for v in values) else None
 
 
 def scratch_root():
@@ -84,13 +104,15 @@ class ModelBox:
     """wizard_box.ino's serial protocol, as the sketch implements it (handleLine, runCommand, onKey)."""
 
     def __init__(self, version):
-        self.version = version
+        self.version = "current" if version == "proposed" else version     # "proposed": its old name
         self.reset()
 
     def reset(self):
         self.host_seen = False          # the sketch's hostSeen: KEY lines only after the first command
         self.pinned = "NONE"
         self.code = None
+        self.bar = None
+        self.bg = None                  # the last BG colour (the model does not light anything)
         self.rx = bytearray()
         self.overflow = False
 
@@ -121,26 +143,40 @@ class ModelBox:
         self.host_seen = True
         command, _, argument = line.partition(" ")
         argument = argument.lstrip(" ")
+        if command == "BG" and self.version == "current":
+            rgb = parse_bg(argument)
+            if rgb is None:
+                return (line, "Unknown command: " + line)
+            self.bg = rgb
+            return (line, "Spell cast: BG %d %d %d" % rgb)        # normalised, as the sketch answers it
         ok = self.run(command, argument)
         return (line, ("Spell cast: " if ok else "Unknown command: ") + line)
 
     def run(self, command, argument):
+        newer = self.version != "today"                # WizardBox2 and on: aliases, OFF NOW, SHOW CODE 0-9, SHOW BAR
         if command == "SHOW":
-            if argument in SYMBOLS:
-                self.pinned, self.code = argument, None
+            if argument in SYMBOLS or (newer and argument in ALIASES):
+                self.pinned, self.code, self.bar = argument, None, None
                 return True
-            if self.version == "proposed" and argument.startswith("CODE "):
+            if newer and argument.startswith("CODE "):
                 code = argument[5:].lstrip(" ")
-                if len(code) == 4 and all(ch in "123456789_" for ch in code):
-                    self.code = code
+                if len(code) == 4 and all(ch in "0123456789_" for ch in code):
+                    self.code, self.bar = code, None
+                    return True
+            if newer and argument.startswith("BAR "):
+                n = argument[4:]
+                if len(n) == 1 and n in "012345678":
+                    self.bar, self.code = int(n), None
                     return True
             return False
+        if newer and command == "OFF" and argument == "NOW":
+            return True
         if argument:
             return False
-        if command not in EFFECTS:
+        if command not in EFFECTS and not (newer and command in ALIASES):
             return False
         if command == "WIN":
-            self.pinned, self.code = "NONE", None      # the end of WIN clears the resting display
+            self.pinned, self.code, self.bar = "NONE", None, None     # the end of WIN clears the resting display
         return True
 
     def key(self, k):
@@ -241,7 +277,16 @@ class FakeBox:
         self.board_out = bytearray()        # the sketch's replies, split for the log
         self.board_err = bytearray()
         self.heard = []                     # every command line heard (upper case, trimmed)
-        self.counts = {"commands": 0, "spell_cast": 0, "unknown": 0, "keys_sent": 0, "keys_local": 0, "unplugged": 0}
+        self.counts = {"commands": 0, "spell_cast": 0, "unknown": 0, "keys_sent": 0, "keys_local": 0, "unplugged": 0,
+                       "bg": 0}
+        # The sketch engine's RGB LED: every change to the --rgb-trace CSV; to the log when it moved by RGB_LOG_STEP
+        # or more since the last logged colour, or once it settles (RGB_SETTLE_S without a big change).
+        self.rgb_trace = open(args.rgb_trace, "w", buffering=1) if getattr(args, "rgb_trace", None) else None
+        if self.rgb_trace:
+            self.rgb_trace.write("seconds,r,g,b,duty_r,duty_g,duty_b\n")
+        self.rgb_logged = None              # (r, g, b) last written to the log
+        self.rgb_logged_at = 0.0
+        self.rgb_pending = None             # (text, (r, g, b)) a small change not logged yet
         self.unknown = []
         self.steps = parse_script(args)
         self.step_index = 0
@@ -324,6 +369,8 @@ class FakeBox:
             if line:
                 self.heard.append(line)
                 self.counts["commands"] += 1
+                if line.startswith("BG "):
+                    self.counts["bg"] += 1
                 self.log("<- " + line)
 
     def answered(self, answer):
@@ -359,7 +406,42 @@ class FakeBox:
             while b"\n" in self.board_err:
                 line, _, rest = bytes(self.board_err).partition(b"\n")
                 self.board_err = bytearray(rest)
-                self.log(line.decode("latin-1").strip())
+                text = line.decode("latin-1").strip()
+                if text.startswith("box rgb "):
+                    self.rgb(text)
+                else:
+                    self.log(text)
+
+    def rgb(self, text):
+        """'box rgb R G B name duty r g b' from the sketch host: what the RGB LED shows now."""
+        parts = text.split()
+        try:
+            color = tuple(int(v) for v in parts[2:5])
+            duty = tuple(int(v) for v in parts[7:10])
+            name = parts[5]
+        except (ValueError, IndexError):
+            self.log(text)
+            return
+        now = time.monotonic()
+        if self.rgb_trace:
+            self.rgb_trace.write("%.3f,%d,%d,%d,%d,%d,%d\n" % ((now - self.t0,) + color + duty))
+        shown = "box rgb=%d %d %d (%s) duty=%d %d %d" % (color + (name,) + duty)
+        if self.rgb_logged is None or max(abs(a - b) for a, b in zip(color, self.rgb_logged)) >= RGB_LOG_STEP:
+            self.log_rgb(shown, color, now)
+        else:
+            self.rgb_pending = (shown, color)
+
+    def log_rgb(self, shown, color, now):
+        self.log(shown)
+        self.rgb_logged, self.rgb_logged_at, self.rgb_pending = color, now, None
+
+    def flush_rgb(self, now, force=False):
+        """A small change that has not been followed by a big one: log where the colour settled."""
+        if self.rgb_pending and (force or now - self.rgb_logged_at >= RGB_SETTLE_S):
+            shown, color = self.rgb_pending
+            if color != self.rgb_logged:
+                self.log_rgb(shown, color, now)
+            self.rgb_pending = None
 
     def press(self, k):
         if isinstance(self.engine, SketchBox):
@@ -458,6 +540,7 @@ class FakeBox:
                 self.log("stopping after %g s" % self.args.seconds)
                 break
             self.advance(now)
+            self.flush_rgb(now)
             if self.stopping:
                 break
             fds = ([self.master] if self.plugged else []) + (self.engine.fds() if isinstance(self.engine, SketchBox) else [])
@@ -486,14 +569,17 @@ class FakeBox:
             time.sleep(0.05)
             for fd in self.engine.fds():
                 self.from_sketch(fd)
+            self.flush_rgb(time.monotonic(), force=True)
             self.engine.stop()
         self.unplug(why="stopped")
         c = self.counts
-        self.log("SUMMARY commands=%d spell_cast=%d unknown=%d keys_sent=%d keys_local=%d unplugged=%d script=%s"
-                 % (c["commands"], c["spell_cast"], c["unknown"], c["keys_sent"], c["keys_local"], c["unplugged"],
+        self.log("SUMMARY commands=%d spell_cast=%d unknown=%d keys_sent=%d keys_local=%d unplugged=%d bg=%d script=%s"
+                 % (c["commands"], c["spell_cast"], c["unknown"], c["keys_sent"], c["keys_local"], c["unplugged"], c["bg"],
                     "done" if self.step_index >= len(self.steps) else "stopped at step %d of %d" % (self.step_index + 1, len(self.steps))))
         for answer in self.unknown:
             self.log("SUMMARY unknown: " + answer)
+        if self.rgb_trace:
+            self.rgb_trace.close()
         if self.log_file:
             self.log_file.close()
 
@@ -546,17 +632,21 @@ def selftest():
         failures += 0 if ok else 1
 
     base = tempfile.mkdtemp(prefix="fake-box-selftest-")
-    engines = [("model", "proposed"), ("model", "today")]
+    engines = [("model", "current"), ("model", "no-bg"), ("model", "today")]
     if shutil.which(os.environ.get("CXX", "c++")) or shutil.which("clang++"):
         engines.append(("sketch", None))
+    sketch_text = open(SKETCH).read()
     for engine, version in engines:
         print("== %s engine%s" % (engine, " (sketch version %s)" % version if version else " (" + os.path.relpath(SKETCH, REPO_KINECT) + ")"), flush=True)
         link = os.path.join(base, "port-" + engine + (version or ""))
         log = os.path.join(base, "log-" + engine + (version or "") + ".txt")
+        trace = os.path.join(base, "rgb-" + engine + ".csv")
         cmd = [sys.executable, "-I", os.path.abspath(__file__), "--link", link, "--log", log, "--quiet",
                "--engine", engine, "--script", "key 5; wait OFF; sleep 0.3; key 4; key *; wait SHOW CODE ____; sleep 0.3; unplug; sleep 1; quit"]
         if version:
             cmd += ["--sketch-version", version]
+        if engine == "sketch":
+            cmd += ["--rgb-trace", trace]
         child = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True)
         deadline = time.monotonic() + 30
         while not os.path.islink(link) and time.monotonic() < deadline and child.poll() is None:
@@ -601,8 +691,26 @@ def selftest():
         got = talk("SHOW CODE 47\nSHOW CODE 4x21\n" + "X" * 40 + "\n")
         check(got == ["Unknown command: SHOW CODE 47", "Unknown command: SHOW CODE 4X21", "Unknown command: (longer than 32 characters)"],
               "SHOW CODE 47 / 4x21 and an overlong line are unknown (got %s)" % got)
+        # WizardBox2's words (the hardware team's revision): OFF NOW, the aliases, SHOW CODE with a 0, SHOW BAR.
+        newer = version != "today" and (engine != "sketch" or "OFF NOW" in sketch_text)
+        words = ["OFF NOW", "ZIGZAG", "LEVITATE", "SHOW ZIGZAG", "SHOW LEVITATE", "SHOW CODE 4021", "SHOW BAR 5"]
+        got = talk("\n".join(words) + "\nSHOW NONE\n", 0.6)
+        want = [("Spell cast: " if newer else "Unknown command: ") + w for w in words] + ["Spell cast: SHOW NONE"]
+        check(got == want, "OFF NOW, ZIGZAG, LEVITATE, SHOW ZIGZAG/LEVITATE, SHOW CODE 4021, SHOW BAR 5 %s (got %s)"
+              % ("known" if newer else "unknown (the first sketch)", got))
+        # BG (WizardBox3): answered normalised, wrong forms unknown; an older sketch answers every BG unknown, so the
+        # game stops sending it. The last BG is 200 100 0: the sketch's RGB LED settles at 80% of it, 160 80 0.
+        knows_bg = version == "current" or (engine == "sketch" and "parseBackground" in sketch_text)
+        got = talk("OFF NOW\nbg 007  08 9\nBG 1 2\nBG 256 0 0\nBG 200 100 0\n", 1.0)
+        if knows_bg:
+            want = ["Spell cast: OFF NOW", "Spell cast: BG 7 8 9", "Unknown command: BG 1 2", "Unknown command: BG 256 0 0",
+                    "Spell cast: BG 200 100 0"]
+        else:
+            want = [("Spell cast: " if newer else "Unknown command: ") + "OFF NOW", "Unknown command: BG 007  08 9",
+                    "Unknown command: BG 1 2", "Unknown command: BG 256 0 0", "Unknown command: BG 200 100 0"]
+        check(got == want, "BG %s (got %s)" % ("answered normalised, wrong forms unknown" if knows_bg else "unknown (an older sketch)", got))
         got = talk("SHOW CODE 4721\nshow code ____\n")
-        known = version != "today" and (engine != "sketch" or "SHOW CODE" in open(SKETCH).read())
+        known = version != "today" and (engine != "sketch" or "SHOW CODE" in sketch_text)
         want = ["Spell cast: SHOW CODE 4721", "Spell cast: SHOW CODE ____"] if known else ["Unknown command: SHOW CODE 4721", "Unknown command: SHOW CODE ____"]
         check(got == want, "SHOW CODE 4721 / ____ %s (got %s)" % ("known" if known else "unknown (today's sketch)", got))
         time.sleep(0.6)
@@ -617,8 +725,14 @@ def selftest():
         child.wait(timeout=10)
         text = open(log).read()
         check("SUMMARY" in text and "keys_local=1" in text, "the summary counts the key before the first command")
+        check(" bg=4 " in text, "the summary counts the 4 BG lines heard")
         if engine == "sketch":
-            check("box " in text, "the sketch host reports what the box shows")
+            check("box matrix=" in text, "the sketch host reports what the matrix shows")
+            check("box rgb=160 80 0 (orange) duty=100 13 0" in text,
+                  "the log shows the RGB LED settled at 80% of BG 200 100 0 (160 80 0, duty 100 13 0)")
+            rows = open(trace).read().splitlines() if os.path.exists(trace) else []
+            check(len(rows) > 10 and rows[0].startswith("seconds,r,g,b") and any(",160,80,0,100,13,0" in row for row in rows),
+                  "--rgb-trace has the RGB LED over time (%d rows), the glide to 160 80 0 in it" % len(rows))
     shutil.rmtree(base, ignore_errors=True)
     print("== fake box self test: %s" % ("OK" if failures == 0 else "%d FAILED" % failures))
     return 0 if failures == 0 else 1
@@ -634,8 +748,12 @@ def main():
     parser.add_argument("--log", help="also write the log to this file")
     parser.add_argument("--engine", choices=("model", "sketch"), default="model")
     parser.add_argument("--sketch", default=SKETCH, help="the .ino for --engine sketch (default wizard_box.ino)")
-    parser.add_argument("--sketch-version", choices=("proposed", "today"), default="proposed",
-                        help="model only: proposed knows SHOW CODE (PROPOSED-show-code.patch), today does not")
+    parser.add_argument("--rgb-trace", help="sketch engine: write every change of the RGB LED to this CSV "
+                        "(seconds on the log's clock, the colour r g b, the PWM duty)")
+    parser.add_argument("--sketch-version", choices=VERSIONS + ("proposed",), default="current",
+                        help="model only: current = wizard_box.ino (WizardBox3, knows BG); no-bg = WizardBox2 (answers "
+                             "BG 'Unknown command'); today = the first wizard_box.ino (no BG, OFF NOW, aliases, "
+                             "SHOW CODE, SHOW BAR); proposed = current (its old name)")
     parser.add_argument("--code", help="type this code after the game sends SHOW CODE ____")
     parser.add_argument("--wrong", help="with --code: type this wrong code first, then two digits and *")
     parser.add_argument("--type-after", type=float, default=1.0, help="seconds after SHOW CODE ____ (default 1.0)")

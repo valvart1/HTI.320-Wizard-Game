@@ -49,7 +49,7 @@ namespace WandQuest
         public const int BudgetMisses = 8;
         public const float BudgetHelpFactor = 1f;
         public const string HealCommand = "HEAL", WinCommand = "WIN", HitCommand = "HIT", ShowNoneCommand = "SHOW NONE";
-        public const string CodeShowCommand = "SHOW CODE {0}", CodeWrongCommand = "HIT", CodeRightCommand = "HEAL";
+        public const string CodeShowCommand = "SHOW CODE {0}", CodeWrongCommand = "HIT", CodeRightCommand = "OPEN";
         public const int WardHitsShownPerStage = 2;
         /// <summary>
         /// The boss fight's ward (phase 3; code constants, read by QuestDragon): an attack that lands costs this much of

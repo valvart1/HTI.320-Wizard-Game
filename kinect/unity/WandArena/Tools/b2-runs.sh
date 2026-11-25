@@ -199,7 +199,7 @@ for run in "${runs[@]}"; do
         if [ "$run" = medium-fakebox ]; then
             # The code, then ** at the chasm (outside the code door): the keypad no longer skips. The chasm's SHOW is
             # Levitation's, SHOW HEAL (decision 48: the rising arrow), the run's first: the title shows SHOW SHIELD, the
-            # lantern SHOW FIRE, the code door SHOW CODE ____ and its right code HEAL (no SHOW).
+            # lantern SHOW FIRE, the code door SHOW CODE ____ and its right code OPEN (no SHOW).
             box_args+=(--code "$code" --script "wait SHOW HEAL; sleep 0.6; type ** 0.4")
         else
             # Pulled 2 s after the code shows, plugged back 6 s later: the door stays shut, the box is back (it shows

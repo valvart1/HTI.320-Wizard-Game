@@ -131,7 +131,7 @@ What the second polish round alone changed (round 1 left, round 2 right):
 | # | Stage | What the player does | Arduino (`-quest-box wizard`) |
 |---|---|---|---|
 | 1 | The dark hall | as today; while the lantern lights up, four numerals burn into the new door at the hall's end ("The light finds a code on the door."), and the camera walks up to it | `SHOW CODE ____` when the code shows |
-| 2 | **The code door** (`CodeDoor`) | no spell: step to the box at the side of the play area, type the four digits on its keypad (or on the computer's keyboard), step back onto the mark. A digit fills the next slot on the HUD, `*` (Backspace on the keyboard) clears, the code is checked on the 4th digit. Right: the door grinds open and the walk to the chasm starts; the chasm's plank goes live only once the player has been back and tracked for 1 s. Wrong: "Not the code. Look at the door again" | `HIT` (wrong), `HEAL` (right), `SHOW CODE dddd` (help) |
+| 2 | **The code door** (`CodeDoor`) | no spell: step to the box at the side of the play area, type the four digits on its keypad (or on the computer's keyboard), step back onto the mark. A digit fills the next slot on the HUD, `*` (Backspace on the keyboard) clears, the code is checked on the 4th digit. Right: the door grinds open and the walk to the chasm starts; the chasm's plank goes live only once the player has been back and tracked for 1 s. Wrong: "Not the code. Look at the door again" | `HIT` (wrong), `OPEN` (right; its `OFF` 3 s later), `SHOW CODE dddd` (help, 0.5 s after the `HIT`) |
 | 3, 4 | The chasm, the barrier | as today; the chasm is reached through the open door, and the camera stops just past the barrier | as today |
 | 5 | **The young dragon** (`CorridorDragon`) | rubble falls from a breach in the corridor's vault and a young dragon drops onto the heap below it. It spits fireballs: at each wind-up ("Fire! Draw a circle") cast **Shield** (the circle; no aiming). The right result turns the fireball back at once (a silver-white disc of runes, a chime); an unanswered one bursts on the ward (a gold crackle, a thud: a ward hit, no harm). Two reflections and it flees up the shaft. The first fireball of a run, and every one after a miss, comes slower (4.5 s instead of 3.0) | `SHOW SHIELD` when it lands, `SHIELD` per reflection, `HIT` per ward hit |
 | 6 | **The sanctum's crystal** | **Ignite** (thrust: "Wake the crystal with light"), with more help in medium (Hint and the whole screen as aim after 1 miss; by time 10 / 22 s). Then the new ending: 4 s into its light a beam strikes the round panel in the far wall and a vision forms there (the dragon's cave, the final crystal), the wall under it grinds open on a stair at 9 s ("The Ascent"), and the camera climbs (15 s; the rooms behind swap on the landing, unseen) | `SHOW FIRE`; `FIRE` (basic: `FIRE` x 6) |
@@ -231,11 +231,19 @@ the basic box `SHIELD`); the dragon's death sends `OFF` (and
 Which sketch the board runs is a switch, `-quest-box basic|wizard` (default `basic`, today's LED-and-buzzer sketch:
 only `FIRE`, `SHIELD`, `LIGHT`, `OFF`, exactly as below). With `wizard` (`kinect/arduino/wizard_box/wizard_box.ino`) the
 box also gets `SHOW <spell>` when a stage goes live, `HEAL` for Levitation (the matrix's rising arrow; `SHOW HEAL`
-when the chasm or the key goes live) and for the right code, `HIT` for a ward hit
+when the chasm or the key goes live), `OPEN` for the right code, `HIT` for a ward hit
 and a wrong code, `SHOW CODE ____` / `SHOW CODE dddd` at the code door, `SHOW NONE` when a stage's display ends, and a
-success's `OFF` comes after 1 s. Whether the code door listens to the keypad is `-quest-keypad on|off|sim` (default
-`off`; the autopilot uses `sim`, its own injected keys). **The laptop's launcher passes `-quest-box wizard
--quest-keypad on`** (since 23 Nov 2026: the class demo uses the wizard box; the board must run `wizard_box.ino`). The
+success's `OFF` comes after 1 s. The right code's `OPEN` gets its `OFF` 3 s later, and the opening door's `SHOW NONE`
+waits for it too, so the box's 3 s gold `OPEN` plays out; the help's `SHOW CODE dddd` comes 0.5 s after the wrong
+code's `HIT`, so its red double flash (0.45 s) is not cut; the title's end sends `OFF` and `SHOW NONE` (a `WIN` cut
+short by the operator's Enter never clears the circle rune itself). With `-quest-box-health` every hit in the dragon
+fight shows its rune for 1 s, then `SHOW BAR n` with the health of that moment (sent even when the bar did not
+change: the box's `SHOW BAR` ends the rune; the LED's glow goes on). The game never sends `OFF NOW` (older sketches
+answer `Unknown command`). Whether the code door listens to the keypad is `-quest-keypad on|off|sim` (default
+`off`; the autopilot uses `sim`, its own injected keys). **The laptop's launchers pass `-quest-box wizard
+-quest-keypad on -quest-box-health`** (since 23 Nov 2026: the class demo uses the wizard box; the board must run
+`wizard_box.ino`; the project root's `Start Wizard Game.cmd` and the `start-next.cmd` that `Tools/deploy-laptop.sh`
+writes say the same). The
 spells' commands (decision 48): Ignite `FIRE`, Shield `SHIELD`, Disintegration `LIGHT`, Levitation `HEAL` on the
 wizard box and `SHIELD` on the basic one (its blue is then shared with the Shield). On the basic box the crystals'
 Ignite pulses `FIRE` six times, spread over the crystal's effect (the sanctum's about 1 s apart, the final
@@ -250,6 +258,40 @@ or a Bluetooth port. `-arduino-port <name|auto|none>` overrides it (`none`: no p
 because 8 are waiting is logged (`[ArduinoLink] dropped <command>`). On the Mac, `Tools/fake-box/` stands in for
 the box ([its README](Tools/fake-box/README.md)); the hardware team's sketch change for the code door (`SHOW CODE`,
 the violet `LIGHT`) is proposed in `kinect/arduino/wizard_box/PROPOSED-show-code.patch`.
+
+### The ambient light (`BG r g b`)
+
+With `-quest-box wizard` the box's RGB LED rests in the colour of what the projector shows, like a TV backlight, and
+a spell's colour fades back into it (on by default; `-quest-box-ambient off` turns it off, `-quest-box-ambient log`
+logs every `BG`). Never with the basic box.
+
+- **The colour** (`QuestBoxAmbient`, added at the start by `QuestArduino`): every 0.25 s the finished frame is copied
+  on the GPU, shrunk to 320 x 180 with one small blit, averaged down to 40 x 22 by its mips and read back
+  asynchronously (the game never waits for the GPU; nothing is allocated per sample). The top 4 of the 22 rows (18 %:
+  the HUD's objective card and the boss's bars) are left out, since their orange, violet or blue is not the scene's;
+  which rows are the top follows `QuestRecorder`'s flip rule (`SystemInfo.graphicsUVStartsAtTop`). Each pixel weighs
+  (0.1 + luma) x (0.05 + saturation)^3: coloured light counts (torchlight, the crystal's teal, the dragon's fire, the
+  dawn), grey and white almost not (snow, clouds, stone, the flame's white core, the white rune circle), so the fire's
+  orange is not washed out to white, and black not at all. The weighted mean's hue is brightened until its
+  largest channel is 255, times the screen's brightness clamp(mean luma x 3, 0.30, 1) (a dark night is a dim glow, the
+  dawn bright), smoothed with a time constant of 0.5 s; gamma values 0-255. A black screen (the restart's fade) is
+  `BG 0 0 0`. A medium run's `BG` lines (24 Nov): the title moonlit blue (`BG 166 189 255`), Act I's torchlight
+  amber (hue 24-27), the crystal teal (hue 145-181), the yard in the dive blue (hue 231), the dragon's breath flashes
+  warm orange (hue 12-18, saturation 0.27-0.36, e.g. `BG 214 160 138`; the first weight, (0.1 + luma) x
+  (0.3 + saturation), made them a near-white pink), the dawn gold (hue 36). Between the breaths, where the camera looks
+  at the dragon on the ground, the braziers and the lit floor keep the colour a dim warm brown (hue 0-10, saturation
+  about 0.25); a breath makes it brighter and more orange. The magic barrier now reads rose (hue 357) rather than
+  violet: its torches outweigh it.
+- **Sending** (`QuestArduino`, `QuestBoxOutbox`): `BG` is the lowest priority. Only the latest waits; it goes only
+  when no other command waits, at most 4 a second, and never counts against the commands' own 8 a second, so it
+  never delays or displaces one. It goes when the colour changed by at least 10 on some channel since the last `BG`,
+  and the last colour is repeated every 2 s without one (the box forgets its background 5 s after the last `BG`).
+- **The box** answers `Spell cast: BG r g b`. A sketch without `BG` answers `Unknown command: BG ...`: the game then
+  sends no more `BG` for the rest of the session and logs `[Quest] box ambient off: the sketch does not know BG` once.
+- **The log**: `[Quest] box ambient on: ...` at the start, then the first `BG` and one line every 10 s,
+  `[Quest] box ambient: BG 40 60 120, 37 sent` (with `(no board)` when no board is connected, and what a sample cost the
+  main thread). `BG` lines are not logged as `[Quest] arduino BG ...`; with a board, `ArduinoLink`'s own traffic log
+  still shows each one (`[ArduinoLink] -> BG ...`).
 
 ## Changing the quest
 
@@ -399,7 +441,8 @@ All the arena's `-arena-*` switches keep working (`-arena-mute`, `-arena-volume 
 | `-quest-start-act <2/3>` | testing: start at Act II (the sanctum's far wall open, the climb ahead, then the gate key) or Act III (the gate open; the walk into the yard, then the dragon). The run plays only that act's stages and the ones after it; short ignores it |
 | `-quest-dragon placeholder` | testing: the grey-box dragon (dark, with glowing eyes) instead of `Dragon.fbx` |
 | `-quest-rage-order b,s,d,b,d` | testing: the rage's five attacks in this order (b breath, s slash, d dive; the last should be a dive) instead of the run's shuffle |
-| `-quest-box-health` | with `-quest-box wizard`: the dragon's health on the box's matrix during the fight (`SHOW BAR n`); only once the box has `kinect/arduino/wizard_box/PROPOSED-show-bar.patch` |
+| `-quest-box-ambient <on/off/log>` | with `-quest-box wizard`: the box's RGB LED rests in the screen's colour (`BG r g b`, see [The ambient light](#the-ambient-light-bg-r-g-b)). Default `on`; `off` sends no `BG`; `log` logs every `BG` (else the first and one line every 10 s) |
+| `-quest-box-health` | with `-quest-box wizard`: the dragon's health on the box's matrix during the fight (`SHOW BAR n`); every hit shows its rune 1 s, then the bar of that moment. The laptop's launchers pass it; the team's sketch knows `SHOW BAR` (an older one answers `Unknown command`) |
 | `-quest-dragon-orbit cx,cy,cz,r,dx,dy,dz` | testing: the boss's circle (8 points round the centre, radius r) and its dive start instead of the level's anchors, to try one before LEVEL builds it (the self test's `QUEST_DRAGON_ORBIT` takes the same numbers); `-quest-dragon-look-side <deg>` how far the view may turn sideways after the flying boss; `-quest-dragon-debug` logs where the boss and the camera chain are, four times a second |
 | `-quest-flow-test <s>` | testing: the operator's Enter is pressed whenever the title, a step, the code door, a carry, a wait, the ending, a reaction or the dawn has lasted that long: a run walks through every phase without casts |
 | `-arduino-port <name/auto/none>` | the board's serial port (`ArduinoLink`): `auto` (default) tries every COM port on Windows and only USB serial ports on the Mac; a name (`COM3`, `/dev/cu.usbmodem1101`, the fake box's link) uses that one; `none` opens no port |
