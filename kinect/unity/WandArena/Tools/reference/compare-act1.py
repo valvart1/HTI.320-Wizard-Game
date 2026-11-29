@@ -392,8 +392,8 @@ def selftest():
                 expect_result(name + "/another rage order and code-door seconds", reference, varied, True)
                 # The fight plan (25 Nov 2026): its boot line is a new kind, and a plan without the rage logs no rage order.
                 length = next((i for i, l in enumerate(lines) if l.startswith("[Quest] length ")), 0)
-                plan_line = ("[Quest] fight plan: demo (demo,fire=bb,armour=psp,dive=d,rage=bsd,portcullis=c,variants=ab/cda) "
-                             "steps 10 health 1.00/0.82/0.61/0.47/0.20")
+                plan_line = ("[Quest] fight plan: demo (demo,fire=bb,armour=p,dive=d,rage=sd,portcullis=c,variants=ab/cda) "
+                             "steps 7 health 1.00/0.77/0.64/0.47/0.25")
                 expect_result(name + "/a fight plan line", reference, lines[:length] + [plan_line] + lines[length:], True)
                 expect_result(name + "/no rage order line", reference, lines[:rage] + lines[rage + 1:], True)
                 # Inside Act I every line counts.

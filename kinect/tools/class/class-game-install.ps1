@@ -1,10 +1,14 @@
 # Installs the game chooser on the Kinect laptop (run by kinect/tools/class-game.sh over ssh, from the staging
 # folder C:\kinect\tmp\class-game):
-#   1. checks game-options.ps1 (and this script) with this PowerShell's own parser, ASCII only, and the .cmd for CRLF
+#   1. checks game-options.ps1 (and this script) with this PowerShell's own parser, ASCII only, and both .cmd files
+#      for CRLF
 #   2. the new bridge: C:\kinect\class\recorder\* (installed by class-deploy.sh) -> <WizardGame>\builds\WandBridge-ir\,
 #      KinectRecorder.exe(.config) renamed back to WandBridge.exe(.config). A WandBridge running from WandBridge-ir is
 #      stopped first; other WandBridge processes (the usual game's) and KinectRecorder are left alone.
-#   3. game-options.ps1 and Wizard-Game-choose.cmd (as "Wizard Game (choose).cmd") -> <WizardGame>\
+#   3. game-options.ps1, Wizard-Game-choose.cmd (as "Wizard Game (choose).cmd") and Calibrate-Wand-Pointing.cmd (as
+#      "Calibrate Wand Pointing.cmd") -> <WizardGame>\
+#   4. game-options.ps1 -SelfTest (the choices and the command lines, nothing started): a failure is reported (FAIL),
+#      the files stay installed. Then whether the bridge knows wand pointing, and the calibration file.
 # Never touches "Start Wizard Game.cmd", builds\WandBridge, builds\WandArena or builds\WandArena-next.
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File class-game-install.ps1 [-Stage <folder>]
 #            [-ClassDir C:\kinect\class] [-WizardGame C:\Users\Magnus\Desktop\wizard_game]
@@ -40,6 +44,8 @@ try {
     $irDir = Join-Path $builds 'WandBridge-ir'
     $options = Join-Path $Stage 'game-options.ps1'
     $cmdStaged = Join-Path $Stage 'Wizard-Game-choose.cmd'
+    $calStaged = Join-Path $Stage 'Calibrate-Wand-Pointing.cmd'
+    $pointingFile = 'C:\kinect\pointing\pointing.txt'
 
     # 0. preconditions
     if (-not (Test-Path -LiteralPath $recExe)) {
@@ -52,7 +58,7 @@ try {
         Add-Failure "no $builds (is the game installed in $WizardGame ?)"
         Finish
     }
-    foreach ($f in @($options, $cmdStaged)) {
+    foreach ($f in @($options, $cmdStaged, $calStaged)) {
         if (-not (Test-Path -LiteralPath $f)) { Add-Failure "not staged: $f" }
     }
     if ($failures.Count -gt 0) { Finish }
@@ -69,10 +75,15 @@ try {
         foreach ($b in $bytes) { if ($b -gt 127) { $non++ } }
         if ($non -gt 0) { Add-Failure ("{0}: {1} non-ASCII byte(s)" -f (Split-Path -Leaf $f), $non) }
     }
-    $cmdText = [System.IO.File]::ReadAllText($cmdStaged)
-    if (($cmdText -replace "`r`n", '') -match "`n") { Add-Failure 'Wizard-Game-choose.cmd has LF line endings (needs CRLF)' }
+    foreach ($f in @($cmdStaged, $calStaged)) {
+        $cmdText = [System.IO.File]::ReadAllText($f)
+        if (($cmdText -replace "`r`n", '') -match "`n") { Add-Failure ((Split-Path -Leaf $f) + ' has LF line endings (needs CRLF)') }
+        $non = 0
+        foreach ($b in [System.IO.File]::ReadAllBytes($f)) { if ($b -gt 127) { $non++ } }
+        if ($non -gt 0) { Add-Failure ("{0}: {1} non-ASCII byte(s)" -f (Split-Path -Leaf $f), $non) }
+    }
     if ($failures.Count -gt 0) { Write-Output '  nothing installed'; Finish }
-    Write-Output '  game-options.ps1 parses, ASCII only; the .cmd has CRLF'
+    Write-Output '  game-options.ps1 parses, ASCII only; both .cmd files have CRLF'
 
     # 2. the new bridge -> builds\WandBridge-ir
     Write-Output "== 2. the new bridge -> $irDir"
@@ -130,7 +141,36 @@ try {
     Write-Output "== 3. the chooser -> $WizardGame"
     Copy-WithRetry $options (Join-Path $WizardGame 'game-options.ps1')
     Copy-WithRetry $cmdStaged (Join-Path $WizardGame 'Wizard Game (choose).cmd')
-    Write-Output '  game-options.ps1, Wizard Game (choose).cmd'
+    Copy-WithRetry $calStaged (Join-Path $WizardGame 'Calibrate Wand Pointing.cmd')
+    Write-Output '  game-options.ps1, Wizard Game (choose).cmd, Calibrate Wand Pointing.cmd'
+
+    # 4. the chooser's self test (no process is started), and what wand pointing will find
+    Write-Output '== 4. game-options.ps1 -SelfTest'
+    $installed = Join-Path $WizardGame 'game-options.ps1'
+    $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    if (-not (Test-Path -LiteralPath $psExe)) { $psExe = 'powershell.exe' }
+    # Native programs' output read as text: stderr lines must not stop this script (Stop would make them errors).
+    $ErrorActionPreference = 'Continue'
+    $selfLines = @()
+    $selfCode = 1
+    try {
+        $selfLines = @(& $psExe -NoProfile -ExecutionPolicy Bypass -File $installed -SelfTest -WizardGame $WizardGame 2>&1 | ForEach-Object { [string]$_ })
+        $selfCode = $LASTEXITCODE
+    }
+    catch { $selfLines += ('could not run it: ' + $_.Exception.Message) }
+    foreach ($l in $selfLines) { if ($l -match 'FAIL|SELFTEST=|could not') { Write-Output "  $l" } }
+    if ($selfCode -ne 0) { Add-Failure "game-options.ps1 -SelfTest failed (exit $selfCode; the files are installed)" }
+    $pointingNote = 'no wand pointing calibration yet (run "Calibrate Wand Pointing.cmd")'
+    if (Test-Path -LiteralPath $pointingFile) {
+        $pointingNote = 'wand pointing calibrated ' + (Get-Item -LiteralPath $pointingFile).LastWriteTime.ToString('yyyy-MM-dd HH:mm')
+    }
+    Write-Output "  $pointingFile : $pointingNote"
+    $helpLines = @()
+    try { $helpLines = @(& (Join-Path $irDir 'WandBridge.exe') --help 2>&1 | ForEach-Object { [string]$_ }) } catch { }
+    $ErrorActionPreference = 'Stop'
+    $knowsPointing = (($helpLines -join "`n") -match 'calibrate-pointing|--aim')
+    if ($knowsPointing) { Write-Output '  WandBridge-ir knows wand pointing (calibrate-pointing, --aim pointing)' }
+    else { Write-Output '  ! WandBridge-ir does not list calibrate-pointing or --aim in its help: an older bridge? (wand pointing then falls back to arm only)' }
 
     # what the chooser will find
     $next = Join-Path (Join-Path $builds 'WandArena-next') 'WandArena.exe'
@@ -142,7 +182,8 @@ try {
             if ($line) { $when = $line }
         }
         Write-Output "  builds\WandArena-next: $when"
-        $okText = 'WandBridge-ir and the chooser installed; WandArena-next present'
+        $okText = 'WandBridge-ir, the chooser and Calibrate Wand Pointing.cmd installed; WandArena-next present; ' + $pointingNote
+        if (-not $knowsPointing) { $okText += '; WandBridge-ir without wand pointing (older bridge?)' }
     }
     else {
         Write-Output '  builds\WandArena-next: MISSING (the chooser stops with a message)'

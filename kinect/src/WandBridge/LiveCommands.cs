@@ -7,6 +7,7 @@ using System.Threading;
 using Wand;
 using Wand.Core;
 using Wand.Core.IrTip;
+using Wand.Core.Pointing;
 using Wand.Gestures;
 using static System.FormattableString;
 
@@ -59,6 +60,20 @@ namespace WandBridge
             IrMode irMode = cmd.GetIrMode();
             IrTipOptions irTip = ReadIrTipOptions(cmd);
 
+            // --aim pointing: the calibration (a missing or bad file: one warning, then the box pointer). The infrared
+            // that is only there for the pointer (no --ir-tip / --ir-record) is then not opened at all, as before.
+            AimMode aim = cmd.GetAim();
+            bool irOnlyForAim = cmd.IrModeFromAim;
+            string pointingPath = aim == AimMode.Pointing ? cmd.GetPointingFile() : null;
+            PointingCalibration pointing = pointingPath != null ? PointingAim.TryLoad(pointingPath, console.Error) : null;
+            if (pointing == null && irOnlyForAim)
+            {
+                irMode = IrMode.Off;
+                irTip = null;
+            }
+            else if (pointing != null)
+                IrTipSettings.ForPointing(irTip);
+
             // run --record ends with the [summary] line, whichever way it ends from here on.
             RecordSummary summary = recordPath != null ? new RecordSummary() : null;
             try
@@ -67,22 +82,32 @@ namespace WandBridge
                 int recordedFrames;
                 using (UdpMessageSink udp = CreateUdp(cmd, console))
                 {
-                    IBodySource source = OpenLive(sensor, irTip, console, clock, token);
+                    IBodySource source = OpenLive(sensor, irTip, console, clock, token, optional: irOnlyForAim);
+                    if (source == null && irOnlyForAim)
+                    {
+                        // --aim pointing alone: go on without infrared, the pointer follows the arm (never exit code 4 here).
+                        irTip = null;
+                        irMode = IrMode.Off;
+                        source = sensor.OpenBodies(console.Error);
+                    }
                     if (source == null)
                         return NoInfraredExitCode; // nothing written: the recording is only created below
                     using (source)
-                    using (RecordingWriter recorder = recordPath == null ? null : new RecordingWriter(recordPath, RecordingMetadata(null, leftHanded, "run", irTip, irMode, meta)))
+                    using (RecordingWriter recorder = recordPath == null ? null : new RecordingWriter(recordPath,
+                               RecordingMetadata(null, leftHanded, "run", irTip, irMode, meta, pointing != null ? "pointing" : null)))
                     {
                         var pipeline = new BridgePipeline(
                             new PipelineSettings
                             {
                                 LeftHanded = leftHanded, Templates = templates, StrokeClassifier = classifier, SwipeFromRest = cmd.Has("swipe-from-rest"),
                                 IrTips = irTip != null ? (IIrTipProvider)source : null, IrTipsRecordOnly = irMode == IrMode.Record,
+                                Pointing = pointing,
                             },
                             Sinks(udp, cmd, console));
                         console.Line("WandBridge: live Kinect -> UDP " + udp.Target + ", " + Describe(leftHanded, templates, cmd, classifier) + ".");
+                        console.Line(PointingAim.StartLine(aim, pointing, pointingPath, irTip != null));
                         if (irTip != null)
-                            console.Line(IrTipStartLine(irTip, irMode));
+                            console.Line(IrTipStartLine(irTip, irMode) + (irOnlyForAim ? " (--aim pointing: the tips aim the pointer only)" : ""));
                         if (recorder != null)
                             console.Line("Recording the raw session to " + recordPath + (irTip != null ? ", with the infrared tips." : "."));
                         console.Line(StopHint(seconds));
@@ -130,15 +155,23 @@ namespace WandBridge
             string path = cmd.Args[0];
             bool irTip = cmd.Has("ir-tip");
 
+            // --aim pointing: the recorded tips aim the pointer (also without --ir-tip, which lets them steer the wand too);
+            // a recording without tips is fine, the pointer then follows the arm.
+            AimMode aim = cmd.GetAim();
+            string pointingPath = aim == AimMode.Pointing ? cmd.GetPointingFile() : null;
+            PointingCalibration pointing = pointingPath != null ? PointingAim.TryLoad(pointingPath, console.Error) : null;
+
             using (UdpMessageSink udp = CreateUdp(cmd, console))
-            using (ReplayBodySource source = OpenReplay(path, speed, cmd.Has("loop"), irTip))
+            using (ReplayBodySource source = OpenReplay(path, speed, cmd.Has("loop"), irTip || pointing != null, requireTips: irTip))
             {
                 bool leftHanded = cmd.Has("left-handed")
                     || (source.Metadata.TryGetValue("hand", out string hand) && hand.Trim().Equals("left", StringComparison.OrdinalIgnoreCase));
+                bool tips = irTip || (pointing != null && source.HasTips);
                 var settings = new PipelineSettings
                 {
                     LeftHanded = leftHanded, Templates = templates, StrokeClassifier = classifier, Replay = true,
-                    SwipeFromRest = cmd.Has("swipe-from-rest"), IrTips = irTip ? source : null,
+                    SwipeFromRest = cmd.Has("swipe-from-rest"), IrTips = tips ? source : null, IrTipsRecordOnly = !irTip,
+                    Pointing = pointing,
                 };
                 settings.ScaleTimeoutsForReplaySpeed(speed);
                 var pipeline = new BridgePipeline(settings, Sinks(udp, cmd, console));
@@ -146,6 +179,7 @@ namespace WandBridge
                 string label = source.Metadata.TryGetValue("label", out string l) ? ", label " + l : "";
                 console.Line(Invariant($"WandBridge: replaying {path} ({source.FrameCount} frames, {source.Duration:F1} s recorded{label}) -> UDP {udp.Target}, ")
                              + Describe(leftHanded, templates, cmd, classifier) + Invariant($", speed {speed:0.##}") + (source.Loop ? ", looping" : "") + ".");
+                console.Line(PointingAim.StartLine(aim, pointing, pointingPath, tips));
                 if (irTip)
                 {
                     console.Line(Invariant($"Infrared tip: the wand direction comes from the tips recorded with the frames (--ir-tip, {source.IrTipCount} frames have one); a line every 5 s says how often the tape was seen."));
@@ -326,9 +360,15 @@ namespace WandBridge
         /// anything is written. Null when the infrared image cannot be opened or never arrives: the reason has been
         /// printed and the caller returns <see cref="NoInfraredExitCode"/>.
         /// </summary>
+        /// <param name="optional">
+        /// The infrared is only wanted, not needed (run --aim pointing without --ir-tip / --ir-record): the problem is
+        /// printed as a warning that says the command goes on without it; the caller then opens the plain body source.
+        /// </param>
         internal static IBodySource OpenLive(ILiveSensor sensor, IrTipOptions irTip, ConsoleOutput console, Stopwatch clock,
-            CancellationToken token, IrStartCheck check = null)
+            CancellationToken token, IrStartCheck check = null, bool optional = false)
         {
+            string prefix = optional ? "warning: " : "error: ";
+            string hint = optional ? NoInfraredForAimHint : NoInfraredHint;
             if (irTip == null)
                 return sensor.OpenBodies(console.Error);
 
@@ -341,8 +381,8 @@ namespace WandBridge
             }
             catch (Exception ex) when (!(ex is OutOfMemoryException))
             {
-                console.Error("error: the Kinect's infrared image could not be opened (" + ex.GetType().Name + ": " + ex.Message + ").");
-                console.Error(NoInfraredHint);
+                console.Error(prefix + "the Kinect's infrared image could not be opened (" + ex.GetType().Name + ": " + ex.Message + ").");
+                console.Error(hint);
                 return null;
             }
 
@@ -352,8 +392,8 @@ namespace WandBridge
                 IrStartResult start = (check ?? new IrStartCheck()).Wait(source, () => clock.Elapsed.TotalSeconds, token, null);
                 if (start.Outcome == IrStartOutcome.Failed)
                 {
-                    console.Error("error: no infrared image: " + start.Message + ".");
-                    console.Error(NoInfraredHint);
+                    console.Error(prefix + "no infrared image: " + start.Message + ".");
+                    console.Error(hint);
                     source.Dispose();
                     return null;
                 }
@@ -378,6 +418,9 @@ namespace WandBridge
         private const string NoInfraredHint =
             "Nothing was recorded (exit code 4). Repeat without --ir-record / --ir-tip to use the skeleton alone.";
 
+        private const string NoInfraredForAimHint =
+            "--aim pointing goes on without infrared: the pointer follows the arm alone (no tape), the gestures are as always.";
+
         private static string IrTipStartLine(IrTipOptions irTip, IrMode mode) =>
             "Infrared tip: " + IrTipSettings.DescribeLive(irTip, mode) + "; a line every 5 s says how often the tape is seen.";
 
@@ -393,11 +436,11 @@ namespace WandBridge
         }
 
         /// <summary>Loads a recording for replay; a bad file gives an error with the file name.</summary>
-        private static ReplayBodySource OpenReplay(string path, double speed, bool loop, bool irTips)
+        private static ReplayBodySource OpenReplay(string path, double speed, bool loop, bool irTips, bool requireTips = true)
         {
             try
             {
-                return new ReplayBodySource(path, speed, loop, irTips: irTips);
+                return new ReplayBodySource(path, speed, loop, irTips: irTips, requireTips: requireTips);
             }
             catch (Exception ex) when (OfflineRecording.IsFileProblem(ex))
             {
@@ -408,10 +451,12 @@ namespace WandBridge
         /// <summary>
         /// The metadata stored at the top of a recording made by the bridge. With --ir-tip or --ir-record
         /// (<paramref name="irTip"/> not null) also "ir_tip=on", "ir_mode=steer|record" and a fixed --wand-length;
-        /// then the --meta lines (<paramref name="meta"/>) in their order. Without these exactly as before.
+        /// then "aim=..." (<paramref name="aim"/>: "pointing" for run --aim pointing, "calibration" for calibrate-pointing;
+        /// left out when null or when --meta sets it), then the --meta lines (<paramref name="meta"/>) in their order.
+        /// Without these exactly as before.
         /// </summary>
         public static List<KeyValuePair<string, string>> RecordingMetadata(string label, bool leftHanded, string mode, IrTipOptions irTip = null,
-            IrMode irMode = IrMode.Steer, IEnumerable<KeyValuePair<string, string>> meta = null)
+            IrMode irMode = IrMode.Steer, IEnumerable<KeyValuePair<string, string>> meta = null, string aim = null)
         {
             var metadata = new List<KeyValuePair<string, string>>();
             if (label != null)
@@ -427,6 +472,8 @@ namespace WandBridge
                 if (irTip.FixedWandLength.HasValue)
                     metadata.Add(new KeyValuePair<string, string>(IrTipSettings.WandLengthMetadataKey, Invariant($"{irTip.FixedWandLength.Value:0.00}")));
             }
+            if (aim != null && (meta == null || !meta.Any(p => p.Key.Equals("aim", StringComparison.OrdinalIgnoreCase))))
+                metadata.Add(new KeyValuePair<string, string>("aim", aim));
             if (meta != null)
                 metadata.AddRange(meta);
             return metadata;
@@ -492,6 +539,8 @@ namespace WandBridge
                 console.Line(Invariant($"UDP: {udp.Sent} datagrams sent to {udp.Target}, {udp.Errors} send errors."));
             if (pipeline.IrTipLog != null)
                 console.Line(pipeline.IrTipLog.SummaryLine(pipeline.IrTips.WandLength, pipeline.IrTips.StuckPixelCount) + ".");
+            if (pipeline.AimLog != null)
+                console.Line(pipeline.AimLog.SummaryLine() + (pipeline.PointingErrors > 0 ? Invariant($", {pipeline.PointingErrors} pointer failures") : "") + ".");
         }
     }
 }

@@ -260,7 +260,7 @@ public static partial class QuestGameplaySelfTest
                 // Outside the fight (one gesture, one spell, decision 48): the crystals are thrusts, the young dragon's two
                 // fireballs circles, the barrier a zigzag, the chasm and the key swipes up (full adds the Shades' thrusts).
                 // The fight's casts follow the default plan's letters (QuestFightPlan: a breath or a slash Shield, a plate
-                // or the chain Disintegration, a dive Ignite): the demo's 10 make medium 18 (5/7/4/2) and full 22 (9/7/4/2).
+                // or the chain Disintegration, a dive Ignite): the demo's 7 (29 Nov 2026) make medium 15 (5/5/3/2) and full 19 (9/5/3/2).
                 var want = new Dictionary<string, int>();
                 void Add(QuestSpell spell, int n)
                 {

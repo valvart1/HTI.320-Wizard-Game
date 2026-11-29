@@ -21,6 +21,17 @@ namespace WandBridge
     }
 
     /// <summary>
+    /// The game's pointer, the "screen" field of every wand message (run, replay): --aim box (the default) = the wand
+    /// tip's position in a fixed box in front of the shoulders, as always; --aim pointing = where the wand points on
+    /// the TV, from the calibration that calibrate-pointing made (Wand.Core.Pointing). The gestures are the same in both.
+    /// </summary>
+    internal enum AimMode
+    {
+        Box,
+        Pointing,
+    }
+
+    /// <summary>
     /// A tiny hand-written command line parser (no NuGet packages):
     /// <c>WandBridge [command] [positional arguments] [--option value] [--flag]</c>.
     /// Options may appear anywhere after the command and may also be written as <c>--option=value</c>.
@@ -44,12 +55,12 @@ namespace WandBridge
         {
             ["run"] = new Spec
             {
-                Values = PipelineOptions.Concat(new[] { "host", "port", "record", "wand-length", "meta" }).ToArray(),
+                Values = PipelineOptions.Concat(new[] { "host", "port", "record", "wand-length", "meta", "aim", "pointing" }).ToArray(),
                 Flags = PipelineFlags.Concat(new[] { "skip-mic-check", "ir-tip", "ir-record" }).ToArray(),
             },
             ["replay"] = new Spec
             {
-                Values = PipelineOptions.Concat(new[] { "host", "port", "speed" }).ToArray(),
+                Values = PipelineOptions.Concat(new[] { "host", "port", "speed", "aim", "pointing" }).ToArray(),
                 Flags = PipelineFlags.Concat(new[] { "loop", "ir-tip" }).ToArray(),
                 MinArgs = 1, MaxArgs = 1, ArgsHelp = "replay FILE",
             },
@@ -85,6 +96,16 @@ namespace WandBridge
             {
                 Values = new[] { "port", "seconds" },
             },
+            ["calibrate-pointing"] = new Spec
+            {
+                Values = new[] { "out", "dir", "person", "screen-inches", "display", "wand-length" },
+                Flags = new[] { "left-handed", "no-test", "skip-mic-check", "auto" },
+            },
+            ["pointing-fit"] = new Spec
+            {
+                Values = new[] { "out", "predictions", "screen-inches" },
+                MinArgs = 1, MaxArgs = int.MaxValue, ArgsHelp = "pointing-fit SAMPLES_TSV... --out FILE",
+            },
             ["help"] = new Spec { MaxArgs = int.MaxValue },
         };
 
@@ -93,7 +114,7 @@ namespace WandBridge
 
         private CommandLine(string command) { Command = command; }
 
-        /// <summary>run, replay, record, train, eval, segments, synth, listen or help.</summary>
+        /// <summary>run, replay, record, train, eval, segments, synth, listen, calibrate-pointing, pointing-fit or help.</summary>
         public string Command { get; }
 
         /// <summary>The arguments that are not options, in order (e.g. file names).</summary>
@@ -109,7 +130,7 @@ namespace WandBridge
                 command = args[0].ToLowerInvariant();
                 start = 1;
                 if (!Commands.ContainsKey(command))
-                    throw new UsageException("unknown command '" + args[0] + "' (commands: run, record, replay, train, eval, segments, synth, listen, help)");
+                    throw new UsageException("unknown command '" + args[0] + "' (commands: run, record, replay, train, eval, segments, synth, listen, calibrate-pointing, pointing-fit, help)");
             }
 
             if (args.Any(a => a == "--help" || a == "-h" || a == "-?" || a == "/?"))
@@ -236,14 +257,16 @@ namespace WandBridge
         public const double MinWandLength = 0.2, MaxWandLength = 0.8;
 
         /// <summary>
-        /// --wand-length M (run and record): the infrared tip detector's fixed wand length, grip to tape, in meters;
-        /// null when not given (the detector calibrates the length itself). Only together with --ir-tip or --ir-record.
+        /// --wand-length M (run, record, calibrate-pointing): the infrared tip detector's fixed wand length, grip to tape,
+        /// in meters; null when not given (the detector calibrates the length itself). Only together with --ir-tip or
+        /// --ir-record (--aim pointing counts as --ir-record, see <see cref="GetIrMode"/>); calibrate-pointing always
+        /// looks for the tape.
         /// </summary>
         public float? GetWandLength()
         {
             if (!HasValue("wand-length"))
                 return null;
-            if (GetIrMode() == IrMode.Off)
+            if (Command != "calibrate-pointing" && GetIrMode() == IrMode.Off)
                 throw new UsageException("--wand-length only works together with --ir-tip or --ir-record");
             return (float)GetDouble("wand-length", 0, MinWandLength, MaxWandLength);
         }
@@ -252,14 +275,60 @@ namespace WandBridge
         /// The infrared tip (run and record): --ir-tip = the tips are detected, recorded and steer the wand;
         /// --ir-record = the tips are detected and recorded only, the wand follows the skeleton exactly as without
         /// infrared. Both at once is a usage error. Replay, eval and segments only know --ir-tip (Steer).
+        /// run --aim pointing without either flag is Record: the pointer needs the tips, the gestures keep the arm's
+        /// direction (<see cref="IrModeFromAim"/> tells that case apart).
         /// </summary>
         public IrMode GetIrMode()
         {
             bool steer = Has("ir-tip"), record = Has("ir-record");
             if (steer && record)
                 throw new UsageException("--ir-tip and --ir-record cannot be used together (--ir-tip: the tip steers the wand; --ir-record: the tip is only recorded)");
+            if (IrModeFromAim)
+                return IrMode.Record;
             return steer ? IrMode.Steer : record ? IrMode.Record : IrMode.Off;
         }
+
+        /// <summary>
+        /// True for run --aim pointing without --ir-tip and --ir-record: <see cref="GetIrMode"/> is Record only because
+        /// the pointer needs the tips. Then run goes on without infrared (pointer from the arm, or the box pointer when the
+        /// calibration cannot be used) instead of stopping with exit code 4.
+        /// </summary>
+        public bool IrModeFromAim =>
+            Command == "run" && !Has("ir-tip") && !Has("ir-record") && GetAim() == AimMode.Pointing;
+
+        /// <summary>
+        /// --aim box|pointing (run, replay): the game's pointer. Without --aim: pointing when --pointing FILE is given,
+        /// else box (as always). --aim box with --pointing is a usage error, and so is any other word.
+        /// </summary>
+        public AimMode GetAim()
+        {
+            if (!Commands[Command].Values.Contains("aim"))
+                return AimMode.Box;
+            string text = GetString("aim", null);
+            AimMode mode;
+            if (text == null)
+                mode = HasValue("pointing") ? AimMode.Pointing : AimMode.Box;
+            else if (text.Trim().Equals("box", StringComparison.OrdinalIgnoreCase))
+                mode = AimMode.Box;
+            else if (text.Trim().Equals("pointing", StringComparison.OrdinalIgnoreCase) || text.Trim().Equals("point", StringComparison.OrdinalIgnoreCase))
+                mode = AimMode.Pointing;
+            else
+                throw new UsageException("--aim must be 'box' (the wand tip in a box in front of the shoulders, the default) or 'pointing' (where the wand points, needs a calibration), not '" + text + "'");
+            if (mode == AimMode.Box && HasValue("pointing"))
+                throw new UsageException("--pointing FILE only works with --aim pointing");
+            return mode;
+        }
+
+        /// <summary>--pointing FILE (with --aim pointing): the calibration file; default <see cref="PointingAim.DefaultCalibrationFile"/>.</summary>
+        public string GetPointingFile()
+        {
+            string path = GetString("pointing", PointingAim.DefaultCalibrationFile);
+            CheckPath(path);
+            return path;
+        }
+
+        /// <summary>--screen-inches N (calibrate-pointing, pointing-fit): the TV's diagonal in inches, default 65.</summary>
+        public float GetScreenInches() => (float)GetDouble("screen-inches", 65, 20, 200);
 
         /// <summary>
         /// --meta "k=v;k=v" (run --record and record): extra "# k=v" metadata lines for the recording, in the given

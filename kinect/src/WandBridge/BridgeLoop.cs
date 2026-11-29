@@ -12,7 +12,8 @@ namespace WandBridge
     /// The real-time shell around <see cref="BridgePipeline"/> for run, replay and record: polls the body
     /// source (non-blocking), optionally records every raw frame, ticks the pipeline and prints the status
     /// line once per second, until Ctrl+C, --seconds or the end of a replay. With --ir-tip it also prints how
-    /// often the tape was seen every 5 s, and the recording gets each frame's tip.
+    /// often the tape was seen every 5 s, and the recording gets each frame's tip. With --aim pointing it prints
+    /// where the pointer came from every 5 s (tape / hold / arm).
     /// </summary>
     internal sealed class BridgeLoop
     {
@@ -40,6 +41,7 @@ namespace WandBridge
             _pipeline.PlayerChanged += (now, present, id) =>
                 ShowEvent(now, present ? "player " + id + " appeared" : "player " + id + " left");
             _pipeline.SensorChanged += (now, up) => ShowEvent(now, SensorChangeText(up));
+            _pipeline.Warning += text => _console.Error(text);
         }
 
         /// <summary>Optional: every raw frame is also written here.</summary>
@@ -68,6 +70,7 @@ namespace WandBridge
             double now = _clock.Elapsed.TotalSeconds;
             double nextConsoleAt = now;
             double irTipLogFrom = now;
+            double aimLogFrom = now;
             try
             {
                 while (true)
@@ -103,6 +106,12 @@ namespace WandBridge
                         IIrTipProvider tips = _pipeline.IrTips;
                         _console.Line(_pipeline.IrTipLog.TakeLine(now - irTipLogFrom, tips.WandLength, tips.StuckPixelCount));
                         irTipLogFrom = now;
+                    }
+
+                    if (_pipeline.AimLog != null && now - aimLogFrom >= AimLog.Interval)
+                    {
+                        _console.Line(_pipeline.AimLog.TakeLine(now - aimLogFrom));
+                        aimLogFrom = now;
                     }
 
                     if (_source.IsFinished) { StopReason = "end of recording"; break; }

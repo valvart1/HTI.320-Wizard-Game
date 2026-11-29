@@ -176,6 +176,7 @@ namespace Wand.Core.IrTip
 
             float metersPerPixel = handZ / _focal;
             float maxArea = _maxBlobArea / (metersPerPixel * metersPerPixel); // in pixels
+            float glintArea = _options.EyeGlintMaxArea / (metersPerPixel * metersPerPixel); // in pixels
             int spots = FindSpots(joints.HandX, joints.HandY, metersPerPixel, maxArea);
 
             bool hasHead = joints.HasHead && IsFinite(joints.HeadX) && IsFinite(joints.HeadY);
@@ -190,8 +191,9 @@ namespace Wand.Core.IrTip
                 float reach = Distance(x, y, joints.HandX, joints.HandY) * metersPerPixel;
                 if (reach < _minReach || reach > _maxReach)
                     continue;
-                if (hasHead && Distance(_spotCenterX[s], _spotCenterY[s], joints.HeadX, joints.HeadY) * metersPerPixel < _eyeRadius)
-                    continue;
+                if (hasHead && _spotSize[s] < glintArea
+                    && Distance(_spotCenterX[s], _spotCenterY[s], joints.HeadX, joints.HeadY) * metersPerPixel < _eyeRadius)
+                    continue; // a glint on glasses (small); the tape in front of the face is much larger
                 if (_spotSize[s] > maxArea)
                     continue;
 

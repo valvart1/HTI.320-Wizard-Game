@@ -9,7 +9,8 @@ namespace WandBridge
     /// <summary>
     /// Entry point: parses the command line and runs one command (see HelpText or README.md).
     /// Exit codes: 0 ok, 1 error, 2 bad command line, 3 eval found a mismatch, 4 the infrared image could not be
-    /// opened or never arrived (run/record with --ir-tip or --ir-record; nothing was recorded).
+    /// opened or never arrived (run/record with --ir-tip or --ir-record, calibrate-pointing; nothing was recorded).
+    /// calibrate-pointing: 0 = a calibration was saved, 1 = none was.
     /// </summary>
     internal static class Program
     {
@@ -61,6 +62,8 @@ namespace WandBridge
                             case "segments": return SegmentsCommand.Run(cmd);
                             case "synth": return SynthCommand.Run(cmd);
                             case "listen": return ListenCommand.Run(cmd, stop.Token);
+                            case "calibrate-pointing": return CalibratePointingCommand.Run(cmd, stop.Token, clock, new KinectLiveSensor());
+                            case "pointing-fit": return PointingFitCommand.Run(cmd);
                             default: return UsageError("unknown command '" + cmd.Command + "'");
                         }
                     }

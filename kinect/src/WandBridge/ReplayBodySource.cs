@@ -49,7 +49,12 @@ namespace WandBridge
         private double _timeShift;             // added to the recorded times in the current pass
 
         /// <param name="irTips">--ir-tip: also read the tips recorded with the frames; a recording without any is an error.</param>
-        public ReplayBodySource(string path, double speed = 1.0, bool loop = false, double maxWait = 2.0, bool irTips = false)
+        /// <param name="requireTips">
+        /// With <paramref name="irTips"/>: false = a recording without tips is fine too (--aim pointing without --ir-tip: the
+        /// pointer then follows the arm); <see cref="HasTips"/> says which it was.
+        /// </param>
+        public ReplayBodySource(string path, double speed = 1.0, bool loop = false, double maxWait = 2.0, bool irTips = false,
+            bool requireTips = true)
         {
             if (!(speed > 0)) throw new ArgumentOutOfRangeException(nameof(speed));
             Path = path;
@@ -63,7 +68,8 @@ namespace WandBridge
                 if (irTips)
                 {
                     _frames = IrTipRecording.ReadFrames(reader, out _tips);
-                    if (!IrTipSettings.HasTips(Metadata, _tips))
+                    HasTips = IrTipSettings.HasTips(Metadata, _tips);
+                    if (!HasTips && requireTips)
                         throw new InvalidDataException(IrTipSettings.NoTipsMessage);
                     IrTipCount = _tips.Count(t => t.HasValue);
                 }
@@ -95,6 +101,9 @@ namespace WandBridge
         public IReadOnlyDictionary<string, string> Metadata { get; }
         public bool TruncatedLastLine { get; }
         public int FrameCount => _frames.Count;
+
+        /// <summary>Read with the tips, and the recording has them (made with --ir-tip or --ir-record).</summary>
+        public bool HasTips { get; }
 
         /// <summary>--ir-tip: how many frames have a recorded tip (0 without --ir-tip).</summary>
         public int IrTipCount { get; }

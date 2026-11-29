@@ -85,8 +85,8 @@ namespace WandQuest
     /// rows from it (the attacks' own timing and the texts stay there), and the dragon's health shares are normalised so
     /// that they sum to 1 over the phases the run plays.
     ///
-    /// Two presets: Demo() (the default since 25 Nov 2026: 10 spells) and Classic() (the long fight of 22-24 Nov: 16
-    /// spells, row for row). A run picks one, or a custom spec, with -quest-fight demo | classic | &lt;spec&gt; (Parse: one
+    /// Two presets: Demo() (the default since 25 Nov 2026: 7 spells since 29 Nov, 10 before) and Classic() (the long
+    /// fight of 22-24 Nov: 16 spells, row for row). A run picks one, or a custom spec, with -quest-fight demo | classic | &lt;spec&gt; (Parse: one
     /// warning and the default on a bad spec, never a crash); the director logs the plan in force at boot (LogLine).
     ///
     /// The spec: items separated by commas (or '+', the same: PowerShell splits an unquoted a,b into two arguments), no
@@ -131,16 +131,19 @@ namespace WandQuest
         // ---------------------------------------------------------------- the presets (what the team edits)
 
         /// <summary>
-        /// The class demo's fight (the default since 25 Nov 2026): 10 spells, about 75-80 s for the autopilot. Two breaths;
-        /// a plate, a fire slash and a plate; one dive (it crash-lands in the yard); the rage's breath, slash and dive
-        /// (shuffled, the dive last: it veers into the gatehouse); the chain. The dive phase flies A (B on a retry); the
-        /// rage's leap is C, the wings-spread sweep the long fight's gatehouse crash comes from.
+        /// The class demo's fight (the default since 25 Nov 2026): 7 spells since 29 Nov 2026 (the team asked for "like 6-7
+        /// spells"; 10 before: the armour psp, the rage bsd). Two breaths; one plate (every plate shatters at once, it
+        /// shrieks and takes to the air); one dive (it crash-lands in the yard); the rage's fire slash, then its leaping
+        /// dive (the dive last: it veers into the gatehouse); the chain. The dive phase flies A (B on a retry); the rage's
+        /// leap is C, the wings-spread sweep the long fight's gatehouse crash comes from. Same weights per kind as before,
+        /// normalised over the 7 steps. The planned times (the logged budget only) follow the steps: the armour 8 s for its
+        /// one plate, the rage 15 s for two attacks.
         /// </summary>
         public static QuestFightPlan Demo() => Plan("demo", 3.5f, "ab/cda",
             Phase(QuestStage.DragonFire, "bb", 2.5f, 19f, W(breath: 0.06f, slash: 0.06f)),
-            Phase(QuestStage.DragonArmour, "psp", 2.0f, 18f, W(plate: 0.07f)),
+            Phase(QuestStage.DragonArmour, "p", 2.0f, 8f, W(plate: 0.07f)),
             Phase(QuestStage.DragonDive, "d", 4.0f, 13f, W(dive: 0.09f)),
-            Phase(QuestStage.DragonRage, "bsd", 1.8f, 22f, W(breath: 0.06f, slash: 0.06f, dive: 0.06f), true, QuestStageRows.RagePace, QuestStageRows.RageMinPace),
+            Phase(QuestStage.DragonRage, "sd", 1.8f, 15f, W(breath: 0.06f, slash: 0.06f, dive: 0.06f), true, QuestStageRows.RagePace, QuestStageRows.RageMinPace),
             Phase(QuestStage.DragonPortcullis, "c", 0f, 27f, W(chain: 0.13f)));
 
         /// <summary>
@@ -506,8 +509,8 @@ namespace WandQuest
         private static string Number(float x) => x.ToString("0.###", CultureInfo.InvariantCulture);
 
         /// <summary>
-        /// The boot line (the contract of Tools/b2-check.py): "[Quest] fight plan: demo (demo,fire=bb,...) steps 10 health
-        /// 1.00/0.82/0.61/0.47/0.20", the health at each played phase's start.
+        /// The boot line (the contract of Tools/b2-check.py): "[Quest] fight plan: demo (demo,fire=bb,...) steps 7 health
+        /// 1.00/0.77/0.64/0.47/0.25", the health at each played phase's start.
         /// </summary>
         public string LogLine()
         {

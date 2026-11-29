@@ -7,10 +7,11 @@ is in [`kinect/RECORDING.md`](../../RECORDING.md).
 
 ```
 IBodySource ──> PlayerTracker ──> WandEstimator ──> TemplateGestureRecognizer ──> ProtocolWriter ──> UDP / console
-(Kinect or       (+ PlayerSelector  (Wand.Core)       (Wand.Gestures; by default    (Wand.Core)
- recording)       from Wand.Core)        ▲              templates + veto model)
-                                         │ --ir-tip: the wand's tape seen in the infrared image
-                                         │ (IrTipDetector in Wand.Core) or recorded with the frames
+(Kinect or       (+ PlayerSelector  (Wand.Core)       (Wand.Gestures; by default    (Wand.Core)      ▲
+ recording)       from Wand.Core)        ▲              templates + veto model)                     │ --aim pointing:
+                                         │ --ir-tip: the wand's tape seen in the infrared image      │ "screen" = where the wand
+                                         │ (IrTipDetector in Wand.Core) or recorded with the frames  │ points (PointingEstimator,
+                                                                                                    │ Wand.Core.Pointing)
 ```
 
 `WandBridge --help` prints the full reference. This file gives examples and explains the
@@ -67,6 +68,7 @@ WandBridge run --swipe-from-rest              :: a fast swipe up from the hangin
 WandBridge run --record recordings\session_01.rec   :: also save the raw session
 WandBridge run --ir-tip                       :: wand direction from the tape on the real wand (below)
 WandBridge run --ir-record --record play.rec  :: record the tape's tips, but the wand follows the arm (below)
+WandBridge run --aim pointing                 :: the pointer = where the wand points on the TV (calibrate-pointing first, below)
 WandBridge run --record play.rec --meta "person=p01;gesture=play"   :: extra "# k=v" lines in the recording
 WandBridge run --seconds 15                   :: stop by itself (e.g. for run-in-desktop.ps1)
 WandBridge run --skip-mic-check               :: leave out the Kinect microphone check (below)
@@ -553,6 +555,105 @@ was seen in about half of the frames or more while casting, a wand length close 
 1 stuck pixel. If the length is clearly off, give `--wand-length`. If the share stays low, check the
 taping, and that nothing else bright is near the hand.
 
+### Wand pointing: --aim pointing, calibrate-pointing, pointing-fit
+
+```bat
+WandBridge calibrate-pointing                               :: the calibration on the TV (about a minute per round)
+WandBridge run --aim pointing                               :: play with it (C:\kinect\pointing\pointing.txt)
+WandBridge run --aim pointing --pointing D:\cal\pointing.txt --record play.rec
+WandBridge replay play.rec --aim pointing                   :: the same pointer offline, from the recorded tips
+WandBridge pointing-fit C:\kinect\class\recordings\pointing-20261129\p*\*.samples.tsv --out pointing.txt --predictions pred.tsv
+```
+
+The game's pointer is the `screen` field of the `wand` message. With `--aim box` (the default) it is the wand
+tip's place in a fixed box in front of the shoulders, so it is not where the wand points. With
+`--aim pointing` it is where the real wand points on the real TV: Wand.Core.Pointing's `PointingEstimator`
+gets the player's body and the infrared tip of every frame, casts the ray of the calibrated aim model
+(hand -> tape, eye -> tape, elbow -> tape, or the forearm while the tape is not seen) and meets it with the
+TV, whose place and size the calibration found. The maths, the models and the file format are Wand.Core's
+(`kinect/src/Wand.Core/Pointing/`); the bridge only feeds it and sends the result.
+
+- **Only `screen` changes.** The pointer runs after the recognizer has had the pose: `pos`, `dir`, `tracked`,
+  `speed` and every `cast_start` / `spell` / `cast_fail` are exactly those of `--aim box` (a test compares
+  the two runs message by message). The recognizer never reads `screen` anyway. `screen` is clamped to 0..1;
+  while the pointer has no position (the body missing for a moment), the last one is sent again, and a new
+  player starts at the centre.
+- **The infrared.** Without `--ir-tip` / `--ir-record`, `--aim pointing` looks for the tape as `--ir-record`
+  does: the tips aim the pointer, the wand itself follows the arm as always. With `--ir-tip` the tips also
+  steer the wand, as before. If the infrared image cannot be opened, run goes on without it (the pointer
+  follows the arm; never exit code 4 for that), with a warning.
+- **A missing or bad calibration file** gives one warning and the old box pointer, without infrared, exactly
+  as without `--aim pointing`. `--pointing FILE` alone means `--aim pointing`; `--aim box --pointing FILE` is
+  a usage error.
+- **The lines.** The start-up line says which pointer is used (and the calibration's model and error); every
+  5 s `aim: tape 81% hold 7% arm 12% (5 s)` says where the pointer came from (tape = the tape model, hold =
+  the tape was lost and its last offset is held, arm = the forearm alone; `lost` = frames without a pointer);
+  the end has the totals. A pointer that throws only costs that frame's pointer (the error is printed, at
+  most three times), never the player's turn.
+- `replay --aim pointing` uses the tips recorded with the frames (also without `--ir-tip`); on a recording
+  without tips the pointer follows the arm. run `--record` with a pointing calibration writes `# aim=pointing`.
+
+#### calibrate-pointing
+
+A full-screen window on the TV (the primary display, or `--display N` from the list it prints), dark, with
+text large enough to read from 3 m. The Kinect runs with the infrared tape detector (as `--ir-record`).
+
+1. **Intro**: where to stand ("about 2 m from the TV, in front of its middle"), the wand hand, and the live
+   status: whether the player is seen (and how far from the Kinect) and how often the tape is seen.
+   ENTER (or SPACE) starts; a 4 s countdown shows the first dot (ENTER skips it).
+2. **A round**: 13 dots one at a time, the centre first (the 3 x 3 grid at 0.1 / 0.5 / 0.9 and the four at
+   0.3 / 0.7, `PointingDots.Standard`; shown in an order that jumps across the screen). Each dot: 1.2 s to
+   point at it (a ring shrinks onto it), then 2.0 s to hold (the dot fills: green while the tape is seen,
+   orange while not). The hold's frames after its first 0.3 s that have the player's body become samples.
+   A dot whose sample window had the tape less than 30 % of the time is shown once more at the end of the
+   round. If the player is not seen for 1 s, the round pauses ("I cannot see you") and the dot starts again
+   when they have been back for 0.5 s; the interrupted dot gives no samples.
+3. **After the round**: all rounds so far are fitted (`PointingFitter`, in the background: "Computing the
+   calibration..."), the window shows the chosen model's error on the TV in cm and the table of all models,
+   and the calibration is saved to `--out` (default `C:\kinect\pointing\pointing.txt`; written next to it and
+   then moved into place, and the file that was there before the session is kept as `pointing.txt.bak`).
+   ENTER = another round (it asks to stand elsewhere: 1.5 m, 3 m, 2 m a step to the left / right, then
+   anywhere), T = the test mode, ESC = finish.
+4. **Test mode** (not with `--no-test`): a cursor where the wand points (the PointingEstimator on the saved
+   calibration, coloured by its source: green tape, yellow hold, orange arm) and a target circle that jumps
+   elsewhere once the cursor has stayed on it for 1 s. ESC goes back.
+
+**`--auto`** (what "Calibrate Wand Pointing.cmd" uses): no keys. A round starts once the instructions have been up
+for 5 s and the player has been seen for 2 s ("Starting in N s"; "Step in front of the TV" until then). Each round
+asks for another grip (as you play; arm stretched out; wand near the body, aiming with the wrist; a step closer; a
+step back), because in play the grip changes from spell to spell and a fit over several grips holds best. After a
+round the results stay up for 6 s, then the next round starts, or the session ends: once the chosen model's score
+(the mean of its leave-one-dot-out and leave-one-round-out errors) is at most 8 cm after at least 2 rounds, or after
+5 rounds (the best calibration so far is saved either way). No test mode. ENTER (start now) and ESC still work.
+
+ESC finishes at any time (during a round the dots so far are kept in the files but not fitted; during the
+fit the console waits for it and still saves the result). Alt+F4 and Ctrl+C in the console finish too, and
+ENTER / T / ESC also work in the console window when the TV window does not have the focus. However it ends,
+the Kinect is released, the recording closed and the samples written. Exit code 0 when a calibration was
+saved, 1 when none was, 4 when the infrared image could not be opened.
+
+The files go to `--dir\PERSON\` (default `C:\kinect\class\recordings\pointing-YYYYMMDD\`, the person
+`--person` or the next free `pNN` there):
+
+| file | what |
+|---|---|
+| `calib-HHmmss.rec` | every frame with its infrared tip (the usual recording format, `# aim=calibration`, `# ir_mode=record`, `# person=`) |
+| `calib-HHmmss.samples.tsv` | the samples (Wand.Core's `PointingSamplesTsv`: one row per hold frame, `# screen_inches=`, `# left_handed=` ...) |
+| `calib-HHmmss.dots.tsv` | one row per dot held to the end: `dot u v round t_start t_end tape_share repeat frames samples distance_hint person` (times on the recording's clock) |
+| `calib-HHmmss.pointing.txt` | a copy of the calibration saved last |
+
+Threads: the Kinect is read on a background thread (`CalibrationSensorLoop`: the same player selection as
+run, the tip search, the recording), the window runs on its own STA thread and only draws and passes keys on;
+the logic (`CalibrationSession`: dots, timing, samples, repeats, pauses, test mode) and the glue
+(`CalibrationRunner`: frames in, fit in the background, files) have no WinForms or Kinect in them and are tested.
+
+#### pointing-fit
+
+Fits again from saved samples files, e.g. everyone's of a session together, prints the models' table and saves
+the calibration (an existing file kept as .bak). `--screen-inches` defaults to the samples' `# screen_inches=`.
+`--predictions PRED.tsv` writes every sample with every model's (u, v) and `best_model`, the input of
+`kinect/ml/pointing` (written by Wand.Core, the same file as `PointingTool fit --predictions`).
+
 ### listen: a stand-in for Unity (debugging)
 
 ```bat
@@ -677,6 +778,12 @@ it while Unity is using the same port.
 | `IrTip.cs` | `--ir-tip` plumbing: the tip provider interface, recorded tips, `ir_mode`, the 5 s log line |
 | `IrTipRecording.cs` | writing and reading the tip records of a recording (the only place that knows that API) |
 | `PixelRayTable.cs` | the camera ray through any depth-image pixel, from the mapper's table |
+| `PointingAim.cs` | `--aim pointing`: loading the calibration, the start-up and 5 s lines (`AimLog`), saving with a .bak |
+| `CalibratePointingCommand.cs` | `calibrate-pointing`: the Kinect, the threads, the files, the end |
+| `CalibrationWindow.cs` | its full-screen WinForms window (drawing and keys only) |
+| `CalibrationSession.cs` | its logic: dots, timing, samples, repeats, pauses, results, test mode (tested) |
+| `CalibrationRunner.cs` | its glue: the Kinect thread's loop, the fit in the background, the session files (tested) |
+| `PointingFitCommand.cs` | `pointing-fit` |
 | `ReplayBodySource.cs` | a recording as `IBodySource`, in real time |
 | `OfflineRecording.cs` | loading recordings for train/eval, label rules, wildcard expansion |
 | `SyntheticSkeleton.cs` | wand pose to a whole Kinect body, for `synth` |
@@ -690,8 +797,9 @@ it while Unity is using the same port.
 
 Exit codes: 0 ok, 1 error (file, sensor, network), 2 bad command line (also a file name that
 cannot exist, like `a|b.rec`), 3 eval found a mismatch, 4 `run`/`record` with `--ir-tip` or
-`--ir-record`: the infrared image could not be opened or does not arrive, nothing was recorded (see
-"Before recording: the infrared check"). The whole command line is checked before the Kinect is opened
+`--ir-record` and `calibrate-pointing`: the infrared image could not be opened or does not arrive,
+nothing was recorded (see "Before recording: the infrared check"). `calibrate-pointing`: 0 = a
+calibration was saved, 1 = none was. The whole command line is checked before the Kinect is opened
 or a recording is read.
 
 ## What changed: tuning on real recordings (November 2026)
@@ -887,3 +995,15 @@ For a class session in which many people record guided takes with the real wand 
   infrared image in two buffers, never throws on a missing frame reference, closes the sensor if its reader
   cannot be opened, and survives a mapper without a ray table. `LiveCommands.cs` no longer contains Kinect
   code (`KinectLiveSensor.cs` does), so run and record are tested end to end with stand-ins.
+
+## What changed: wand pointing (29 November 2026)
+
+- `--aim pointing` (run, replay): the `screen` field is where the wand points on the TV, from a calibration
+  (Wand.Core.Pointing); the gestures and every other field stay exactly as with the box pointer (`--aim box`,
+  the default). It turns on the record-only infrared when no infrared option is given, and falls back to the
+  arm (no infrared) or to the box pointer (no calibration) instead of stopping.
+- `calibrate-pointing`: the full-screen dot calibration on the TV, with rounds at several distances, the fit
+  after each round, a test mode, and the session's recording, samples and dots files.
+- `pointing-fit`: the same fit offline from samples files, with `--predictions` for kinect/ml/pointing.
+- `replay` can read a recording's tips without `--ir-tip` (for the pointer only), and a recording without
+  them still replays with `--aim pointing`.

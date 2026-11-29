@@ -26,6 +26,15 @@ namespace Wand.Core.IrTip
         public float EyeRadius { get; set; } = 0.11f;
 
         /// <summary>
+        /// Only a spot smaller than this (m², at the hand's depth) is dropped by the glasses gate (<see cref="EyeRadius"/>):
+        /// a glint on glasses is 1-2 pixels (under 1 cm²), the tape seen in front of the face is 33 pixels or more (about
+        /// 12 cm² at 2.2 m; 29 Nov evening: 6486 found spots near the head, none under 10 pixels). From a Kinect below the
+        /// TV the tape is in front of the face whenever the player aims at the TV's middle or bottom, and the old gate
+        /// (every spot) threw it away there: 714 of the 1043 frames without tape in that evening's calibration dots.
+        /// </summary>
+        public float EyeGlintMaxArea { get; set; } = 0.0003f;
+
+        /// <summary>
         /// The tape's far end (the tip pixel, see <see cref="FarEndBand"/>) is at least this far from the hand in the image
         /// (m); nearer is the hand or the wrist.
         /// </summary>

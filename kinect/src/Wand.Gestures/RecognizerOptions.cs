@@ -39,8 +39,18 @@ namespace Wand.Gestures
         /// </summary>
         public Dictionary<string, float> GestureMinConfidence { get; set; } = new Dictionary<string, float>
         {
-            [SpellBook.Zigzag] = 0.58f,
-            [SpellBook.SwipeUp] = 0.58f,
+            // 29 Nov evening: for the demo every spell should work as well as possible (no false spell was seen all evening
+            // with the retrained templates C1-arm): all four spells from 0.50 (the "none" margin, MinMargin and the veto
+            // stay). Replayed with C1-arm: the evening's games 194 -> 244 spells (circle 58 -> 78, thrust 49 -> 72); the
+            // class takes: the same spells, one more false (a raise as zigzag: 3 in 128 idle/raise movements) and one
+            // swipe up taken for a circle.
+            [SpellBook.Zigzag] = 0.50f,
+            [SpellBook.SwipeUp] = 0.50f,
+            [SpellBook.Circle] = 0.50f,
+            // 29 Nov evening: a player's real thrusts kept landing at 0.42-0.57 for his first minute (the Kinect's arm fit
+            // still settling: forearm 34 cm, later 30 cm), and no false spell was seen all evening with the retrained
+            // templates (C1-arm): thrust lowered from MinConfidence 0.65 to 0.50 (the "none" margin and the veto stay).
+            [SpellBook.Thrust] = 0.50f,
         };
 
         /// <summary>

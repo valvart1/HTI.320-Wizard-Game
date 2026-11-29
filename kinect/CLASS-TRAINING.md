@@ -57,21 +57,53 @@ In `wizard_game` on the laptop's desktop, next to "Start Wizard Game.cmd" (which
 
 | Question | 1 (default) | 2 | 3 |
 |---|---|---|---|
-| Game | the whole story, short dragon fight (10 spells) | the whole story, classic long fight (16 spells) | short test: Act I only |
-| Wand tracking | arm only: the arm steers the wand, the tape is recorded | tip tracking: the tape at the tip steers the wand | |
+| Game | the whole story, short dragon fight (7 spells) | the whole story, classic long fight (16 spells) | |
+| Wand tracking | arm only: the arm steers the wand, the tape is recorded | tip tracking: the tape at the tip steers the wand | wand pointing: the arm casts the spells, the pointer goes where the wand points ([Wand pointing](#wand-pointing)) |
 
 It always starts the new game (`builds\WandArena-next`) and records the play to
 `C:\kinect\class\recordings\class-YYYYMMDD\games\game-HHmmss.rec`. Before starting, it closes a running game and
 bridge. If a training recording (Wand Training) is running, it asks first.
 
-- **No infrared** ("NO INFRARED ... starting it again as ARM ONLY"): the game goes on with the arm steering. Nothing to do.
+- **No infrared** ("NO INFRARED ... starting it again as ARM ONLY"): the game goes on with the arm steering. Nothing to
+  do. With wand pointing the bridge carries on by itself without the infrared: the pointer then follows the forearm.
+- **Wand pointing without a calibration**: it says so and offers it first (1 = calibrate now, then play; 2 = play with
+  arm only). The calibration is the same as "Calibrate Wand Pointing.cmd" (below).
 - **"The new bridge is not installed"**: it uses the usual bridge (arm only, not recorded). Run `kinect/tools/class-game.sh` on the Mac.
 - **"The new game is not installed"**: use "Start Wizard Game.cmd", or run `kinect/tools/class-game.sh --player` on the Mac.
 - **Keep the black window open** while playing: when the game is closed (hold Esc), it ends the recording and closes by itself.
-- **Shortcut without questions**: `"Wizard Game (choose).cmd" story tip` (words: `story`, `classic`, `short`, then `arm` or `tip`).
+- **Shortcut without questions**: `"Wizard Game (choose).cmd" short point` (words: `short` or `classic`, then `arm`,
+  `tip` or `point`).
 
 Mac setup, after `class-deploy.sh` has installed the recorder: `kinect/tools/class-game.sh [--player] [--wait] [--dry-run]`.
-`--player` also copies the newest Windows player to `builds\WandArena-next`.
+It installs the chooser and "Calibrate Wand Pointing.cmd"; `--player` also copies the newest Windows player to
+`builds\WandArena-next`.
+
+## Wand pointing
+
+With wand tracking **3** the pointer on the TV goes where the real wand points, at any distance and from anywhere in
+front of the TV: the bridge combines the tape at the wand's tip with the body the Kinect sees. The spells are still
+recognised from the arm, exactly as with tracking 1. While the tape is hidden for a moment the pointer holds, then
+follows the forearm. It needs a short calibration once per setup (again whenever the Kinect or the TV has moved):
+
+1. Double-click **"Calibrate Wand Pointing.cmd"** in `wizard_game`. It shows the TV size it will use (65 inches at
+   first): to change it, press a key within 8 s and type the size in inches (the diagonal); it is remembered. Otherwise
+   it goes on by itself. It closes a running game, and a full-screen window opens on the TV.
+2. Stand about **2 m** from the TV, facing it, the wand in your right hand, held below the tape. **No keys are needed:**
+   the round starts by itself a few seconds after the Kinect sees you.
+3. Dots appear one at a time. **Point the wand at each dot and hold it still** while the dot fills (13 dots, under a
+   minute). A dot where the tape was hidden is asked again at the end.
+4. After each round the window shows how far off the pointer is (in cm on the TV) and saves the calibration
+   (`C:\kinect\pointing\pointing.txt`; the previous one is kept as `.bak`). Then the next round starts by itself and asks
+   for another grip (the way you play, arm stretched out, wand near the body, a step closer, a step back): in play the
+   grip changes from spell to spell, and a calibration over several grips holds best. It finishes by itself once the
+   calibration is good enough (usually after 2-3 rounds, at most 5). **ESC** stops at any time; the rounds so far stay
+   saved.
+5. Start "Wizard Game (choose).cmd" and choose wand tracking **3**.
+
+Each calibration session is recorded under `C:\kinect\class\recordings\pointing-YYYYMMDD\` (people numbered p01, p02,
+..., no names), so that it can be refitted later. If the black window stays open with a message, no calibration was
+saved: read the message (for example no infrared, or the tape was not seen) and try again. The tape tips under
+"If something goes wrong" apply here too.
 
 ## If something goes wrong
 

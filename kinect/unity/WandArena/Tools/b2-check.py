@@ -25,7 +25,7 @@ Runs (the log is the player's Player.log unless named):
       GateKey, DragonFire, DragonArmour, DragonDive, DragonRage, DragonPortcullis, FinalCrystal; less any fight phase
       the plan switches off), the acts (act 1, act 1 ended, act 2, rooms act 2, act 3, act 3 ended), a done line per
       stage, each stage's beats (the young dragon, the key, the fight's phases as the logged plan says (below), the
-      dawn), VICTORY only at the end, the result line of 7.1 (steps = 8 + the plan's steps: 18 with the demo plan, 24
+      dawn), VICTORY only at the end, the result line of 7.1 (steps = 8 + the plan's steps: 15 with the demo plan, 24
       with the classic one); nothing solves itself anywhere (no "solved by itself", no "any gesture", the door never
       opens "itself" or "no keypad", no "quick rules", no keypad "**" skip, autoSolved=0); the Arduino at most 8
       commands a second and OFF within 3 s of an effect. Per run:
@@ -124,7 +124,7 @@ FIGHT_KEYS = {"fire": "DragonFire", "armour": "DragonArmour", "armor": "DragonAr
 # 22-24 Nov, frozen: a log without a plan line is checked as it, and a run that logs "classic" must log exactly these).
 # The demo's entry only lets a spec name it as its base: what the demo holds is read from each log's plan line, so an
 # edit of QuestFightPlan.Demo() needs no change here.
-PRESETS = {"demo": "demo,fire=bb,armour=psp,dive=d,rage=bsd,portcullis=c,variants=ab/cda",
+PRESETS = {"demo": "demo,fire=bb,armour=p,dive=d,rage=sd,portcullis=c,variants=ab/cda",
            "classic": "classic,fire=bbb,armour=pspsp,dive=dd,rage=bsdbd,portcullis=c,variants=abdc"}
 PRESET_HEALTH = {"classic": [1.00, 0.82, 0.61, 0.43, 0.13]}
 DEFAULT_PLAN = "demo"           # QuestFightPlan.DefaultPreset: what a run without -quest-fight plays
@@ -1397,12 +1397,13 @@ def selftest():
         if not ok:
             failures.append(what)
 
-    demo_line = "[Quest] fight plan: demo (%s) steps 10 health 1.00/0.82/0.61/0.47/0.20" % PRESETS["demo"]
+    demo_line = "[Quest] fight plan: demo (%s) steps 7 health 1.00/0.77/0.64/0.47/0.25" % PRESETS["demo"]
     length = "[Quest] length medium (6 stage(s): DragonFire, DragonArmour, DragonDive, DragonRage, DragonPortcullis, FinalCrystal)"
     plan, problems = plan_of(["x", demo_line, length])
-    check(plan.logged and plan.name == "demo" and plan.steps == 10 and not problems and plan.played == FIGHT and
-          [plan.count(s) for s in FIGHT] == [2, 3, 1, 3, 1] and plan.health == [1.00, 0.82, 0.61, 0.47, 0.20] and plan.shuffle["DragonRage"],
-          "the demo line: 2/3/1/3/1 steps, all five phases, health 1.00/0.82/0.61/0.47/0.20, the rage shuffled")
+    check(plan.logged and plan.name == "demo" and plan.steps == 7 and not problems and plan.played == FIGHT and
+          [plan.count(s) for s in FIGHT] == [2, 1, 1, 2, 1] and plan.health == [1.00, 0.77, 0.64, 0.47, 0.25] and plan.shuffle["DragonRage"] and
+          plan.letters("DragonArmour") == "p" and plan.letters("DragonRage") == "sd" and plan.ends_in_air("DragonRage"),
+          "the demo line (29 Nov 2026): 2/1/1/2/1 steps, all five phases, health 1.00/0.77/0.64/0.47/0.25, one plate, the rage s then d")
     plan, problems = plan_of(["x", length])
     check(not plan.logged and plan.name == "classic" and plan.steps == 16 and not problems and [plan.count(s) for s in FIGHT] == [3, 5, 2, 5, 1] and
           plan.health == PRESET_HEALTH["classic"], "no plan line (a log from before 25 Nov 2026): the classic plan, 3/5/2/5/1, health to 0.13")
@@ -1410,8 +1411,12 @@ def selftest():
     check(any("2 plan lines" in p for p in problems), "two plan lines: a problem (%s)" % "; ".join(problems))
     plan, problems = plan_of(["x", length, demo_line])
     check(any("after the length line" in p for p in problems), "a plan line after the length line: a problem")
-    plan, problems = plan_of(["[Quest] fight plan: demo (%s) steps 11 health 1.00/0.82/0.61/0.47/0.20" % PRESETS["demo"]])
-    check(any("its letters make 10" in p for p in problems), "a step count that is not the letters': a problem")
+    plan, problems = plan_of(["[Quest] fight plan: demo (%s) steps 8 health 1.00/0.77/0.64/0.47/0.25" % PRESETS["demo"]])
+    check(any("its letters make 7" in p for p in problems), "a step count that is not the letters': a problem")
+    # the 10-spell demo of 25-29 Nov as a custom plan (its armour psp, its rage bsd): still read right
+    plan, problems = plan_of(["[Quest] fight plan: custom (demo,fire=bb,armour=psp,dive=d,rage=bsd,portcullis=c,variants=ab/cda) steps 10 health 1.00/0.82/0.61/0.47/0.20"])
+    check(not problems and plan.steps == 10 and [plan.count(s) for s in FIGHT] == [2, 3, 1, 3, 1] and plan.health == [1.00, 0.82, 0.61, 0.47, 0.20],
+          "the old 10-spell demo, logged as a custom plan: 2/3/1/3/1 steps, health 1.00/0.82/0.61/0.47/0.20")
     plan, problems = plan_of(["[Quest] fight plan: custom (demo,fire=bb,armour=psp,dive=d,rage=off,portcullis=c,variants=ab/cda) steps 7 health 1.00/0.75/0.46/0.27"])
     check(not problems and plan.played == ["DragonFire", "DragonArmour", "DragonDive", "DragonPortcullis"] and plan.steps == 7 and
           plan.next_played("DragonDive") == "DragonPortcullis" and plan.previous_played("DragonPortcullis") == "DragonDive" and

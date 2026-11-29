@@ -85,6 +85,11 @@ namespace Wand.Core.Tests
             // The same spot is the tip when the head is unknown ...
             Assert.True(new IrTipDetector().Detect(0.0, scene.Image, IrTipTestScene.Joints(Hand), IrTipTestScene.Ray).Found);
 
+            // ... a tape-sized spot (radius 4 px, about 50 px) at the same place in front of the face is the tip ...
+            scene.Clear();
+            scene.Disc(headX + 6f, headY + 4f, 4f);
+            Assert.True(new IrTipDetector().Detect(0.0, scene.Image, IrTipTestScene.Joints(Hand, headX, headY), IrTipTestScene.Ray).Found);
+
             // ... and a spot 0.14 m from the head (outside EyeRadius 0.11 m) is not masked.
             scene.Clear();
             var (x, y) = IrTipTestScene.Offset(headX, headY, 1f, 0f, 0.14f, Hand.Z);

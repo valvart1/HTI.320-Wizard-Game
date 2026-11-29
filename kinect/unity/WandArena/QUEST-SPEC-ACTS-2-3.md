@@ -897,18 +897,19 @@ file, `Assets/Quest/Scripts/Contract/QuestFightPlan.cs`: for each phase its atta
 planned time and a health weight per attack; the reaction between yard phases; the dives' variants.
 `QuestStageRows.FightRows` builds the five rows from it (the attacks' timing and the texts stay there); the moves are in
 `QuestDragon.Boss.cs`, each phase's end in `QuestDragon.Exit.cs`, the numbers in `QuestDragon.Fight.cs`, the poses in
-`QuestDragon.Wounds.cs`. Two presets: **`demo`, the default** (10 spells) and **`classic`**, the long fight of 23-24 Nov
+`QuestDragon.Wounds.cs`. Two presets: **`demo`, the default** (7 spells since 29 Nov 2026, when the team asked for
+"like 6-7 spells"; 10 from 25 Nov: the armour `psp`, the rage `bsd`) and **`classic`**, the long fight of 23-24 Nov
 row for row (16 spells; the self test compares its rows field by field). A run picks one, or a custom spec, with
 `-quest-fight demo|classic|<spec>` (7.3; the spec's syntax and rules: QUEST-README "Changing the fight"); a bad spec
 logs one warning and plays the default. The plan in force is logged once at boot:
-`[Quest] fight plan: demo (demo,fire=bb,armour=psp,dive=d,rage=bsd,portcullis=c,variants=ab/cda) steps 10 health 1.00/0.82/0.61/0.47/0.20`.
+`[Quest] fight plan: demo (demo,fire=bb,armour=p,dive=d,rage=sd,portcullis=c,variants=ab/cda) steps 7 health 1.00/0.77/0.64/0.47/0.25`.
 
 | Phase | Hits: demo (classic) | What the player does | What the dragon does |
 |---|---|---|---|
 | 1 Fire `DragonFire` | 2 (3) | Shield (circle) at each breath | it lands and breathes again and again; every breath turned back chokes it (the recoil, `GetHit`), the next comes 2.5 s later; after its last it is stunned |
-| 2 Armour `DragonArmour` (an attack stage) | a plate, a slash, a plate: 3 steps (3 plates + 2 slashes, 5 steps) | Disintegration (zigzag) on its chest shatters the next group of plates (the model's plates in as many groups as plate steps); between them a **fire slash**: Shield (circle) throws it back | it sways; a slash (attack `Swipe`): it rears and raises a wing (the wind-up, 1.0 s, 1.8 s at the Hint speed; fire runs along the wing, its hand glows white-hot), then slashes and a crescent of fire flies at the ward (1.2 s, 2.0 s); thrown back it splashes off the armour (no damage); after the last plates it shrieks and takes off |
+| 2 Armour `DragonArmour` (an attack stage) | one plate: 1 step (3 plates + 2 slashes, 5 steps; 25-28 Nov: a plate, a slash, a plate) | Disintegration (zigzag) on its chest shatters the next group of plates (the model's plates in as many groups as plate steps: the demo's one step shatters them all); in classic between them a **fire slash**: Shield (circle) throws it back | it sways; a slash (attack `Swipe`; the demo's comes in the rage): it rears and raises a wing (the wind-up, 1.0 s, 1.8 s at the Hint speed; fire runs along the wing, its hand glows white-hot), then slashes and a crescent of fire flies at the ward (1.2 s, 2.0 s); thrown back it splashes off the armour (no damage); after the last plates it shrieks and takes off |
 | 3 Dive `DragonDive` | 1 (2) | Ignite (thrust) at the diving dragon | it circles and dives as before; a flare that is not the phase's last blinds it and it climbs to dive again; the last: it crash-lands in the yard (`LandBack`, a slam and dust), wounded: it limps from now on |
-| 4 Rage `DragonRage` | 3 (5) | read each attack's wind-up and answer it: Shield for a breath or a slash, Ignite for a dive | it rises in fury and attacks: the breath, the slash and the dive (a leap from the ground: `TakeOff`, straight up to the back of its circle, the bank, the dive) in an order shuffled per run (`[Quest] rage order: ...`; the last always a dive, no attack twice in a row, no dive first; `-quest-rage-order b,s,d` for tests, as many attacks as the plan's rage), each faster than the one before (x0.88 a step, never below x0.65; its timing borrowed from the attack's own phase row; at the Hint speed after a miss); a flare and it drops back to the ground before the next; the last dive's flare: blinded, it veers into the gatehouse and crashes |
+| 4 Rage `DragonRage` | 2 (5) | read each attack's wind-up and answer it: Shield for a breath or a slash, Ignite for a dive | it rises in fury and attacks: the demo's slash (the run's first slash, so at the Hint speed), then the dive; classic's breaths, slashes and dives (a dive is a leap from the ground: `TakeOff`, straight up to the back of its circle, the bank, the dive) in an order shuffled per run (`[Quest] rage order: ...`; the last always a dive, no attack twice in a row, no dive first; `-quest-rage-order b,s,d` for tests, as many attacks as the plan's rage), each faster than the one before (x0.88 a step, never below x0.65; its timing borrowed from the attack's own phase row; at the Hint speed after a miss); a flare and it drops back to the ground before the next; the last dive's flare: blinded, it veers into the gatehouse and crashes |
 | 5 Portcullis `DragonPortcullis` | 1 (1) | Disintegration (zigzag) on the chain that holds the portcullis (decision 48; Levitation, circle, before) | pinned and heaving; the chain breaks, the grate crashes down; it dies |
 
 - **The dives' variants** come from the plan: the demo's dive phase flies A (B on a retry) and the rage's leap C, the
@@ -929,8 +930,8 @@ logs one warning and plays the default. The plan in force is logged once at boot
 - **Its health** (`QuestEvents.BossHealth`, 1 to 0; `[Boss] health 0.82`): each step's success takes the step's
   `damage` (a field of `QuestStepEntry`), the plan's weight of its attack (0.06 a breath, 0.07 a plate, 0 a slash on
   the armour, 0.09 a dive, 0.06 each rage attack, 0.13 the portcullis) normalised so the steps of the phases the run
-  plays sum to 1 (classic's weights sum to 1 already). At the phases' starts: the demo 1.00, 0.82, 0.61, 0.47, 0.20;
-  classic 1.00, 0.82, 0.61, 0.43, 0.13; 0 when the grate lands. The boot line's numbers are the game's own sums
+  plays sum to 1 (classic's weights sum to 1 already). At the phases' starts: the demo 1.00, 0.77, 0.64, 0.47, 0.25
+  (25-28 Nov: 1.00, 0.82, 0.61, 0.47, 0.20); classic 1.00, 0.82, 0.61, 0.43, 0.13; 0 when the grate lands. The boot line's numbers are the game's own sums
   (`QuestDragon.HealthBefore`). On screen: "THE DRAGON" top left beside the card, an ember bar with a pale trail and a
   notch at each phase's start, and "Phase 2 of 5 · Its armour" under it (`QuestHud.Boss.cs`). On the box's matrix
   with `-quest-box wizard -quest-box-health`: `SHOW BAR n`.
@@ -939,13 +940,13 @@ logs one warning and plays the default. The plan in force is logged once at boot
   (`QuestStageRows.WardPerHit`). Top right: "YOUR WARD", four silver segments. At 0 the ward breaks: the player is
   knocked back (a white-gold flash, the crackle held, the view thrown back, a boom), no attack begins for 2 s
   (`KnockbackSeconds`), then the **current phase starts again** from its first step with the dragon's health of the
-  phase's start and the ward whole (`[Quest] DragonArmour starts again from step 1 of 3: the ward broke`; the
-  armour's plates are mended in a violet flash). Never game over. The ward is whole again at each phase's start.
+  phase's start and the ward whole (`[Quest] DragonArmour starts again from step 1 of 5: the ward broke` in classic;
+  the armour's plates are mended in a violet flash). Never game over. The ward is whole again at each phase's start.
 - **Help** is as before and runs **per hit** in these phases (the time ladder from each step's start, 10 / 22 s;
   misses per step; help carried forward one level below): slower wind-ups after a miss, near misses at `AimAnywhere`.
   Nothing ends a phase but the player's spells (decision 47). The attack after a knockback comes at the Hint speed.
 - **Enter (the operator) skips the whole current boss phase** (`[Quest] skip DragonRage Window (operator)`, then
-  `[Quest] skip: the whole of DragonRage (3 step(s) left)`; a one-step phase just ends); the steps left count as
+  `[Quest] skip: the whole of DragonRage (2 step(s) left)`; a one-step phase just ends); the steps left count as
   skipped on the end screen.
 - **Visible damage:** the plates shatter group by group and the bared furnace heart sheds embers; each flare tears its
   left wing (the hand droops, the outer finger hangs and trembles, smoke and embers trail from it); after the crash-
@@ -958,10 +959,11 @@ logs one warning and plays the default. The plan in force is logged once at boot
 - **The 7 m rule** holds on every path (the leap, the glide back to its landing, the crash-landing, the slash's
   turn of at most 16 degrees; since the plan also the climb back from any dive variant to any other, the veer at any
   pace, and the rise and veer from every stand mark): `QuestGameplaySelfTest` measures them with Dragon.fbx's mesh.
-- **Times** (the plain autopilot, `-quest-start-act 3`, the run to the end screen): the demo 91 s, classic 122 s
-  (25 Nov). Classic's phases (23 Nov): fire 21 s, armour 20 s, dive 14 s, rage 28 s, the portcullis 5 s, with the
-  3.5 s breathers: about 2 minutes from the landing to the death; a first-time player with a few misses 2.5-3.5
-  minutes. The demo drops 6 of the 16 spells.
+- **Times** (the plain autopilot, `-quest-start-act 3`, the run to the end screen): the demo 80 s (29 Nov; its fight
+  63 s from the landing to the death; 91 s with the 10 spells of 25 Nov), classic 122 s (25 Nov). Classic's phases
+  (23 Nov): fire 21 s, armour 20 s, dive 14 s, rage 28 s, the portcullis 5 s, with the 3.5 s breathers: about 2
+  minutes from the landing to the death; a first-time player with a few misses 2.5-3.5 minutes. The demo drops 9 of
+  the 16 spells.
 - **Events for the music and the effects:** each phase's `StageChanged` (Armour, Dive and Rage at their breather's
   start), every hit's `StepChanged` and `BossHealthChanged`, `WardChanged`, `DragonStateChanged(WindUp)` for every
   wind-up, `AttackStarted` / `AttackEnded` with the kinds `Breath`, `Swipe`, `Dive`.
@@ -1245,7 +1247,7 @@ numerals, the corridor's breach (or, in short, the patch that hides it), and whe
 | `-quest-dragon placeholder` | testing: the grey-box dragon instead of `Dragon.fbx` |
 | `-quest-start-act <2/3>` | testing: 2 = the far wall open, at the foot of the stair; 3 = the gate open, before the walk into the yard |
 | `-quest-budget <off/over>` | testing: `off` = no time budget; `over` = the budget's `budget behind` line from the first stage it can reach (2.9; it changes nothing in the game) |
-| `-quest-fight <demo/classic/spec>` | the dragon fight's plan (25 Nov 2026, 5.4a): default `demo` (10 spells); `classic` the long fight (16); or a spec such as `demo,rage=off` (QUEST-README "Changing the fight"). Logged at boot as `[Quest] fight plan: ...`; a bad spec: one warning, then the default. The laptop's launcher line takes it without a rebuild |
+| `-quest-fight <demo/classic/spec>` | the dragon fight's plan (25 Nov 2026, 5.4a): default `demo` (7 spells since 29 Nov 2026, 10 before); `classic` the long fight (16); or a spec such as `demo,rage=off` (QUEST-README "Changing the fight"). Logged at boot as `[Quest] fight plan: ...`; a bad spec: one warning, then the default. The laptop's launcher line takes it without a rebuild |
 
 No fake-mode key for the sideways swipe: the fake gestures are fixed to keys 1-4 in `Assets/KinectWand`, which only
 the `ArduinoLink` change may touch. The switch is tested with `-quest-shield swipe_side` and the autopilot, whose

@@ -31,9 +31,10 @@ public static partial class QuestGameplaySelfTest
         "demo,rage=off", "demo,armour=off,dive=off", "fire=b,armour=off,dive=d,rage=off", "fire=b,armour=off,dive=d,rage=d", "demo,dive=off,rage=sbbs.fixed",
         "demo,dive=off,rage=off", "demo,armour=off,dive=off,rage=off", "classic,armour=off,dive=off,rage=off",
         // other counts and orders: a slash first, a breath among the plates, three dives, variants per phase; a 1-plate
-        // armour and a 1-dive rage; the longest rage (a pool with one valid order) at another pace; 8 steps, 4 plates,
-        // the other knobs
-        "classic,fire=sb,armour=pbpsp,dive=ddd,rage=sbsbd,variants=ab/da", "demo,armour=p,rage=d", "demo,rage=bbbbsssd,rage.pace=0.9:0.7",
+        // armour and a 1-dive rage; the 10-spell demo of 25-29 Nov (its armour psp, its rage bsd); the longest rage (a
+        // pool with one valid order) at another pace; 8 steps, 4 plates, the other knobs
+        "classic,fire=sb,armour=pbpsp,dive=ddd,rage=sbsbd,variants=ab/da", "demo,armour=p,rage=d", "demo,armour=psp,rage=bsd",
+        "demo,rage=bbbbsssd,rage.pace=0.9:0.7",
         "demo,fire=bsbsbsbs,armour=pspspsp,react=2.5,fire.rest=3,armour.rest=1.5,variants=a",
     };
 
@@ -55,6 +56,7 @@ public static partial class QuestGameplaySelfTest
         { "demo,armour=off,dive=off,rage=off", "fire take-off-veer" },
         { "classic,armour=off,dive=off,rage=off", "fire take-off-veer" },
         { "demo,armour=p,dive=d,rage=d", "fire stun, armour take-off, dive crash-land, rage veer" },
+        { "demo,armour=p,dive=d,rage=sd", "fire stun, armour take-off, dive crash-land, rage veer" },
         { "fire=b,armour=off,dive=d,rage=d", "fire take-off, dive crash-land, rage veer" },
     };
 

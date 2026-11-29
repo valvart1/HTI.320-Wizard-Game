@@ -3,6 +3,8 @@
     Tests for WandBridge. The bridge is a .NET Framework exe (Microsoft.Kinect.dll needs that), which a
     net10.0 test project cannot reference. So the bridge's source files that do not touch the Kinect are
     compiled into this test project directly (the links below), and the tests use their internal classes.
+    (CalibrationWindow.cs and CalibratePointingCommand.cs need WinForms: not linked; their logic is in
+    CalibrationSession.cs and CalibrationRunner.cs, which are.)
     Run: kinect/tools/remote-build.sh <workspace> test WandBridge/Tests/WandBridge.Tests.csproj
   -->
   <PropertyGroup>
@@ -26,6 +28,8 @@
   <ItemGroup>
     <Compile Include="../BridgeLoop.cs" Link="Bridge/BridgeLoop.cs" />
     <Compile Include="../BridgePipeline.cs" Link="Bridge/BridgePipeline.cs" />
+    <Compile Include="../CalibrationRunner.cs" Link="Bridge/CalibrationRunner.cs" />
+    <Compile Include="../CalibrationSession.cs" Link="Bridge/CalibrationSession.cs" />
     <Compile Include="../ClassifierOption.cs" Link="Bridge/ClassifierOption.cs" />
     <Compile Include="../CommandLine.cs" Link="Bridge/CommandLine.cs" />
     <Compile Include="../ConsoleOutput.cs" Link="Bridge/ConsoleOutput.cs" />
@@ -37,6 +41,8 @@
     <Compile Include="../OfflineRecording.cs" Link="Bridge/OfflineRecording.cs" />
     <Compile Include="../PixelRayTable.cs" Link="Bridge/PixelRayTable.cs" />
     <Compile Include="../PlayerTracker.cs" Link="Bridge/PlayerTracker.cs" />
+    <Compile Include="../PointingAim.cs" Link="Bridge/PointingAim.cs" />
+    <Compile Include="../PointingFitCommand.cs" Link="Bridge/PointingFitCommand.cs" />
     <Compile Include="../RecordSummary.cs" Link="Bridge/RecordSummary.cs" />
     <Compile Include="../ReplayBodySource.cs" Link="Bridge/ReplayBodySource.cs" />
     <Compile Include="../StrokeExport.cs" Link="Bridge/StrokeExport.cs" />

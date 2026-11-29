@@ -32,14 +32,14 @@ namespace Wand.Gestures.Tests
         }
 
         [Fact]
-        public void Defaults_ZigzagAndSwipeUpFrom058_OthersFromMinConfidence()
+        public void Defaults_TheFourSpellsFrom050_OthersFromMinConfidence()
         {
             var options = new RecognizerOptions();
             Assert.Equal(0.65f, options.MinConfidence);
-            Assert.Equal(0.58f, options.MinConfidenceFor(SpellBook.Zigzag));
-            Assert.Equal(0.58f, options.MinConfidenceFor(SpellBook.SwipeUp));
-            Assert.Equal(0.65f, options.MinConfidenceFor(SpellBook.Thrust));
-            Assert.Equal(0.65f, options.MinConfidenceFor(SpellBook.Circle));
+            Assert.Equal(0.50f, options.MinConfidenceFor(SpellBook.Zigzag));
+            Assert.Equal(0.50f, options.MinConfidenceFor(SpellBook.SwipeUp));
+            Assert.Equal(0.50f, options.MinConfidenceFor(SpellBook.Thrust));
+            Assert.Equal(0.50f, options.MinConfidenceFor(SpellBook.Circle));
             Assert.Equal(0.65f, options.MinConfidenceFor("other"));
             Assert.Equal(0.65f, options.MinConfidenceFor(null));
             Assert.Equal(0.65f, new RecognizerOptions { GestureMinConfidence = null }.MinConfidenceFor(SpellBook.Zigzag));
@@ -74,7 +74,9 @@ namespace Wand.Gestures.Tests
             List<Vec3> path = Wobbly(line, new Vec3(1f, 0f, 0f), SpellBook.Thrust, out Classification probe);
             _output.WriteLine("probe: " + probe);
 
-            Classification c = Classify(WithNegative(), path, new RecognizerOptions { MaxTrim = 0 });
+            // Without a minimum of its own (the four spells all have one since 29 Nov), MinConfidence decides.
+            var noOwn = new RecognizerOptions { MaxTrim = 0, GestureMinConfidence = new Dictionary<string, float>() };
+            Classification c = Classify(WithNegative(), path, noOwn);
             Assert.Equal(SpellBook.Thrust, c.Gesture);
             Assert.False(c.Accepted, c.ToString());
         }

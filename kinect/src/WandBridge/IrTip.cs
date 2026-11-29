@@ -68,6 +68,39 @@ namespace WandBridge
         public const float ReachMargin = 0.05f;
 
         /// <summary>
+        /// The detector's MinReach (m) for wand pointing (run --aim pointing and calibrate-pointing): the library's 0.08 m
+        /// threw the tape away whenever the wand pointed near the Kinect, which is where the bottom of a TV above the
+        /// sensor is (29 Nov: the 37 cm wand aimed at the TV's bottom middle from 2.2 m looks 5-7 cm long in the image,
+        /// and that dot never saw the tape). Spots on the wrist (a watch) stay out through the pointer's 110 degree gate.
+        /// </summary>
+        public const float PointingMinReach = 0.03f;
+
+        /// <summary>
+        /// The wand length (m, hand joint -> tape's far end) for wand pointing when --wand-length is not given. The
+        /// detector's own length calibration does not suit pointing: aimed at a TV above the Kinect the wand points nearly
+        /// at the camera, the ray distance it measures stays short, and on 29 Nov it fell to its 0.25 m minimum during the
+        /// calibration while the game ran with 0.37 m, so the two placed the tip 12 cm apart. 0.33 m: the 95th percentile of
+        /// the hand's distance from the tape's ray in that evening's games (a 39.5 cm wand, its grip in the fist). With one
+        /// fixed length in both, the refit's leave-one-dot-out error fell from 7.2 to 6.2 cm.
+        /// </summary>
+        public const float PointingWandLength = 0.33f;
+
+        /// <summary>
+        /// The detector's settings for wand pointing: <paramref name="options"/> with <see cref="PointingMinReach"/> and, unless
+        /// --wand-length fixed one, the wand length <see cref="PointingWandLength"/>.
+        /// </summary>
+        public static IrTipOptions ForPointing(IrTipOptions options)
+        {
+            if (options != null)
+            {
+                options.MinReach = Math.Min(options.MinReach, PointingMinReach);
+                if (!options.FixedWandLength.HasValue)
+                    options.FixedWandLength = PointingWandLength;
+            }
+            return options;
+        }
+
+        /// <summary>
         /// The detector's settings: the library defaults, plus --wand-length (null = calibrate the length). The tape is at
         /// most the wand's length from the hand in the image, so a fixed length longer than the default search radius
         /// (MaxReach 0.45 m) opens the radius to the length plus <see cref="ReachMargin"/>; otherwise a longer wand would

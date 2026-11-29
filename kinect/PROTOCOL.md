@@ -43,17 +43,28 @@ the player's body is briefly lost (the bridge keeps the player for 0.5 s before 
 | `tracked` | `false` if the wand hand is not tracked this frame (also for one frame while a sudden jump of the hand joint is checked for being a Kinect glitch); `pos`/`dir`/`screen` then repeat the last good values (see below) |
 | `pos` | wand **tip** position, game space, meters |
 | `dir` | unit vector the wand points along, game space |
-| `screen` | the tip's position mapped to Unity viewport coords: `[0,0]` bottom-left, `[1,1]` top-right, clamped to 0..1 (see below) |
+| `screen` | the pointer in Unity viewport coords: `[0,0]` bottom-left, `[1,1]` top-right, clamped to 0..1; by default the tip's position in a box, with `--aim pointing` where the wand points on the TV (see below) |
 | `speed` | smoothed tip speed, m/s; `0` while `tracked` is `false` |
 
-`screen` is **not** where the wand points (no ray is cast). It is the tip's `x`/`y` in game space
-mapped linearly from a box in front of the player: `x` from -0.55 m (`0`) to +0.55 m (`1`) and `y`
-from -0.35 m (`0`) to +0.45 m (`1`), relative to the shoulder center. These are the defaults of
-`WandEstimatorOptions.ScreenMinX/MaxX/MinY/MaxY` in `Wand.Core`.
+`screen` depends on the bridge's `--aim` option; the message looks the same either way:
+
+- **`--aim box` (the default):** `screen` is **not** where the wand points (no ray is cast). It is the
+  tip's `x`/`y` in game space mapped linearly from a box in front of the player: `x` from -0.55 m (`0`)
+  to +0.55 m (`1`) and `y` from -0.35 m (`0`) to +0.45 m (`1`), relative to the shoulder center. These
+  are the defaults of `WandEstimatorOptions.ScreenMinX/MaxX/MinY/MaxY` in `Wand.Core`.
+- **`--aim pointing`:** `screen` is where the real wand points on the TV: the ray through the infrared
+  tape at the wand's tip (and the hand, head or elbow, whichever the calibration chose), met with the TV,
+  whose place the bridge's `calibrate-pointing` measured (`Wand.Core.Pointing`). While the tape is not
+  seen it holds the tape's last offset for a moment and then follows the forearm, so it does not jump.
+  Clamped to 0..1 (pointing past the edge gives the edge). While the pointer has no position (the body
+  missing for a moment) the last one is repeated; a new player starts at `[0.500,0.500]`. Only `screen`
+  changes: `tracked`, `pos`, `dir`, `speed` and all gesture messages are exactly those of `--aim box`.
+  Without a usable calibration file the bridge falls back to the box (it says so at start-up).
 
 Before the player's first tracked frame there are no good values to repeat yet (every new player
 starts fresh): `pos` is `[0.000,0.000,0.000]` (the shoulder center), `dir` is `[0.000,0.000,1.000]`
-(at the screen) and `screen` is where that point maps, `[0.500,0.438]` with the default box.
+(at the screen) and `screen` is where that point maps, `[0.500,0.438]` with the default box
+(`[0.500,0.500]` with `--aim pointing` until the pointer has a position).
 
 ### `cast_start` — the player started a gesture
 

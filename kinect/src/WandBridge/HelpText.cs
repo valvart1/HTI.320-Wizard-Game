@@ -37,6 +37,15 @@ COMMANDS
         --wand-length M     with --ir-tip or --ir-record: the wand's length from the hand to the
                             tape, in meters (0.2-0.8; default: measured while playing, starting at
                             0.37); over 0.40 it also widens the search for the tape around the hand
+        --aim A             the game's pointer, the ""screen"" field of the wand messages (see WAND
+                            POINTING below): 'box' (default) = the wand tip in a box in front of the
+                            shoulders, as always; 'pointing' = where the wand points on the TV, from
+                            the calibration file. The spells are exactly the same with both.
+                            Without --ir-tip/--ir-record, 'pointing' looks for the tape as --ir-record
+                            does (the tips aim the pointer only, the wand follows the arm)
+        --pointing FILE     the calibration made by calibrate-pointing (default
+                            C:\kinect\pointing\pointing.txt); implies --aim pointing. A missing or
+                            bad file: one warning, then the box pointer
         --record FILE       also save the raw session as a recording (FILE must not exist yet);
                             with --ir-tip or --ir-record each frame's tip is saved too. Ends with
                             the [summary] line (see SUMMARY LINE)
@@ -78,6 +87,9 @@ COMMANDS
         --loop              start again at the end (until Ctrl+C or --seconds)
         --ir-tip            the wand's direction from the tips recorded with the frames (a
                             recording made with --ir-tip or --ir-record; an error for one without)
+        --aim A, --pointing FILE   as for run; the recorded tips aim the pointer (also without
+                            --ir-tip, which lets them steer the wand too); without tips the pointer
+                            follows the arm
         --host, --port, --left-handed, --templates, --classifier, --model, --seconds,
         --swipe-from-rest, --verbose, --verbose-wand   as for run
       Long sensor stalls in the recording are shortened to 2 s (of recorded time).
@@ -125,6 +137,39 @@ COMMANDS
       movement is random but realistic and the same for the same seed (default 1). Use it with
       replay, eval or train to test everything without a Kinect.
 
+  calibrate-pointing [options]
+      The wand pointing calibration (see WAND POINTING): a full-screen window on the TV shows
+      dots, one at a time; point the real wand (tape at its tip) at each one until it is full.
+      A round is 13 dots (about 45 s); a dot whose tape was hidden most of the time is shown
+      again at the end. After each round all rounds so far are fitted, the result is shown and
+      the calibration is saved (the file there before the session is kept as FILE.bak). Then:
+      ENTER = another round (it asks to stand somewhere else, e.g. 1.5 m or 3 m from the TV),
+      T = test mode (a cursor where the wand points and a target to hold it on; ESC = back),
+      ESC = finish. Keys also work in the console window; Alt+F4 and Ctrl+C finish too.
+        --out FILE          where the calibration goes (default C:\kinect\pointing\pointing.txt)
+        --dir DIR           the session folder (default C:\kinect\class\recordings\pointing-YYYYMMDD);
+                            the files go to DIR\PERSON\calib-HHmmss.rec (every frame with its tip),
+                            .samples.tsv (the dots' frames), .dots.tsv (one row per dot), .pointing.txt
+        --person ID         the person (default: the next free pNN in DIR)
+        --screen-inches N   the TV's diagonal (default 65)
+        --left-handed       the wand is in the left hand
+        --display N         the window on display N (1 = the first in the list it prints; default:
+                            the primary display)
+        --no-test           no test mode
+        --auto              no keys needed: each round starts when the player has stood in front of the
+                            Kinect for 2 s, the grip changes from round to round, and it finishes by
+                            itself once the calibration is good (8 cm across the rounds) or after 5 rounds
+        --wand-length M, --skip-mic-check   as for run
+      Exit code 0 when a calibration was saved, 1 when none was, 4 when the infrared image could
+      not be opened (as with --ir-record).
+
+  pointing-fit SAMPLES_TSV... --out FILE [--predictions PRED_TSV] [--screen-inches N]
+      Fit the pointing again from saved samples files (any number of people and sessions, wildcards
+      allowed) and save the calibration to FILE (an existing one is kept as FILE.bak). Prints the
+      table of the aim models. --predictions also writes every sample with every model's (u, v)
+      and the chosen model (for kinect/ml/pointing). --screen-inches: default the samples' own
+      ""# screen_inches="", else 65.
+
   listen [--port P] [--seconds N]
       Debugging stand-in for Unity: prints every UDP message that arrives on port P
       (default 5065) and, at the end, counts by type and gaps in ""seq"". Do not run it while
@@ -166,6 +211,21 @@ INFRARED TIP (--ir-tip)
   be opened, or frames come without it (45 in a row), they stop with exit code 4 and write nothing,
   so a script can repeat the take without infrared. No frame at all in the first 10 s is not blamed
   on the infrared image (the command goes on as usual).
+
+WAND POINTING (--aim pointing, calibrate-pointing)
+  Normally the game's pointer (""screen"") is the wand tip's place in a fixed box in front of the
+  shoulders, not where the wand points. With --aim pointing it is where the real wand points on
+  the TV: the ray through the tape at the wand's tip (seen by the infrared camera) and the hand,
+  head or elbow, met with the TV, whose place the calibration found. While the tape is not seen,
+  the last tape-to-arm offset is held for 0.6 s and then blends into the forearm's direction, so
+  the pointer never jumps. The aim model (hand-tape, eye-tape, elbow-tape or forearm) is the one
+  that fitted the calibration's dots best. Only ""screen"" changes; ""pos"", ""dir"", ""tracked"",
+  ""speed"" and every spell are exactly those of --aim box. Every 5 s a line like
+    aim: tape 81% hold 7% arm 12% (5 s)
+  says where the pointer came from. If the infrared image cannot be opened, run --aim pointing
+  goes on with the pointer from the arm (never exit code 4 for that).
+  Calibrate once per setup (Kinect and TV in place) with calibrate-pointing; more rounds at
+  other distances make it better for everyone.
 
 SUMMARY LINE (record, run --record)
   The last line, on every way out (also after Ctrl+C, --seconds, exit code 4 or no frames):
@@ -221,11 +281,16 @@ EXAMPLES
   WandBridge eval recordings\*.rec --classifier ml        the trained model instead of templates
   WandBridge segments recordings\*.rec --out strokes.jsonl
   WandBridge listen --seconds 10                      (in a 2nd window, then replay something)
+  WandBridge calibrate-pointing                       the pointing calibration on the TV
+  WandBridge run --aim pointing                       the pointer = where the wand points
+  WandBridge run --aim pointing --pointing D:\cal\pointing.txt --record play.rec
+  WandBridge pointing-fit C:\kinect\class\recordings\pointing-20261129\p*\*.samples.tsv --out pointing.txt
 
 EXIT CODES
   0 ok, 1 error (file, sensor, network), 2 bad command line, 3 eval found a mismatch,
-  4 run/record with --ir-tip or --ir-record: the infrared image could not be opened or does not
-  arrive; nothing was recorded (repeat without infrared).
+  4 run/record with --ir-tip or --ir-record, calibrate-pointing: the infrared image could not be
+  opened or does not arrive; nothing was recorded (repeat without infrared).
+  calibrate-pointing: 0 = a calibration was saved, 1 = none was.
 ";
     }
 }

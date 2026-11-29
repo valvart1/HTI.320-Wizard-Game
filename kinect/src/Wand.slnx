@@ -9,5 +9,8 @@
     <Project Path="Wand.Gestures.Tests/Wand.Gestures.Tests.csproj" />
     <Project Path="WandBridge/Tests/WandBridge.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="PointingTool/PointingTool.csproj" />
+  </Folder>
   <Project Path="WandBridge/WandBridge.csproj" />
 </Solution>

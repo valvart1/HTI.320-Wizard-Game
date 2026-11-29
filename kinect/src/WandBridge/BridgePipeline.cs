@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Wand;
 using Wand.Core;
 using Wand.Core.IrTip;
+using Wand.Core.Pointing;
 using Wand.Gestures;
 
 namespace WandBridge
@@ -37,6 +38,15 @@ namespace WandBridge
         /// events are exactly those without infrared. False (the default, --ir-tip) = the tips steer the wand.
         /// </summary>
         public bool IrTipsRecordOnly { get; set; }
+
+        /// <summary>
+        /// --aim pointing: the calibration made by calibrate-pointing. The "screen" field of every wand message is then
+        /// where the wand points on the TV (Wand.Core.Pointing.PointingEstimator, fed with the player's body and the tip
+        /// from <see cref="IrTips"/> of every frame; without tips it follows the arm). Nothing else changes: the wand
+        /// estimator and the gesture recognizer get exactly what they get without it. Null (the default) = the box
+        /// pointer (--aim box), exactly as before.
+        /// </summary>
+        public PointingCalibration Pointing { get; set; }
 
         /// <summary>No frame for this long (while the sensor claims to be available) = stalled, seconds.</summary>
         public double StallTimeout { get; set; } = 1.0;
@@ -86,7 +96,9 @@ namespace WandBridge
     /// SensorFrame -> PlayerTracker (PlayerSelector) -> WandEstimator -> TemplateGestureRecognizer -> ProtocolWriter -> sinks.
     /// With --ir-tip (<see cref="PipelineSettings.IrTips"/>) the estimator also gets the tip that the infrared
     /// camera saw for the player in that frame; with --ir-record (<see cref="PipelineSettings.IrTipsRecordOnly"/>)
-    /// the tip is only looked up and kept for the recording.
+    /// the tip is only looked up and kept for the recording. With --aim pointing (<see cref="PipelineSettings.Pointing"/>)
+    /// the PointingEstimator gets the same body and tip and replaces the wand message's "screen" field, after the
+    /// recognizer has had the pose, so the gestures never see it.
     /// <para>
     /// No clocks or threads in here: the caller passes "now" (seconds since the bridge started, the
     /// protocol's "t"), so exactly the same code runs live, from a replay and offline in "eval".
@@ -111,6 +123,10 @@ namespace WandBridge
         private readonly WandEstimator _estimator;
         private readonly TemplateGestureRecognizer _recognizer;
         private readonly IrTipLog _irTipLog;
+        private readonly PointingEstimator _pointer;   // --aim pointing, else null
+        private readonly AimLog _aimLog;
+        private float _screenX = 0.5f, _screenY = 0.5f; // --aim pointing: the pointer sent last (held while it has none)
+        private int _pointingErrors;
 
         private bool _sensorUp;
         private double _lastFrameAt = double.NegativeInfinity;
@@ -135,6 +151,11 @@ namespace WandBridge
             };
             if (_settings.IrTips != null)
                 _irTipLog = new IrTipLog();
+            if (_settings.Pointing != null)
+            {
+                _pointer = new PointingEstimator(_settings.Pointing);
+                _aimLog = new AimLog();
+            }
         }
 
         /// <summary>A spell/cast message went out (after the cast_start/result pairing checks). Time = now.</summary>
@@ -145,6 +166,9 @@ namespace WandBridge
 
         /// <summary>The sensor came back (true) or went away / stalled (false): (now, up).</summary>
         public event Action<double, bool> SensorChanged;
+
+        /// <summary>A problem worth a line that did not stop anything (--aim pointing: the pointer failed for a frame).</summary>
+        public event Action<string> Warning;
 
         public TemplateGestureRecognizer Recognizer => _recognizer;
         public bool IsReplay => _settings.Replay;
@@ -164,6 +188,15 @@ namespace WandBridge
         /// player body in it, nothing to look in, or no --ir-tip). run --record saves it with the frame.
         /// </summary>
         public IrTipObservation? LastIrTip { get; private set; }
+
+        /// <summary>--aim pointing: where the pointer came from, for the log lines (null with the box pointer).</summary>
+        public AimLog AimLog => _aimLog;
+
+        /// <summary>--aim pointing: the PointingEstimator's output for the latest frame with the player (default otherwise).</summary>
+        public PointingOutput LastPointing { get; private set; }
+
+        /// <summary>--aim pointing: frames in which the pointer threw (the last pointer position was sent instead).</summary>
+        public int PointingErrors => _pointingErrors;
 
         /// <summary>Frames per second measured for the latest status message.</summary>
         public float Fps { get; private set; }
@@ -213,6 +246,7 @@ namespace WandBridge
 
             // During the grace period the estimator gets null and reports Tracked = false.
             WandPose pose;
+            IrTipObservation? tip = null;
             if (_settings.IrTips == null)
             {
                 pose = _estimator.Update(frame.Time, body);
@@ -221,7 +255,6 @@ namespace WandBridge
             {
                 // --ir-tip: the tape seen near the player's wand hand gives the wand's direction (null = not seen).
                 // --ir-record: the same tip is looked up and kept for the recording, but the estimator never sees it.
-                IrTipObservation? tip = null;
                 if (body != null)
                 {
                     tip = _settings.IrTips.TipFor(frame, body, _estimator.HandJoint);
@@ -234,9 +267,77 @@ namespace WandBridge
             IReadOnlyList<GestureEvent> events = _recognizer.Update(pose);
 
             pose.Time = now; // the protocol's "t" is bridge time, not the sensor's clock
+            if (_pointer != null)
+                AimPointer(ref pose, frame.Time, body, tip); // after the recognizer: only the message changes
             Send(_writer.Wand(pose));
             WandMessages++;
             SendGestureEvents(events, now);
+        }
+
+        /// <summary>
+        /// --aim pointing: the "screen" field becomes where the wand points (clamped to 0..1), and "dir"/"pos" turn toward
+        /// it (<see cref="AimWandAtPointer"/>); "tracked" and "speed" stay the wand estimator's. While the pointer has no position (no body during the grace period, a
+        /// failure), the last one is sent again (the screen centre before the first). An exception in the pointer only
+        /// costs that frame's pointer: the player's turn and the gesture in progress go on.
+        /// </summary>
+        private void AimPointer(ref WandPose pose, double sensorTime, BodyFrame body, IrTipObservation? tip)
+        {
+            PointingOutput output;
+            try
+            {
+                output = body != null
+                    ? _pointer.Update(AimInput.From(sensorTime, body, tip, _settings.LeftHanded))
+                    : _pointer.NoBody(sensorTime);
+            }
+            catch (Exception ex) when (!(ex is OutOfMemoryException))
+            {
+                _pointingErrors++;
+                if (_pointingErrors <= 3)
+                    Warning?.Invoke("aim: the pointer failed for a frame (" + ex.GetType().Name + ": " + ex.Message + "); the last pointer position was sent.");
+                else if (_pointingErrors == 4)
+                    Warning?.Invoke("aim: more pointer failures; they are only counted from now on.");
+                output = new PointingOutput { Tracked = false, U = _screenX, V = _screenY, Source = PointingSource.None };
+                try { _pointer.Reset(); } catch (Exception) { }
+            }
+            LastPointing = output;
+            _aimLog.Add(output.Tracked ? output.Source : PointingSource.None);
+            if (output.Tracked && PointingAim.IsFinite(output.U) && PointingAim.IsFinite(output.V))
+            {
+                _screenX = PointingAim.Clamp01(output.U);
+                _screenY = PointingAim.Clamp01(output.V);
+            }
+            pose.ScreenX = _screenX;
+            pose.ScreenY = _screenY;
+            if (body != null && output.Tracked)
+                AimWandAtPointer(ref pose, body, output);
+        }
+
+        /// <summary>
+        /// --aim pointing: the message's "dir" turns from the hand toward the pointer's point on the TV, and "pos" (the tip)
+        /// moves with it (the estimator's smoothed hand + dir * its wand length), so the game's wand tilts with the real
+        /// wand (the wrist) and agrees with the pointer. Before (29 Nov) both came from the forearm alone and the drawn wand
+        /// ignored the wrist. The recognizer has already seen the estimator's pose: spells do not change.
+        /// </summary>
+        private void AimWandAtPointer(ref WandPose pose, BodyFrame body, PointingOutput output)
+        {
+            if (!pose.Tracked || !PointingAim.IsFinite(output.U) || !PointingAim.IsFinite(output.V))
+                return;
+            JointSample hand = body[_settings.LeftHanded ? JointId.HandLeft : JointId.HandRight];
+            JointSample shoulder = body[JointId.SpineShoulder];
+            if (hand.State == TrackingLevel.NotTracked || !hand.Position.IsFinite)
+                return;
+            Vec3 target = _pointer.Calibration.Screen.PointAt(output.U, output.V);
+            Vec3 d = target - hand.Position;
+            float len = d.Length;
+            if (!(len > 0.05f) || float.IsInfinity(len))
+                return;
+            Vec3 direction = WandEstimator.ToGameDirection(d * (1f / len));
+            float wandLength = _estimator.Options.WandLength;
+            Vec3 handGame = pose.Position - pose.Direction * wandLength;   // the estimator's smoothed hand
+            if (!handGame.IsFinite)
+                handGame = WandEstimator.ToGameSpace(hand.Position, shoulder.Position);
+            pose.Direction = direction;
+            pose.Position = handGame + direction * wandLength;
         }
 
         /// <summary>
@@ -288,6 +389,7 @@ namespace WandBridge
                 _tracker.Reset();
                 _estimator.Reset();
                 _recognizer.Reset();
+                ResetPointer();
             }
         }
 
@@ -305,6 +407,7 @@ namespace WandBridge
         {
             _estimator.Reset();
             _recognizer.Reset();
+            ResetPointer();
             _playerPresent = true;
             _playerId = trackingId;
             Send(_writer.Player(now, true, trackingId));
@@ -323,6 +426,7 @@ namespace WandBridge
                 // Even if closing the cast threw, Unity must hear that the player is gone.
                 _estimator.Reset();
                 _recognizer.Reset();
+                ResetPointer();
                 _playerPresent = false;
                 Send(_writer.Player(now, false, _playerId));
                 PlayerMessages++;
@@ -360,6 +464,17 @@ namespace WandBridge
                     Duration = (float)Math.Max(0, now - _castStartedAt),
                 },
             }, now);
+        }
+
+        /// <summary>--aim pointing: a new player (or none) starts with a fresh pointer at the screen centre.</summary>
+        private void ResetPointer()
+        {
+            if (_pointer == null)
+                return;
+            _screenX = 0.5f;
+            _screenY = 0.5f;
+            LastPointing = default(PointingOutput);
+            try { _pointer.Reset(); } catch (Exception) { }
         }
 
         private void SendGestureEvents(IReadOnlyList<GestureEvent> events, double now)
