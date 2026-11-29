@@ -12,14 +12,39 @@ using static System.FormattableString;
 
 namespace WandBridge
 {
+    /// <summary>
+    /// What run and record need from the live sensor. <see cref="KinectLiveSensor"/> is the real Kinect (Program.cs
+    /// passes it); the tests pass stand-ins, so this file has no Kinect code and runs in the tests.
+    /// </summary>
+    internal interface ILiveSensor
+    {
+        /// <summary>Before the sensor is opened: the Windows 11 microphone check (see <see cref="KinectMicCheck"/>).</summary>
+        void CheckMicrophone(ConsoleOutput console);
+
+        /// <summary>The body source without infrared.</summary>
+        IBodySource OpenBodies(Action<string> log);
+
+        /// <summary>The body source that also reads the infrared image and looks for the tape; throws if it cannot be opened.</summary>
+        IInfraredBodySource OpenInfrared(IrTipOptions options, Action<string> log);
+
+        /// <summary>The sensor's own problems at the end of run and record (only when there were any).</summary>
+        void PrintErrors(ConsoleOutput console, IBodySource source);
+    }
+
     /// <summary>The real-time commands: run (live Kinect), replay (a recording) and record.</summary>
     internal static class LiveCommands
     {
         public const string DefaultHost = "127.0.0.1";
         public const int DefaultPort = 5065;
 
+        /// <summary>
+        /// Exit code of run and record with --ir-tip or --ir-record when the infrared image cannot be opened or never
+        /// arrives (see <see cref="IrStartCheck"/>). Nothing was recorded then: the caller can repeat without infrared.
+        /// </summary>
+        public const int NoInfraredExitCode = 4;
+
         /// <summary>run: live Kinect -> Unity, optionally also saving the raw session (--record).</summary>
-        public static int Run(CommandLine cmd, CancellationToken token, Stopwatch clock)
+        public static int Run(CommandLine cmd, CancellationToken token, Stopwatch clock, ILiveSensor sensor)
         {
             // Check the whole command line before opening the Kinect.
             var console = new ConsoleOutput();
@@ -27,46 +52,70 @@ namespace WandBridge
             string recordPath = cmd.GetString("record", null);
             if (recordPath != null)
                 CheckNewFile(recordPath);
+            List<KeyValuePair<string, string>> meta = cmd.GetMeta();
             GestureTemplates templates = LoadTemplates(cmd);
             IStrokeClassifier classifier = ClassifierOption.Load(cmd, templates);
             bool leftHanded = cmd.Has("left-handed");
+            IrMode irMode = cmd.GetIrMode();
             IrTipOptions irTip = ReadIrTipOptions(cmd);
-            CheckKinectMicrophone(cmd, console);
 
-            int recordedFrames;
-            using (UdpMessageSink udp = CreateUdp(cmd, console))
-            using (IBodySource source = OpenKinect(irTip, console))
-            using (RecordingWriter recorder = recordPath == null ? null : new RecordingWriter(recordPath, RecordingMetadata(null, leftHanded, "run", irTip)))
+            // run --record ends with the [summary] line, whichever way it ends from here on.
+            RecordSummary summary = recordPath != null ? new RecordSummary() : null;
+            try
             {
-                var pipeline = new BridgePipeline(
-                    new PipelineSettings
+                CheckKinectMicrophone(cmd, console, sensor);
+                int recordedFrames;
+                using (UdpMessageSink udp = CreateUdp(cmd, console))
+                {
+                    IBodySource source = OpenLive(sensor, irTip, console, clock, token);
+                    if (source == null)
+                        return NoInfraredExitCode; // nothing written: the recording is only created below
+                    using (source)
+                    using (RecordingWriter recorder = recordPath == null ? null : new RecordingWriter(recordPath, RecordingMetadata(null, leftHanded, "run", irTip, irMode, meta)))
                     {
-                        LeftHanded = leftHanded, Templates = templates, StrokeClassifier = classifier, SwipeFromRest = cmd.Has("swipe-from-rest"),
-                        IrTips = irTip != null ? (IIrTipProvider)source : null,
-                    },
-                    Sinks(udp, cmd, console));
-                console.Line("WandBridge: live Kinect -> UDP " + udp.Target + ", " + Describe(leftHanded, templates, cmd, classifier) + ".");
-                if (irTip != null)
-                    console.Line(IrTipStartLine(irTip));
-                if (recorder != null)
-                    console.Line("Recording the raw session to " + recordPath + (irTip != null ? ", with the infrared tips." : "."));
-                console.Line(StopHint(seconds));
+                        var pipeline = new BridgePipeline(
+                            new PipelineSettings
+                            {
+                                LeftHanded = leftHanded, Templates = templates, StrokeClassifier = classifier, SwipeFromRest = cmd.Has("swipe-from-rest"),
+                                IrTips = irTip != null ? (IIrTipProvider)source : null, IrTipsRecordOnly = irMode == IrMode.Record,
+                            },
+                            Sinks(udp, cmd, console));
+                        console.Line("WandBridge: live Kinect -> UDP " + udp.Target + ", " + Describe(leftHanded, templates, cmd, classifier) + ".");
+                        if (irTip != null)
+                            console.Line(IrTipStartLine(irTip, irMode));
+                        if (recorder != null)
+                            console.Line("Recording the raw session to " + recordPath + (irTip != null ? ", with the infrared tips." : "."));
+                        console.Line(StopHint(seconds));
 
-                var loop = new BridgeLoop(source, pipeline, console, clock) { Recorder = recorder, RecordIrTips = irTip != null, StopAfter = seconds };
-                loop.Run(token);
-                PrintSummary(console, loop, pipeline, udp);
-                PrintKinectErrors(console, source);
-                recordedFrames = recorder?.FrameCount ?? 0;
+                        var loop = new BridgeLoop(source, pipeline, console, clock) { Recorder = recorder, RecordIrTips = irTip != null };
+                        loop.StopAfter = StopAfterFromNow(clock, seconds);
+                        loop.Run(token);
+                        PrintSummary(console, loop, pipeline, udp);
+                        sensor.PrintErrors(console, source);
+                        recordedFrames = recorder?.FrameCount ?? 0;
+                        summary?.TakeFrom(pipeline, recordedFrames);
+                    }
+                }
+
+                if (recordPath != null)
+                {
+                    if (recordedFrames > 0)
+                    {
+                        console.Line(Invariant($"Saved {recordedFrames} frames to {recordPath}."));
+                        summary.File = recordPath;
+                    }
+                    else
+                    {
+                        DeleteEmptyRecording(recordPath, console);
+                    }
+                }
+                return 0;
             }
-
-            if (recordPath != null)
+            finally
             {
-                if (recordedFrames > 0)
-                    console.Line(Invariant($"Saved {recordedFrames} frames to {recordPath}."));
-                else
-                    DeleteEmptyRecording(recordPath, console);
+                if (summary != null)
+                    console.Line(summary.Line());
             }
-            return 0;
         }
 
         /// <summary>replay: the same pipeline as run, but the frames come from a recording in real time.</summary>
@@ -98,7 +147,11 @@ namespace WandBridge
                 console.Line(Invariant($"WandBridge: replaying {path} ({source.FrameCount} frames, {source.Duration:F1} s recorded{label}) -> UDP {udp.Target}, ")
                              + Describe(leftHanded, templates, cmd, classifier) + Invariant($", speed {speed:0.##}") + (source.Loop ? ", looping" : "") + ".");
                 if (irTip)
+                {
                     console.Line(Invariant($"Infrared tip: the wand direction comes from the tips recorded with the frames (--ir-tip, {source.IrTipCount} frames have one); a line every 5 s says how often the tape was seen."));
+                    if (IrTipSettings.WasRecordOnly(source.Metadata))
+                        console.Line("Note: this recording was made with --ir-record, so live the tips did not steer the wand; here they do.");
+                }
                 if (source.TruncatedLastLine)
                     console.Line("Note: the last line of the recording was cut off and is skipped.");
                 if (source.FrameCount == 0)
@@ -113,7 +166,7 @@ namespace WandBridge
         }
 
         /// <summary>record: saves raw Kinect frames with a label; the recognizer runs along as feedback (no UDP).</summary>
-        public static int Record(CommandLine cmd, CancellationToken token, Stopwatch clock)
+        public static int Record(CommandLine cmd, CancellationToken token, Stopwatch clock, ILiveSensor sensor)
         {
             // Check the whole command line before opening the Kinect.
             var console = new ConsoleOutput();
@@ -124,72 +177,96 @@ namespace WandBridge
             IStrokeClassifier classifier = ClassifierOption.Load(cmd, templates);
             bool leftHanded = cmd.Has("left-handed");
 
+            IrMode irMode = cmd.GetIrMode();
+            IrTipOptions irTip = ReadIrTipOptions(cmd);
+            List<KeyValuePair<string, string>> meta = cmd.GetMeta();
+
+            // The label: --label, else a --meta gesture= (thrust-hip.rec with gesture=thrust is a thrust), else the file name.
             var known = OfflineRecording.BuiltInGestures.Concat(templates?.Gestures ?? new string[0]).ToList();
+            string metaGesture = meta.Where(p => p.Key.Equals("gesture", StringComparison.OrdinalIgnoreCase) && p.Value.Length > 0)
+                                     .Select(p => p.Value).FirstOrDefault();
             string label = cmd.GetString("label", null)
+                           ?? metaGesture
                            ?? OfflineRecording.GestureName(Path.GetFileNameWithoutExtension(path), known);
             if (label.Length == 0 || label.Any(char.IsWhiteSpace))
-                throw new UsageException("--label must be one word without spaces, e.g. circle or swipe_up");
-            IrTipOptions irTip = ReadIrTipOptions(cmd);
-            CheckKinectMicrophone(cmd, console);
+                throw new UsageException(cmd.HasValue("label") || metaGesture == null
+                    ? "--label must be one word without spaces, e.g. circle or swipe_up"
+                    : "--meta gesture= must be one word without spaces (it is the recording's label unless --label is given)");
 
-            int frames;
-            long playerFrames;
-            bool recorderFailed;
-            using (IBodySource source = OpenKinect(irTip, console))
-            using (var recorder = new RecordingWriter(path, RecordingMetadata(label, leftHanded, "record", irTip)))
+            // From here on, whichever way record ends, its last line is the [summary] line.
+            var summary = new RecordSummary();
+            try
             {
-                var sinks = new List<IMessageSink>();
-                if (cmd.Has("verbose") || cmd.Has("verbose-wand"))
-                    sinks.Add(new ConsoleMessageSink(console, cmd.Has("verbose-wand")));
-                var pipeline = new BridgePipeline(new PipelineSettings
+                CheckKinectMicrophone(cmd, console, sensor);
+                IBodySource source = OpenLive(sensor, irTip, console, clock, token);
+                if (source == null)
+                    return NoInfraredExitCode; // nothing written: the recording is only created below
+
+                int frames;
+                long playerFrames;
+                bool recorderFailed;
+                using (source)
+                using (var recorder = new RecordingWriter(path, RecordingMetadata(label, leftHanded, "record", irTip, irMode, meta)))
                 {
-                    LeftHanded = leftHanded, Templates = templates, StrokeClassifier = classifier, SwipeFromRest = cmd.Has("swipe-from-rest"),
-                    IrTips = irTip != null ? (IIrTipProvider)source : null,
-                }, sinks);
+                    var sinks = new List<IMessageSink>();
+                    if (cmd.Has("verbose") || cmd.Has("verbose-wand"))
+                        sinks.Add(new ConsoleMessageSink(console, cmd.Has("verbose-wand")));
+                    var pipeline = new BridgePipeline(new PipelineSettings
+                    {
+                        LeftHanded = leftHanded, Templates = templates, StrokeClassifier = classifier, SwipeFromRest = cmd.Has("swipe-from-rest"),
+                        IrTips = irTip != null ? (IIrTipProvider)source : null, IrTipsRecordOnly = irMode == IrMode.Record,
+                    }, sinks);
 
-                console.Line("WandBridge: recording '" + label + "' to " + path + " (" + Describe(leftHanded, templates, cmd, classifier) + ").");
-                if (irTip != null)
-                    console.Line(IrTipStartLine(irTip) + " The tips are saved with the frames.");
-                if (!known.Contains(label))
-                    console.Line("Note: '" + label + "' is not a known gesture yet; 'train' will add it as a new one.");
-                console.Line("Do the gesture several times, holding the wand still for a moment before and after each one,");
-                console.Line("and move back to the start slowly. Recognized spells are shown as feedback. " + StopHint(seconds));
+                    console.Line("WandBridge: recording '" + label + "' to " + path + " (" + Describe(leftHanded, templates, cmd, classifier) + ").");
+                    if (irTip != null)
+                        console.Line(IrTipStartLine(irTip, irMode) + " The tips are saved with the frames.");
+                    if (!known.Contains(label))
+                        console.Line("Note: '" + label + "' is not a known gesture yet; 'train' will add it as a new one.");
+                    console.Line("Do the gesture several times, holding the wand still for a moment before and after each one,");
+                    console.Line("and move back to the start slowly. Recognized spells are shown as feedback. " + StopHint(seconds));
 
-                var loop = new BridgeLoop(source, pipeline, console, clock)
+                    var loop = new BridgeLoop(source, pipeline, console, clock)
+                    {
+                        Recorder = recorder,
+                        RecordIrTips = irTip != null,
+                        StopOnRecorderError = true,
+                    };
+                    loop.StopAfter = StopAfterFromNow(clock, seconds);
+                    loop.Run(token);
+                    PrintSummary(console, loop, pipeline, null);
+                    if (irTip != null)
+                        sensor.PrintErrors(console, source); // (record never printed the body reader's errors)
+                    frames = recorder.FrameCount;
+                    playerFrames = pipeline.PlayerFrames;
+                    recorderFailed = loop.RecorderFailed;
+                    summary.TakeFrom(pipeline, frames);
+                }
+
+                if (frames == 0)
                 {
-                    Recorder = recorder,
-                    RecordIrTips = irTip != null,
-                    StopOnRecorderError = true,
-                    StopAfter = seconds,
-                };
-                loop.Run(token);
-                PrintSummary(console, loop, pipeline, null);
-                if (irTip != null)
-                    PrintKinectErrors(console, source); // (record never printed the body reader's errors)
-                frames = recorder.FrameCount;
-                playerFrames = pipeline.PlayerFrames;
-                recorderFailed = loop.RecorderFailed;
-            }
-
-            if (frames == 0)
-            {
-                // A file with only the header is useless and would block a retry with the same name.
-                DeleteEmptyRecording(path, console);
-                console.Error("No frames were recorded. Is the Kinect connected (try KinectCheck)?");
-                return 1;
-            }
-            console.Line(Invariant($"Saved {frames} frames to {path}."));
-            if (recorderFailed)
-                return 1;
-            if (playerFrames == 0)
-            {
-                console.Error("Warning: nobody was tracked in any frame, so this recording is of no use for train or eval.");
-                console.Error("Stand 1-3.5 m in front of the sensor (at most 1 m to the side), facing it, and check that your body is shown in KinectCheck.");
+                    // A file with only the header is useless and would block a retry with the same name.
+                    DeleteEmptyRecording(path, console);
+                    console.Error("No frames were recorded. Is the Kinect connected (try KinectCheck)?");
+                    return 1;
+                }
+                summary.File = path;
+                console.Line(Invariant($"Saved {frames} frames to {path}."));
+                if (recorderFailed)
+                    return 1;
+                if (playerFrames == 0)
+                {
+                    console.Error("Warning: nobody was tracked in any frame, so this recording is of no use for train or eval.");
+                    console.Error("Stand 1-3.5 m in front of the sensor (at most 1 m to the side), facing it, and check that your body is shown in KinectCheck.");
+                    return 0;
+                }
+                console.Line(Invariant($"A player was tracked in {playerFrames} of {frames} frames."));
+                console.Line("Next: WandBridge eval " + path + "   or   WandBridge train my_templates.txt " + path);
                 return 0;
             }
-            console.Line(Invariant($"A player was tracked in {playerFrames} of {frames} frames."));
-            console.Line("Next: WandBridge eval " + path + "   or   WandBridge train my_templates.txt " + path);
-            return 0;
+            finally
+            {
+                console.Line(summary.Line());
+            }
         }
 
         // ------------------------------------------------------------ shared helpers
@@ -199,11 +276,11 @@ namespace WandBridge
         /// microphone, which on Windows 11 make the Kinect stall every 10-15 s (see <see cref="KinectMicCheck"/>).
         /// Only prints; never stops the bridge. --skip-mic-check leaves it out.
         /// </summary>
-        private static void CheckKinectMicrophone(CommandLine cmd, ConsoleOutput console)
+        private static void CheckKinectMicrophone(CommandLine cmd, ConsoleOutput console, ILiveSensor sensor)
         {
             if (cmd.Has("skip-mic-check"))
                 return;
-            KinectMicCheck.Run(() => new WindowsAudioEndpoints(), KinectMicCheck.DefaultTimeout, console.Line, console.Error);
+            sensor.CheckMicrophone(console);
         }
 
         /// <summary>
@@ -236,37 +313,83 @@ namespace WandBridge
             }
         }
 
-        /// <summary>--ir-tip (run, record): the infrared tip detector's settings, with --wand-length; null without --ir-tip.</summary>
+        /// <summary>--ir-tip or --ir-record (run, record): the infrared tip detector's settings, with --wand-length; null without either.</summary>
         private static IrTipOptions ReadIrTipOptions(CommandLine cmd)
         {
-            float? wandLength = cmd.GetWandLength(); // also refuses --wand-length without --ir-tip
-            return cmd.Has("ir-tip") ? IrTipSettings.DetectorOptions(wandLength) : null;
+            float? wandLength = cmd.GetWandLength(); // also refuses --wand-length without --ir-tip/--ir-record
+            return cmd.GetIrMode() != IrMode.Off ? IrTipSettings.DetectorOptions(wandLength) : null;
         }
 
         /// <summary>
-        /// Opens the live Kinect: the body reader as always, or with --ir-tip (<paramref name="irTip"/> not null)
-        /// the reader that also delivers the infrared image and looks for the wand's tape in it.
+        /// Opens the live Kinect: the body reader as always, or with --ir-tip / --ir-record (<paramref name="irTip"/>
+        /// not null) the reader that also delivers the infrared image, checked with <see cref="IrStartCheck"/> before
+        /// anything is written. Null when the infrared image cannot be opened or never arrives: the reason has been
+        /// printed and the caller returns <see cref="NoInfraredExitCode"/>.
         /// </summary>
-        private static IBodySource OpenKinect(IrTipOptions irTip, ConsoleOutput console) =>
-            irTip == null ? (IBodySource)new KinectBodySource(console.Error) : new KinectIrBodySource(irTip, console.Error);
-
-        private static string IrTipStartLine(IrTipOptions irTip) =>
-            "Infrared tip: " + IrTipSettings.DescribeLive(irTip) + "; a line every 5 s says how often the tape is seen.";
-
-        /// <summary>The Kinect's own problems at the end of run and record (only when there were any).</summary>
-        private static void PrintKinectErrors(ConsoleOutput console, IBodySource source)
+        internal static IBodySource OpenLive(ILiveSensor sensor, IrTipOptions irTip, ConsoleOutput console, Stopwatch clock,
+            CancellationToken token, IrStartCheck check = null)
         {
-            if (source is KinectBodySource body && body.ReadErrors > 0)
-                console.Line("Kinect frame read errors (skipped frames): " + body.ReadErrors);
-            if (source is KinectIrBodySource ir)
+            if (irTip == null)
+                return sensor.OpenBodies(console.Error);
+
+            IInfraredBodySource source;
+            try
             {
-                if (ir.ReadErrors > 0)
-                    console.Line("Kinect frame read errors (skipped frames): " + ir.ReadErrors);
-                if (ir.FramesWithoutInfrared > 0)
-                    console.Line("Frames without an infrared image (no tip in them): " + ir.FramesWithoutInfrared);
-                if (ir.TipErrors > 0)
-                    console.Line("Infrared tip searches that failed (the skeleton alone was used): " + ir.TipErrors);
+                source = sensor.OpenInfrared(irTip, console.Error);
+                if (source == null)
+                    throw new InvalidOperationException("no infrared source");
             }
+            catch (Exception ex) when (!(ex is OutOfMemoryException))
+            {
+                console.Error("error: the Kinect's infrared image could not be opened (" + ex.GetType().Name + ": " + ex.Message + ").");
+                console.Error(NoInfraredHint);
+                return null;
+            }
+
+            try
+            {
+                // --seconds counts from the start of the loop (StopAfterFromNow), so the check is bounded only by its own timeout.
+                IrStartResult start = (check ?? new IrStartCheck()).Wait(source, () => clock.Elapsed.TotalSeconds, token, null);
+                if (start.Outcome == IrStartOutcome.Failed)
+                {
+                    console.Error("error: no infrared image: " + start.Message + ".");
+                    console.Error(NoInfraredHint);
+                    source.Dispose();
+                    return null;
+                }
+                if (start.Message != null)
+                    console.Line("Note: " + start.Message + ".");
+                return source;
+            }
+            catch
+            {
+                source.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// run/record --seconds N: the bridge time at which the loop stops, N seconds from now (just before the loop
+        /// starts). So opening the Kinect and the infrared start check do not come out of a take's length.
+        /// </summary>
+        internal static double? StopAfterFromNow(Stopwatch clock, double? seconds) =>
+            seconds.HasValue ? clock.Elapsed.TotalSeconds + seconds.Value : (double?)null;
+
+        private const string NoInfraredHint =
+            "Nothing was recorded (exit code 4). Repeat without --ir-record / --ir-tip to use the skeleton alone.";
+
+        private static string IrTipStartLine(IrTipOptions irTip, IrMode mode) =>
+            "Infrared tip: " + IrTipSettings.DescribeLive(irTip, mode) + "; a line every 5 s says how often the tape is seen.";
+
+        /// <summary>The infrared reader's problems at the end of run and record (only when there were any).</summary>
+        internal static void PrintInfraredErrors(ConsoleOutput console, IInfraredBodySource ir)
+        {
+            if (ir.ReadErrors > 0)
+                console.Line("Kinect frame read errors (skipped frames): " + ir.ReadErrors);
+            if (ir.FramesWithoutInfrared > 0)
+                console.Line("Frames without an infrared image (no tip in them): " + ir.FramesWithoutInfrared);
+            if (ir.TipErrors > 0)
+                console.Line("Infrared tip searches that failed (the skeleton alone was used): " + ir.TipErrors);
         }
 
         /// <summary>Loads a recording for replay; a bad file gives an error with the file name.</summary>
@@ -283,10 +406,12 @@ namespace WandBridge
         }
 
         /// <summary>
-        /// The metadata stored at the top of a recording made by the bridge. With --ir-tip (<paramref name="irTip"/>
-        /// not null) also "ir_tip=on" and a fixed --wand-length; without it exactly as before.
+        /// The metadata stored at the top of a recording made by the bridge. With --ir-tip or --ir-record
+        /// (<paramref name="irTip"/> not null) also "ir_tip=on", "ir_mode=steer|record" and a fixed --wand-length;
+        /// then the --meta lines (<paramref name="meta"/>) in their order. Without these exactly as before.
         /// </summary>
-        public static List<KeyValuePair<string, string>> RecordingMetadata(string label, bool leftHanded, string mode, IrTipOptions irTip = null)
+        public static List<KeyValuePair<string, string>> RecordingMetadata(string label, bool leftHanded, string mode, IrTipOptions irTip = null,
+            IrMode irMode = IrMode.Steer, IEnumerable<KeyValuePair<string, string>> meta = null)
         {
             var metadata = new List<KeyValuePair<string, string>>();
             if (label != null)
@@ -298,9 +423,12 @@ namespace WandBridge
             if (irTip != null)
             {
                 metadata.Add(new KeyValuePair<string, string>(IrTipSettings.MetadataKey, "on"));
+                metadata.Add(new KeyValuePair<string, string>(IrTipSettings.ModeMetadataKey, IrTipSettings.ModeValue(irMode == IrMode.Off ? IrMode.Steer : irMode)));
                 if (irTip.FixedWandLength.HasValue)
                     metadata.Add(new KeyValuePair<string, string>(IrTipSettings.WandLengthMetadataKey, Invariant($"{irTip.FixedWandLength.Value:0.00}")));
             }
+            if (meta != null)
+                metadata.AddRange(meta);
             return metadata;
         }
 

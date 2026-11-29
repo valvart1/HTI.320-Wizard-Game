@@ -3,7 +3,9 @@
     kinect/ml/.venv/bin/python kinect/ml/templates/make_templates.py [--out FILE] [--leave-out-session K]
 
 --leave-out-session K makes the file of one leave-one-session-out fold (all sessions but K), to run the
-bridge itself on session K with it (ml/bridge_loso.sh); the shipped file uses every session.
+bridge itself on session K with it (ml/bridge_loso.sh); the shipped file uses every session. K is a session
+number (1, 2, 3, a class person's 112701 ...), a class person (class-20261127/p01) or "old" (the first student's
+three sessions together: a leave-one-person-out fold). --dataset FILE: another dataset (data/strokes.irtip.jsonl).
 
 The file holds, in this order:
   1. the 15 built-in templates (GestureTemplates.CreateDefault: synthetic thrust, swipe up, circle, zigzag),
@@ -79,10 +81,18 @@ def text_of(templates, counts, sessions):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(SHIPPED))
-    parser.add_argument("--leave-out-session", type=int, help="leave this session's strokes out (a cross-session fold)")
+    parser.add_argument("--leave-out-session", help="leave this session's strokes out (a cross-session fold): a "
+                        "session number, a class person (class-20261127/p01) or 'old' (the first student's sessions)")
+    parser.add_argument("--dataset", default=str(DATASET), help="the labeled strokes (default: data/strokes.jsonl)")
     args = parser.parse_args()
-    strokes = [json.loads(line) for line in open(DATASET, encoding="utf-8")]
-    strokes = [s for s in strokes if s["session"] != args.leave_out_session]
+    strokes = [json.loads(line) for line in open(args.dataset, encoding="utf-8")]
+    if args.leave_out_session is not None:
+        k = args.leave_out_session
+        kept = [s for s in strokes if not (str(s["session"]) == k or s["session_id"] == k
+                                           or (k == "old" and not s.get("class_session")))]
+        if len(kept) == len(strokes):
+            parser.error(f"no session '{k}' in {args.dataset}")
+        strokes = kept
     templates = build(strokes)
     kinds = Counter("builtin" if c.startswith("built-in") else "none" if g == matcher.NONE else "spell" for g, _, c in templates)
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:

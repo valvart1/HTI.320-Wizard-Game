@@ -1,0 +1,722 @@
+file	stroke	start	end	parts	uncertain	split	note
+class-20261127/p01/circle.rec	0	1.30	3.23	raise+circle	0		
+class-20261127/p01/circle.rec	1	4.17	5.17	lower	0		
+class-20261127/p01/circle.rec	2	5.37	7.47	raise+circle	0		
+class-20261127/p01/circle.rec	3	8.20	10.80	lower+raise+circle	0		dips toward the hip after the previous circle and comes straight back up into the circle; bridge silent 0.59
+class-20261127/p01/circle.rec	4	11.47	12.33	lower	0		
+class-20261127/p01/circle.rec	5	13.57	15.37	raise+circle	0		
+class-20261127/p01/circle.rec	6	16.30	16.93	lower	0		
+class-20261127/p01/circle.rec	7	17.50	19.53	raise+circle	0		
+class-20261127/p01/circle.rec	8	20.23	20.90	lower	0		
+class-20261127/p01/circle.rec	9	21.23	23.13	raise+circle	0		clear circle, ends high on the right; bridge silent (quiet stroke) 0.65
+class-20261127/p01/circle.rec	10	23.93	24.70	lower	0		
+class-20261127/p01/circle.rec	11	25.10	27.13	raise+circle	0		clear circle, ends high on the right; bridge silent (quiet stroke) 0.62
+class-20261127/p01/circle.rec	12	28.90	29.63	lower	0		
+class-20261127/p01/circle.rec	13	30.03	31.93	raise+circle	0		clear circle, ends high on the right; bridge silent (quiet stroke) 0.61
+class-20261127/p01/circle.rec	14	32.13	32.97	lower	0		
+class-20261127/p01/circle.rec	15	35.00	37.10	raise+circle	0		
+class-20261127/p01/circle.rec	16	37.83	38.67	lower	0		
+class-20261127/p01/circle.rec	17	39.47	41.43	raise+circle	0		
+class-20261127/p01/circle.rec	18	41.97	42.87	lower	0		
+class-20261127/p01/circle.rec	19	43.30	45.00	raise+circle	0		complete circle; cut by the end of the recording (lost_tracking, last frames jump)
+class-20261127/p01/idle.rec	0	3.93	4.60	raise	0		
+class-20261127/p01/idle.rec	1	20.00	20.60	fidget	0		
+class-20261127/p01/idle.rec	2	24.73	26.23	lower	0		
+class-20261127/p01/raise.rec	0	2.23	3.43	raise	0		
+class-20261127/p01/raise.rec	1	3.93	5.07	lower	0		
+class-20261127/p01/raise.rec	2	6.67	8.07	raise	0		
+class-20261127/p01/raise.rec	3	8.50	9.97	lower	0		
+class-20261127/p01/raise.rec	4	10.50	11.53	raise	0		
+class-20261127/p01/raise.rec	5	12.97	13.87	lower	0		
+class-20261127/p01/raise.rec	6	14.60	15.63	raise	0		
+class-20261127/p01/raise.rec	7	16.53	17.53	lower	0		
+class-20261127/p01/raise.rec	8	18.93	19.97	raise	0		
+class-20261127/p01/raise.rec	9	21.17	22.23	lower	0		
+class-20261127/p01/raise.rec	10	23.70	24.57	raise	0		
+class-20261127/p01/raise.rec	11	25.47	26.53	lower	0		
+class-20261127/p01/raise.rec	12	27.77	29.00	raise	0		
+class-20261127/p01/raise.rec	13	30.53	31.57	lower	0		
+class-20261127/p01/raise.rec	14	32.77	34.20	raise	0		
+class-20261127/p01/swipe_up.rec	0	1.03	1.90	raise+swipe_up	0		
+class-20261127/p01/swipe_up.rec	1	3.00	3.50	lower	0		
+class-20261127/p01/swipe_up.rec	2	3.90	4.87	raise+swipe_up	0		
+class-20261127/p01/swipe_up.rec	3	6.07	7.93	return+swipe_up	0		comes down to the chest from the previous swipe and swipes up again in one stroke
+class-20261127/p01/swipe_up.rec	4	8.90	11.00	return+swipe_up	0		comes down to the chest from the previous swipe and swipes up again in one stroke
+class-20261127/p01/swipe_up.rec	5	11.67	14.33	lower+raise+swipe_up	0		down to the hip from the previous swipe and straight back up above the head in one stroke; bridge silent 0.55
+class-20261127/p01/swipe_up.rec	6	15.57	16.83	lower	0		
+class-20261127/p01/swipe_up.rec	7	17.43	18.33	raise+swipe_up	0		
+class-20261127/p01/swipe_up.rec	8	19.60	21.00	lower	0		
+class-20261127/p01/swipe_up.rec	9	22.00	22.83	raise+swipe_up	0		
+class-20261127/p01/swipe_up.rec	10	23.87	25.03	return	0		
+class-20261127/p01/swipe_up.rec	11	25.40	26.17	swipe_up	0		from the chest after a return; bridge silent 0.87 (quiet)
+class-20261127/p01/swipe_up.rec	12	27.17	28.80	return	0		
+class-20261127/p01/swipe_up.rec	13	29.83	30.57	swipe_up	0		from the chest after a return (default stroke 13)
+class-20261127/p01/swipe_up.rec	14	31.10	32.33	lower	0		
+class-20261127/p01/swipe_up.rec	15	33.33	34.33	raise+swipe_up	0		
+class-20261127/p01/swipe_up.rec	16	35.30	36.87	lower	0		
+class-20261127/p01/swipe_up.rec	17	37.07	37.80	swipe_up	0		from waist height after a lowering; bridge cast_fail swipe_up 0.82
+class-20261127/p01/swipe_up.rec	18	38.90	39.87	return	0		
+class-20261127/p01/thrust-chest.rec	0	2.97	4.10	raise+thrust	0		
+class-20261127/p01/thrust-chest.rec	1	4.60	5.53	lower	0		
+class-20261127/p01/thrust-chest.rec	2	6.93	8.17	raise+thrust	0		same shape as the cast thrusts: raise to the chest, thrust to the screen; bridge silent 0.63
+class-20261127/p01/thrust-chest.rec	3	8.77	9.73	return	0		
+class-20261127/p01/thrust-chest.rec	4	9.93	10.67	lower	0		
+class-20261127/p01/thrust-chest.rec	5	11.83	13.00	raise+thrust	0		
+class-20261127/p01/thrust-chest.rec	6	13.87	14.87	lower	0		
+class-20261127/p01/thrust-chest.rec	7	15.50	16.63	raise+thrust	0		
+class-20261127/p01/thrust-chest.rec	8	17.37	18.37	lower	0		
+class-20261127/p01/thrust-chest.rec	9	19.13	20.03	raise+thrust	0		same shape as the cast thrusts: raise to the chest, thrust to the screen; bridge silent
+class-20261127/p01/thrust-chest.rec	10	20.83	21.87	lower	0		
+class-20261127/p01/thrust-chest.rec	11	22.90	23.87	raise+thrust	0		
+class-20261127/p01/thrust-chest.rec	12	24.60	25.53	lower	0		
+class-20261127/p01/thrust-chest.rec	13	26.33	27.27	raise+thrust	0		same shape as the cast thrusts: raise to the chest, thrust to the screen; bridge silent
+class-20261127/p01/thrust-chest.rec	14	28.03	29.07	lower	0		
+class-20261127/p01/thrust-chest.rec	15	30.43	31.47	raise+thrust	0		
+class-20261127/p01/thrust-chest.rec	16	31.77	32.67	lower	0		
+class-20261127/p01/thrust-chest.rec	17	33.63	34.63	raise+thrust	0		same shape as the cast thrusts: raise to the chest, thrust to the screen; bridge silent
+class-20261127/p01/thrust-hip-2.rec	0	3.20	5.27	lower+raise+thrust	0		take starts with the wand held out: lowers to the hip, then a hip thrust up and forward to the screen (z 0.98)
+class-20261127/p01/thrust-hip-2.rec	1	5.97	7.37	lower	0		
+class-20261127/p01/thrust-hip-2.rec	2	7.63	8.40	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z 0.99) in one movement
+class-20261127/p01/thrust-hip-2.rec	3	9.50	10.73	lower	0		
+class-20261127/p01/thrust-hip-2.rec	4	11.33	12.17	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z 1.02) in one movement
+class-20261127/p01/thrust-hip-2.rec	5	13.27	14.70	lower	0		
+class-20261127/p01/thrust-hip-2.rec	6	15.60	16.53	raise+thrust	0		hip thrust to the screen; lost_tracking: the last frame jumps back to the hip (glitch)
+class-20261127/p01/thrust-hip-2.rec	7	17.87	18.40	lower	0		
+class-20261127/p01/thrust-hip-2.rec	8	21.30	22.47	lower	0		
+class-20261127/p01/thrust-hip-2.rec	9	22.90	23.73	fidget	0		small up-down with the arm hanging (hand slightly behind the hip)
+class-20261127/p01/thrust-hip-2.rec	10	25.57	26.20	fidget	0		small move with the arm hanging
+class-20261127/p01/thrust-hip-2.rec	11	26.73	27.47	raise+thrust	1		hip thrust the frames do not show: tracking lost, the hand jumps from the hip to the screen in one frame (lost_tracking, 4 untracked)
+class-20261127/p01/thrust-hip-2.rec	12	28.87	30.10	lower	0		
+class-20261127/p01/thrust-hip-2.rec	13	30.30	30.67	fidget	0		
+class-20261127/p01/thrust-hip-2.rec	14	30.93	31.43	fidget	0		
+class-20261127/p01/thrust-hip-2.rec	15	33.03	34.07	lower	0		
+class-20261127/p01/thrust-hip.rec	0	1.63	2.07	adjust	1		wrong take (upward sweeps, not hip thrusts; redo is thrust-hip-2): end of an upward sweep (wand already up at the start); left out
+class-20261127/p01/thrust-hip.rec	1	2.70	3.97	lower	0		
+class-20261127/p01/thrust-hip.rec	2	5.17	6.07	raise	1		wrong take (upward sweeps, not hip thrusts; redo is thrust-hip-2): an upward sweep from the hip (swipe_up-like), not a thrust; left out
+class-20261127/p01/thrust-hip.rec	3	7.00	8.13	lower	0		
+class-20261127/p01/thrust-hip.rec	4	9.03	9.97	raise	1		wrong take (upward sweeps, not hip thrusts; redo is thrust-hip-2): an upward sweep from the hip (swipe_up-like), not a thrust; left out
+class-20261127/p01/thrust-hip.rec	5	10.63	11.87	lower	0		
+class-20261127/p01/thrust-hip.rec	6	12.50	13.37	raise	1		wrong take (upward sweeps, not hip thrusts; redo is thrust-hip-2): an upward sweep from the hip (swipe_up-like), not a thrust; left out
+class-20261127/p01/thrust-hip.rec	7	14.37	15.37	lower	0		
+class-20261127/p01/thrust-hip.rec	8	15.93	16.93	raise	1		wrong take (upward sweeps, not hip thrusts; redo is thrust-hip-2): an upward sweep from the hip (swipe_up-like), not a thrust; left out
+class-20261127/p01/thrust-hip.rec	9	18.10	19.17	lower	0		
+class-20261127/p01/thrust-hip.rec	10	19.77	20.80	raise	1		wrong take (upward sweeps, not hip thrusts; redo is thrust-hip-2): an upward sweep from the hip (swipe_up-like), not a thrust; left out
+class-20261127/p01/thrust-hip.rec	11	21.97	23.03	lower	0		
+class-20261127/p01/thrust-hip.rec	12	23.93	24.90	raise	1		wrong take (upward sweeps, not hip thrusts; redo is thrust-hip-2): an upward sweep from the hip (swipe_up-like), not a thrust; left out
+class-20261127/p01/thrust-hip.rec	13	25.70	27.27	lower	0		
+class-20261127/p01/thrust-hip.rec	14	27.67	28.60	raise	1		wrong take (upward sweeps, not hip thrusts; redo is thrust-hip-2): an upward sweep from the hip (swipe_up-like), not a thrust; left out
+class-20261127/p01/thrust-hip.rec	15	29.67	30.63	lower	0		
+class-20261127/p01/thrust-hip.rec	16	31.40	32.47	raise	1		wrong take (upward sweeps, not hip thrusts; redo is thrust-hip-2): an upward sweep from the hip (swipe_up-like), not a thrust; left out
+class-20261127/p01/thrust-hip.rec	17	33.50	35.03	lower	0		
+class-20261127/p01/zigzag.rec	0	1.97	2.90	zigzag_piece	1		partial zigzag: only the diagonal and bottom leg; the take starts with the wand up, the top leg is before the stroke; left out
+class-20261127/p01/zigzag.rec	1	3.47	4.30	lower	0		
+class-20261127/p01/zigzag.rec	2	4.83	7.27	raise+zigzag	0		
+class-20261127/p01/zigzag.rec	3	7.50	8.23	lower	0		
+class-20261127/p01/zigzag.rec	4	8.77	11.53	raise+zigzag+lower	0		
+class-20261127/p01/zigzag.rec	5	12.80	15.90	raise+zigzag+lower	0		
+class-20261127/p01/zigzag.rec	6	16.67	18.27	raise+zigzag	0		default stroke 6 (raise+zigzag+lower) cut in two by the tip: the lowering is stroke 7
+class-20261127/p01/zigzag.rec	7	18.47	19.33	lower	0		
+class-20261127/p01/zigzag.rec	8	20.33	23.63	raise+zigzag+lower	0		
+class-20261127/p01/zigzag.rec	9	24.30	24.80	fidget	0		
+class-20261127/p01/zigzag.rec	10	25.30	28.57	raise+zigzag	0		
+class-20261127/p01/zigzag.rec	11	30.03	32.73	raise+zigzag	0		
+class-20261127/p01/zigzag.rec	12	35.37	37.83	raise+zigzag	0		
+class-20261127/p01/zigzag.rec	13	40.27	42.80	raise+zigzag	0		
+class-20261127/p01/zigzag.rec	14	43.77	45.03	adjust+zigzag_piece	1		back to the top left and the top leg of one more zigzag, cut by the end of the recording (lost_tracking); left out
+class-20261127/p02/circle.rec	0	1.57	2.90	circle	0		
+class-20261127/p02/circle.rec	1	3.40	4.07	lower	0		end of the lowering after circle 0, as default stroke 1
+class-20261127/p02/circle.rec	2	4.27	4.93	raise	0		
+class-20261127/p02/circle.rec	3	5.13	6.33	circle	0		
+class-20261127/p02/circle.rec	4	7.03	7.80	lower	0		
+class-20261127/p02/circle.rec	5	8.63	9.43	raise	0		
+class-20261127/p02/circle.rec	6	9.70	10.83	circle	0		
+class-20261127/p02/circle.rec	7	11.43	12.23	lower	0		
+class-20261127/p02/circle.rec	8	12.83	13.67	raise	0		
+class-20261127/p02/circle.rec	9	13.87	14.93	circle	0		
+class-20261127/p02/circle.rec	10	15.43	16.30	lower	0		
+class-20261127/p02/circle.rec	11	16.60	17.40	raise	0		
+class-20261127/p02/circle.rec	12	17.60	18.70	circle	0		a complete circle in front, same size as the take's others; the bridge was right
+class-20261127/p02/circle.rec	13	19.13	19.97	lower	0		
+class-20261127/p02/circle.rec	14	21.10	23.00	raise+circle	0		raise straight into a full loop at chest height
+class-20261127/p02/circle.rec	15	23.20	23.90	lower	0		
+class-20261127/p02/circle.rec	16	24.60	25.37	raise	0		
+class-20261127/p02/circle.rec	17	25.57	26.77	circle	0		
+class-20261127/p02/circle.rec	18	26.97	27.80	lower	0		
+class-20261127/p02/circle.rec	19	28.13	30.23	raise+circle	0		raise straight into a full loop
+class-20261127/p02/circle.rec	20	31.17	32.20	lower	0		plain lowering after circle 19, small wiggle / tracking noise at rest (z dips behind the body); no circle
+class-20261127/p02/circle.rec	21	32.50	34.50	raise+circle	0		raise straight into a full loop
+class-20261127/p02/circle.rec	22	35.50	36.43	lower	0		
+class-20261127/p02/circle.rec	23	36.63	37.43	raise	0		
+class-20261127/p02/circle.rec	24	37.67	39.00	circle	0		
+class-20261127/p02/circle.rec	25	39.30	40.20	lower	0		
+class-20261127/p02/circle.rec	26	41.23	43.53	raise+circle	0		raise straight into a full (larger) loop
+class-20261127/p02/circle.rec	27	44.07	44.93	lower	0		
+class-20261127/p02/idle.rec	0	1.37	4.47	raise+lower	0		
+class-20261127/p02/idle.rec	1	5.00	5.30	fidget	0		
+class-20261127/p02/idle.rec	2	7.33	9.10	raise+lower	0		
+class-20261127/p02/idle.rec	3	10.17	14.17	raise+lower	0		
+class-20261127/p02/idle.rec	4	17.03	19.30	raise+lower	0		
+class-20261127/p02/idle.rec	5	19.80	21.27	fidget	0		
+class-20261127/p02/idle.rec	6	21.47	21.87	fidget	0		
+class-20261127/p02/idle.rec	7	22.07	23.00	raise+lower	0		
+class-20261127/p02/idle.rec	8	23.40	24.93	raise+lower	0		
+class-20261127/p02/idle.rec	9	25.27	26.80	raise+lower	0		
+class-20261127/p02/idle.rec	10	27.07	30.00	raise+lower	0		
+class-20261127/p02/raise.rec	0	2.10	2.93	lower	0		
+class-20261127/p02/raise.rec	1	3.47	4.30	raise	0		
+class-20261127/p02/raise.rec	2	5.37	6.17	lower	0		
+class-20261127/p02/raise.rec	3	7.30	8.10	raise	0		
+class-20261127/p02/raise.rec	4	9.07	10.10	lower	0		
+class-20261127/p02/raise.rec	5	10.30	11.03	raise	0		
+class-20261127/p02/raise.rec	6	12.00	12.73	lower	0		upper part of the lowering after raise 5 (in no stroke in the default export)
+class-20261127/p02/raise.rec	7	13.87	14.73	raise	0		
+class-20261127/p02/raise.rec	8	17.40	18.07	raise	0		
+class-20261127/p02/raise.rec	9	20.80	21.63	raise	0		
+class-20261127/p02/raise.rec	10	23.17	23.73	lower	0		
+class-20261127/p02/raise.rec	11	24.83	25.43	raise	0		
+class-20261127/p02/raise.rec	12	27.20	27.83	lower	0		
+class-20261127/p02/raise.rec	13	28.67	29.17	raise	0		
+class-20261127/p02/raise.rec	14	31.13	31.77	lower	0		
+class-20261127/p02/raise.rec	15	32.53	33.57	raise	0		
+class-20261127/p02/swipe_up.rec	0	1.20	1.80	raise+swipe_up	0		from the hanging arm straight up above the head (silent: rest_pose)
+class-20261127/p02/swipe_up.rec	1	2.63	3.63	lower	0		
+class-20261127/p02/swipe_up.rec	2	4.40	5.10	raise+swipe_up	0		from the hanging arm straight up above the head (silent: rest_pose)
+class-20261127/p02/swipe_up.rec	3	5.80	6.87	lower	0		
+class-20261127/p02/swipe_up.rec	4	7.27	8.00	raise+swipe_up	0		from the hanging arm straight up above the head (silent: rest_pose)
+class-20261127/p02/swipe_up.rec	5	8.57	9.57	lower	0		
+class-20261127/p02/swipe_up.rec	6	10.00	10.70	raise+swipe_up	0		from the hanging arm straight up above the head (silent: rest_pose)
+class-20261127/p02/swipe_up.rec	7	11.30	11.97	lower	0		
+class-20261127/p02/swipe_up.rec	8	13.13	13.87	raise+swipe_up	0		from the hip in front (y -0.57, not the hanging arm) straight up above the head
+class-20261127/p02/swipe_up.rec	9	14.40	15.23	return	0		
+class-20261127/p02/swipe_up.rec	10	15.93	16.77	raise+swipe_up	0		from the hip in front (y -0.58, not the hanging arm) straight up above the head
+class-20261127/p02/swipe_up.rec	11	17.43	18.23	lower	0		
+class-20261127/p02/swipe_up.rec	12	19.43	20.10	raise+swipe_up	0		from the hanging arm straight up above the head (silent: rest_pose)
+class-20261127/p02/swipe_up.rec	13	20.63	21.37	lower	0		
+class-20261127/p02/swipe_up.rec	14	22.43	23.10	raise+swipe_up	0		from the hanging arm straight up above the head (silent: rest_pose)
+class-20261127/p02/swipe_up.rec	15	23.67	24.80	return	0		
+class-20261127/p02/swipe_up.rec	16	25.33	26.13	raise+swipe_up	0		
+class-20261127/p02/swipe_up.rec	17	26.33	27.33	lower	0		
+class-20261127/p02/swipe_up.rec	18	27.97	28.73	raise+swipe_up	0		from the hanging arm straight up above the head (silent: rest_pose)
+class-20261127/p02/swipe_up.rec	19	29.30	30.07	lower	0		
+class-20261127/p02/swipe_up.rec	20	30.67	31.40	raise+swipe_up	0		from the hanging arm straight up above the head (silent: rest_pose)
+class-20261127/p02/swipe_up.rec	21	31.90	32.67	lower	0		
+class-20261127/p02/swipe_up.rec	22	33.27	33.90	raise+swipe_up	0		
+class-20261127/p02/swipe_up.rec	23	34.37	36.77	lower+raise+swipe_up	0		first swipe up of default stroke 24 (two in one there): down from the previous swipe to rest, up again
+class-20261127/p02/swipe_up.rec	24	36.97	39.13	lower+raise+swipe_up	0		second swipe up of default stroke 24: down to the hip (y -0.85) and up again
+class-20261127/p02/thrust-chest.rec	0	1.90	2.60	thrust	0		
+class-20261127/p02/thrust-chest.rec	1	3.33	4.00	return	0		
+class-20261127/p02/thrust-chest.rec	2	4.53	5.10	thrust	0		
+class-20261127/p02/thrust-chest.rec	3	5.90	6.97	return	0		
+class-20261127/p02/thrust-chest.rec	4	7.17	7.67	thrust	0		
+class-20261127/p02/thrust-chest.rec	5	8.30	9.07	return	0		
+class-20261127/p02/thrust-chest.rec	6	9.27	10.17	thrust	0		
+class-20261127/p02/thrust-chest.rec	7	11.07	11.93	return	0		
+class-20261127/p02/thrust-chest.rec	8	12.00	12.67	thrust	0		
+class-20261127/p02/thrust-chest.rec	9	13.43	15.17	return+thrust	0		pulled back to the hip (y -0.5) after thrust 8, then thrust forward again, one stroke
+class-20261127/p02/thrust-chest.rec	10	16.40	17.10	return	0		thrust 9 pulled back to the hip (z 0.97 -> 0.34)
+class-20261127/p02/thrust-chest.rec	11	17.57	18.43	thrust	0		
+class-20261127/p02/thrust-chest.rec	12	19.40	20.10	return	0		
+class-20261127/p02/thrust-chest.rec	13	20.47	21.07	thrust	0		a thrust the default export lost (no stroke there): z 0.34 -> 0.91, bridge cast thrust
+class-20261127/p02/thrust-chest.rec	14	22.13	23.00	return	0		thrust 11 pulled back to the hip (z 0.97 -> 0.32)
+class-20261127/p02/thrust-chest.rec	15	23.30	24.33	thrust	0		
+class-20261127/p02/thrust-chest.rec	16	25.43	26.23	return	0		
+class-20261127/p02/thrust-chest.rec	17	27.10	27.80	thrust	0		
+class-20261127/p02/thrust-chest.rec	18	29.20	30.13	return	0		
+class-20261127/p02/thrust-chest.rec	19	30.87	31.53	thrust	0		
+class-20261127/p02/thrust-chest.rec	20	32.83	33.87	return	0		
+class-20261127/p02/thrust-hip.rec	0	1.20	2.10	raise+thrust	0		hip thrust: from the hanging arm up and forward to the chest in one movement
+class-20261127/p02/thrust-hip.rec	1	2.80	3.77	lower	0		
+class-20261127/p02/thrust-hip.rec	2	5.10	5.93	raise+thrust	0		hip thrust: from the hanging arm up and forward to the chest in one movement
+class-20261127/p02/thrust-hip.rec	3	7.23	8.47	lower	0		
+class-20261127/p02/thrust-hip.rec	4	9.67	10.47	raise+thrust	0		hip thrust: from the hanging arm up and forward to the chest in one movement
+class-20261127/p02/thrust-hip.rec	5	12.87	13.80	lower	0		
+class-20261127/p02/thrust-hip.rec	6	14.83	15.80	raise+thrust	0		hip thrust: from the hanging arm up and forward to the chest in one movement
+class-20261127/p02/thrust-hip.rec	7	17.67	18.73	lower	0		
+class-20261127/p02/thrust-hip.rec	8	18.97	19.87	raise+thrust	0		hip thrust: from the hanging arm up and forward to the chest in one movement
+class-20261127/p02/thrust-hip.rec	9	21.73	22.70	lower	0		
+class-20261127/p02/thrust-hip.rec	10	23.30	24.17	raise+thrust	0		hip thrust: from the hanging arm up and forward to the chest in one movement
+class-20261127/p02/thrust-hip.rec	11	25.53	26.50	lower	0		
+class-20261127/p02/thrust-hip.rec	12	27.03	27.90	raise+thrust	0		hip thrust: from the hanging arm up and forward to the chest in one movement
+class-20261127/p02/thrust-hip.rec	13	29.37	30.30	lower	0		
+class-20261127/p02/thrust-hip.rec	14	30.83	31.67	raise+thrust	0		hip thrust: from the hanging arm up and forward to the chest in one movement
+class-20261127/p02/thrust-hip.rec	15	32.97	33.93	lower	0		
+class-20261127/p02/thrust-hip.rec	16	34.43	35.03	raise+thrust	0		complete hip thrust; the Kinect lost the hand at the end (segmenter: lost_tracking)
+class-20261127/p02/zigzag.rec	0	1.83	2.83	zigzag_piece	0		legs 2 and 3 of a zigzag (diagonal down-left, then right); the take starts with the wand up, leg 1 is in no stroke
+class-20261127/p02/zigzag.rec	1	3.37	3.77	lower	0		end of the lowering after zigzag 0 (its upper part is in no stroke), not a fidget
+class-20261127/p02/zigzag.rec	2	5.03	6.57	raise+zigzag_piece	0	j3	the tip cut zigzag (default stroke 2) at the last corner: raise + legs 1-2
+class-20261127/p02/zigzag.rec	3	6.77	7.10	zigzag_piece	0	j3	leg 3 of the zigzag in stroke 2; the bridge joined them (zigzag 0.78)
+class-20261127/p02/zigzag.rec	4	7.93	8.57	lower	0		
+class-20261127/p02/zigzag.rec	5	9.13	9.80	raise	0		
+class-20261127/p02/zigzag.rec	6	10.00	11.43	zigzag	0		
+class-20261127/p02/zigzag.rec	7	12.33	13.00	lower	0		
+class-20261127/p02/zigzag.rec	8	13.30	15.47	raise+zigzag	0		
+class-20261127/p02/zigzag.rec	9	16.20	16.73	lower	0		
+class-20261127/p02/zigzag.rec	10	17.23	19.30	raise+zigzag	0		
+class-20261127/p02/zigzag.rec	11	20.27	20.87	lower	0		
+class-20261127/p02/zigzag.rec	12	21.07	22.93	raise+zigzag	0		default stroke 11 (lower+raise+zigzag) cut in two by the tip: the lowering is stroke 11
+class-20261127/p02/zigzag.rec	13	23.53	24.07	lower	0		
+class-20261127/p02/zigzag.rec	14	24.87	26.80	raise+zigzag	0		
+class-20261127/p02/zigzag.rec	15	27.40	27.97	lower	0		
+class-20261127/p02/zigzag.rec	16	28.67	29.33	raise	0		
+class-20261127/p02/zigzag.rec	17	29.57	31.03	zigzag	0		
+class-20261127/p02/zigzag.rec	18	31.67	32.20	lower	0		
+class-20261127/p02/zigzag.rec	19	32.97	33.67	raise	0		
+class-20261127/p02/zigzag.rec	20	33.87	35.17	zigzag	0		
+class-20261127/p02/zigzag.rec	21	35.83	36.60	lower	0		
+class-20261127/p02/zigzag.rec	22	36.87	37.53	raise	0		
+class-20261127/p02/zigzag.rec	23	37.87	39.10	zigzag	0		
+class-20261127/p02/zigzag.rec	24	39.80	40.50	lower	0		
+class-20261127/p02/zigzag.rec	25	40.70	41.30	raise	0		
+class-20261127/p02/zigzag.rec	26	41.50	42.77	zigzag	0		
+class-20261127/p02/zigzag.rec	27	43.57	44.13	lower	0		
+class-20261127/p02/zigzag.rec	28	44.33	44.93	raise	0		
+class-20261127/p03/circle.rec	0	1.20	3.13	raise+circle	0		raise, one full loop; lost_tracking only at the end
+class-20261127/p03/circle.rec	1	7.17	9.90	lower+raise+circle	0		down to rest, raised, one full loop; its lowering is stroke 2 (default stroke 1 holds both)
+class-20261127/p03/circle.rec	2	10.10	10.57	lower	0		
+class-20261127/p03/circle.rec	3	12.80	13.43	lower	0		
+class-20261127/p03/circle.rec	4	13.97	18.07	circle+lower+raise+circle	1		two circles in one too_long stroke: loop 13.9-15.6 s, down to rest 15.7-16.4 s, second loop 16.5-17.9 s
+class-20261127/p03/circle.rec	5	21.97	24.63	raise+circle+lower	0		wobbly but complete loop (9/81 frames untracked)
+class-20261127/p03/circle.rec	6	24.83	26.77	raise+circle	1		up the right side to the top (y 0.47) and down the left to y -0.2: a narrow loop the other way round, maybe incomplete; lost_tracking; the wand rose to the top again in the uncut gap before 6
+class-20261127/p03/circle.rec	7	26.97	27.63	lower	0		straight down from the top (y 0.30) to rest, no loop
+class-20261127/p03/circle.rec	8	27.87	29.60	raise+circle	0		one full loop; the lowering is stroke 9
+class-20261127/p03/circle.rec	9	29.80	30.27	lower	0		
+class-20261127/p03/circle.rec	10	32.90	33.50	lower	0		down from the top to rest, no loop; the raise (and probably a circle) at 30.3-32.9 s is in no stroke
+class-20261127/p03/circle.rec	11	36.43	37.07	lower	0		
+class-20261127/p03/circle.rec	12	37.67	39.77	raise+circle	0		one loop, ends at its top
+class-20261127/p03/circle.rec	13	40.00	40.80	lower	0		straight down to rest from where circle 10 ended, no loop
+class-20261127/p03/circle.rec	14	41.47	43.80	raise+circle	0		one loop
+class-20261127/p03/circle.rec	15	44.17	44.97	lower	0		down to rest from where circle 12 ended, no loop
+class-20261127/p03/idle.rec	0	3.80	4.60	raise+lower	0		
+class-20261127/p03/idle.rec	1	6.87	7.27	fidget	0		
+class-20261127/p03/idle.rec	2	10.37	11.07	raise+lower	0		
+class-20261127/p03/raise.rec	0	1.37	1.80	adjust	0		
+class-20261127/p03/raise.rec	1	2.33	3.27	lower	0		
+class-20261127/p03/raise.rec	2	3.47	4.20	raise	0		
+class-20261127/p03/raise.rec	3	4.70	5.60	lower	0		
+class-20261127/p03/raise.rec	4	5.80	6.73	raise	0		
+class-20261127/p03/raise.rec	5	6.97	8.03	lower	0		
+class-20261127/p03/raise.rec	6	8.50	9.50	raise	0		
+class-20261127/p03/raise.rec	7	9.70	10.70	lower	0		
+class-20261127/p03/raise.rec	8	11.13	12.07	raise	0		
+class-20261127/p03/raise.rec	9	12.43	13.33	lower	0		
+class-20261127/p03/raise.rec	10	13.63	14.77	raise	0		
+class-20261127/p03/raise.rec	11	14.97	15.70	lower	0		
+class-20261127/p03/raise.rec	12	16.10	17.00	raise	0		
+class-20261127/p03/raise.rec	13	17.30	18.23	lower	0		
+class-20261127/p03/raise.rec	14	18.50	19.53	raise	0		
+class-20261127/p03/raise.rec	15	19.73	20.50	lower	0		
+class-20261127/p03/raise.rec	16	20.80	23.00	raise+lower	0		
+class-20261127/p03/raise.rec	17	23.23	25.23	raise+lower	0		
+class-20261127/p03/raise.rec	18	25.47	26.97	raise+lower	0		
+class-20261127/p03/raise.rec	19	27.27	28.97	raise+lower	0		
+class-20261127/p03/raise.rec	20	29.30	30.17	raise	0		
+class-20261127/p03/raise.rec	21	30.37	31.07	lower	0		
+class-20261127/p03/raise.rec	22	31.53	33.17	raise+lower	0		
+class-20261127/p03/raise.rec	23	33.43	34.33	raise	0		
+class-20261127/p03/raise.rec	24	34.53	35.00	lower	0		
+class-20261127/p03/swipe_up.rec	0	1.80	2.40	swipe_up	0		from the chest
+class-20261127/p03/swipe_up.rec	1	2.93	3.63	lower	0		
+class-20261127/p03/swipe_up.rec	2	3.83	4.73	raise+swipe_up	0		straight up from the hanging arm
+class-20261127/p03/swipe_up.rec	3	5.30	7.00	return+swipe_up	0		down to the chest (y -0.28) and swiped up again
+class-20261127/p03/swipe_up.rec	4	7.63	9.70	lower+raise+swipe_up	0		down to rest, 0.3 s, swiped up again
+class-20261127/p03/swipe_up.rec	5	10.27	12.07	return+swipe_up	0		down to the chest (y -0.27) and swiped up again
+class-20261127/p03/swipe_up.rec	6	12.77	13.80	lower	0		
+class-20261127/p03/swipe_up.rec	7	14.00	14.90	raise+swipe_up	0		
+class-20261127/p03/swipe_up.rec	8	15.60	17.43	lower+raise+swipe_up	0		down to rest and swiped up again (parts only; label unchanged)
+class-20261127/p03/swipe_up.rec	9	17.97	18.93	lower	0		
+class-20261127/p03/swipe_up.rec	10	19.53	19.90	swipe_up	1		only the top 0.36 m of a swipe up (y 0.27 -> 0.64); the part from rest after 8 is in no stroke
+class-20261127/p03/swipe_up.rec	11	20.57	21.63	lower	0		
+class-20261127/p03/swipe_up.rec	12	21.83	22.83	raise+swipe_up	0		
+class-20261127/p03/swipe_up.rec	13	23.37	25.13	return+swipe_up	0		down to the chest (y -0.25) and swiped up again
+class-20261127/p03/swipe_up.rec	14	26.20	28.07	lower+raise+swipe_up	0		down to rest and swiped up again; hand joint jump at 26.8 s
+class-20261127/p03/swipe_up.rec	15	28.73	30.93	lower+raise+swipe_up	0		down to rest and swiped up again
+class-20261127/p03/swipe_up.rec	16	31.80	32.40	lower	0		
+class-20261127/p03/swipe_up.rec	17	34.97	36.67	lower	0		
+class-20261127/p03/swipe_up.rec	18	38.03	39.07	lower	0		
+class-20261127/p03/swipe_up.rec	19	39.27	40.00	raise+swipe_up	0		lost_tracking only at the end, the swipe is complete (as default stroke 17)
+class-20261127/p03/thrust-chest.rec	0	1.43	2.23	thrust	0		starts half forward (z 0.37)
+class-20261127/p03/thrust-chest.rec	1	2.77	3.10	return	0		
+class-20261127/p03/thrust-chest.rec	2	3.63	4.30	thrust	0		
+class-20261127/p03/thrust-chest.rec	3	4.77	5.63	return	0		
+class-20261127/p03/thrust-chest.rec	4	5.90	6.57	thrust	0		thrust from the chest to the screen
+class-20261127/p03/thrust-chest.rec	5	7.07	7.87	return	0		
+class-20261127/p03/thrust-chest.rec	6	8.37	9.13	thrust	0		thrust from the chest to the screen
+class-20261127/p03/thrust-chest.rec	7	9.67	10.53	return	0		
+class-20261127/p03/thrust-chest.rec	8	11.00	11.83	thrust	0		thrust from the chest to the screen
+class-20261127/p03/thrust-chest.rec	9	12.37	13.17	return	0		
+class-20261127/p03/thrust-chest.rec	10	13.57	14.47	thrust	0		thrust from the chest to the screen
+class-20261127/p03/thrust-chest.rec	11	15.00	15.83	return	0		
+class-20261127/p03/thrust-chest.rec	12	16.03	17.00	thrust	0		thrust from the chest to the screen
+class-20261127/p03/thrust-chest.rec	13	17.37	18.20	return	0		
+class-20261127/p03/thrust-chest.rec	14	18.40	19.43	thrust	0		thrust from the chest to the screen
+class-20261127/p03/thrust-chest.rec	15	19.73	20.63	return	0		
+class-20261127/p03/thrust-chest.rec	16	20.83	21.53	thrust	0		thrust from the chest to the screen
+class-20261127/p03/thrust-chest.rec	17	22.10	22.90	return	0		
+class-20261127/p03/thrust-chest.rec	18	23.17	23.87	thrust	0		
+class-20261127/p03/thrust-chest.rec	19	24.37	25.13	return	0		
+class-20261127/p03/thrust-chest.rec	20	26.57	27.43	return	0		
+class-20261127/p03/thrust-chest.rec	21	28.87	29.83	return	0		pulled back from the screen (z 1.1 -> 0) before thrust 22; the thrust before it (27.4-28.9 s) is in no stroke
+class-20261127/p03/thrust-chest.rec	22	30.23	30.93	thrust	0		thrust from the chest to the screen
+class-20261127/p03/thrust-chest.rec	23	31.83	32.50	return	0		
+class-20261127/p03/thrust-chest.rec	24	32.90	33.07	thrust	1		0.17 s, 6 frames (2 untracked): the start of a thrust cut by lost_tracking; 25 is its return
+class-20261127/p03/thrust-chest.rec	25	34.20	35.00	return	0		
+class-20261127/p03/thrust-hip.rec	0	2.10	2.73	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen in one movement
+class-20261127/p03/thrust-hip.rec	1	3.27	4.03	lower	0		
+class-20261127/p03/thrust-hip.rec	2	4.37	5.40	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen in one movement
+class-20261127/p03/thrust-hip.rec	3	5.83	6.60	lower	0		
+class-20261127/p03/thrust-hip.rec	4	7.03	7.77	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen in one movement
+class-20261127/p03/thrust-hip.rec	5	8.43	9.37	lower	0		
+class-20261127/p03/thrust-hip.rec	6	9.57	10.30	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen in one movement
+class-20261127/p03/thrust-hip.rec	7	11.07	11.87	lower	0		
+class-20261127/p03/thrust-hip.rec	8	12.27	13.07	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen in one movement
+class-20261127/p03/thrust-hip.rec	9	13.73	15.83	lower+raise+thrust	0		default strokes 9 (lower) and 10 (hip thrust) in one: down to rest, 0.5 s, hip thrust to the screen
+class-20261127/p03/thrust-hip.rec	10	16.47	17.23	lower	0		
+class-20261127/p03/thrust-hip.rec	11	17.70	18.33	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen in one movement
+class-20261127/p03/thrust-hip.rec	12	18.83	21.00	lower+raise+thrust	0		default strokes 13 (lower) and 14 (hip thrust) in one: down to rest, 0.6 s, hip thrust to the screen
+class-20261127/p03/thrust-hip.rec	13	21.37	22.23	lower	0		
+class-20261127/p03/thrust-hip.rec	14	24.10	25.03	lower	0		a hip thrust at 22.2-24.1 s (between 15 and 16) is in no stroke
+class-20261127/p03/thrust-hip.rec	15	25.23	26.07	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen in one movement
+class-20261127/p03/thrust-hip.rec	16	26.87	27.80	lower	0		
+class-20261127/p03/thrust-hip.rec	17	28.10	28.93	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen in one movement
+class-20261127/p03/thrust-hip.rec	18	29.60	30.83	lower	0		
+class-20261127/p03/thrust-hip.rec	19	31.30	32.07	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen in one movement
+class-20261127/p03/thrust-hip.rec	20	32.73	33.80	lower	0		
+class-20261127/p03/zigzag.rec	0	1.17	5.20	raise+zigzag+lower+raise	0		one full zigzag, down to rest, raised to the next start; too_long. The zigzag at 5.2-7.1 s is in no stroke
+class-20261127/p03/zigzag.rec	1	7.13	10.07	lower+raise+zigzag	0		down to rest, raised to the top left, full zigzag
+class-20261127/p03/zigzag.rec	2	10.60	13.43	lower+raise+zigzag	0		down to rest, raised, full zigzag (parts only; label unchanged)
+class-20261127/p03/zigzag.rec	3	13.63	16.37	lower+raise+zigzag	0		down to rest, raised, full zigzag (parts only; label unchanged)
+class-20261127/p03/zigzag.rec	4	16.73	19.70	lower+raise+zigzag	0		down to rest, raised, full zigzag (parts only; label unchanged)
+class-20261127/p03/zigzag.rec	5	19.90	21.67	lower+raise+zigzag_piece	0		leg 1 only, then lost_tracking; legs 2 and 3 were drawn in the gap before 6 (in no stroke)
+class-20261127/p03/zigzag.rec	6	23.60	26.10	lower+raise+zigzag	0		down to rest, raised, full zigzag
+class-20261127/p03/zigzag.rec	7	26.57	27.17	lower	0		
+class-20261127/p03/zigzag.rec	8	29.57	33.60	lower+raise+zigzag+lower	0		down to rest, raised, full zigzag, down again (too_long); default strokes 8 and 9
+class-20261127/p03/zigzag.rec	9	34.17	36.00	zigzag	0		
+class-20261127/p03/zigzag.rec	10	36.23	37.07	lower	0		
+class-20261127/p03/zigzag.rec	11	37.27	39.30	raise+zigzag	0		
+class-20261127/p03/zigzag.rec	12	39.80	42.80	lower+raise+zigzag	0		default strokes 13 (lower) and 14 (raise+zigzag) in one
+class-20261127/p03/zigzag.rec	13	43.07	45.03	lower+raise+zigzag_piece	0		legs 1 and 2, then lost_tracking: leg 3 is in no stroke
+class-20261127/p04/circle.rec	0	2.00	2.93	lower	0		
+class-20261127/p04/circle.rec	1	3.47	4.20	raise	0		
+class-20261127/p04/circle.rec	2	4.40	5.90	circle	0		
+class-20261127/p04/circle.rec	3	6.53	7.43	lower	0		
+class-20261127/p04/circle.rec	4	7.90	8.73	raise	0		
+class-20261127/p04/circle.rec	5	8.93	10.30	circle	0		
+class-20261127/p04/circle.rec	6	10.63	11.53	lower	0		
+class-20261127/p04/circle.rec	7	11.93	12.73	raise	0		
+class-20261127/p04/circle.rec	8	12.93	14.33	circle	0		
+class-20261127/p04/circle.rec	9	14.80	15.83	lower	0		
+class-20261127/p04/circle.rec	10	16.23	16.93	raise	0		
+class-20261127/p04/circle.rec	11	17.13	18.60	circle	0		
+class-20261127/p04/circle.rec	12	18.90	19.83	lower	0		
+class-20261127/p04/circle.rec	13	20.33	22.67	raise+circle	0		
+class-20261127/p04/circle.rec	14	23.00	24.03	lower	0		
+class-20261127/p04/circle.rec	15	24.53	25.40	raise	0		
+class-20261127/p04/circle.rec	16	25.60	26.83	circle	0		
+class-20261127/p04/circle.rec	17	27.13	28.07	lower	0		
+class-20261127/p04/circle.rec	18	28.60	29.50	raise	0		
+class-20261127/p04/circle.rec	19	29.70	31.13	circle	0		
+class-20261127/p04/circle.rec	20	31.63	32.60	lower	0		
+class-20261127/p04/circle.rec	21	32.93	35.23	raise+circle	0		raise straight into a full circle (bridge silent 0.63)
+class-20261127/p04/circle.rec	22	35.87	36.97	lower	0		
+class-20261127/p04/circle.rec	23	37.27	39.67	raise+circle	0		default strokes 23 (raise) and 24 (circle) in one
+class-20261127/p04/circle.rec	24	39.97	40.90	lower	0		
+class-20261127/p04/circle.rec	25	41.23	41.97	raise	0		
+class-20261127/p04/circle.rec	26	42.17	43.47	circle	0		
+class-20261127/p04/circle.rec	27	43.83	44.70	lower	0		
+class-20261127/p04/idle.rec	0	4.67	5.30	fidget	0		
+class-20261127/p04/idle.rec	1	11.63	12.20	fidget	0		
+class-20261127/p04/idle.rec	2	13.97	16.17	lower	0		
+class-20261127/p04/raise.rec	0	1.13	1.63	raise	0		
+class-20261127/p04/raise.rec	1	2.17	2.90	lower	0		
+class-20261127/p04/raise.rec	2	3.10	3.67	raise	0		
+class-20261127/p04/raise.rec	3	4.03	5.03	lower	0		
+class-20261127/p04/raise.rec	4	5.23	6.10	raise	0		
+class-20261127/p04/raise.rec	5	6.77	7.60	lower	0		
+class-20261127/p04/raise.rec	6	7.83	8.90	raise	0		
+class-20261127/p04/raise.rec	7	9.30	10.27	lower	0		
+class-20261127/p04/raise.rec	8	10.57	11.43	raise	0		
+class-20261127/p04/raise.rec	9	12.07	13.00	lower	0		
+class-20261127/p04/raise.rec	10	13.30	14.27	raise	0		
+class-20261127/p04/raise.rec	11	14.67	15.63	lower	0		
+class-20261127/p04/raise.rec	12	15.87	16.73	raise	0		
+class-20261127/p04/raise.rec	13	17.30	18.33	lower	0		
+class-20261127/p04/raise.rec	14	18.57	19.50	raise	0		
+class-20261127/p04/raise.rec	15	20.17	21.23	lower	0		
+class-20261127/p04/raise.rec	16	21.53	22.37	raise	0		
+class-20261127/p04/raise.rec	17	23.10	24.20	lower	0		
+class-20261127/p04/raise.rec	18	24.57	25.67	raise	0		
+class-20261127/p04/raise.rec	19	26.03	27.00	lower	0		
+class-20261127/p04/raise.rec	20	27.40	28.30	raise	0		
+class-20261127/p04/raise.rec	21	28.87	29.87	lower	0		
+class-20261127/p04/raise.rec	22	30.27	31.07	raise	0		
+class-20261127/p04/raise.rec	23	31.63	32.47	lower	0		
+class-20261127/p04/raise.rec	24	32.80	33.70	raise	0		
+class-20261127/p04/raise.rec	25	34.20	35.03	lower	0		
+class-20261127/p04/swipe_up.rec	0	1.13	2.33	raise+swipe_up	0		swipe up straight from the hanging arm (bridge silent: swipe from rest off)
+class-20261127/p04/swipe_up.rec	1	2.90	4.13	lower	0		
+class-20261127/p04/swipe_up.rec	2	4.53	5.50	raise+swipe_up	0		swipe up straight from the hanging arm (bridge silent: swipe from rest off)
+class-20261127/p04/swipe_up.rec	3	6.03	7.30	lower	0		
+class-20261127/p04/swipe_up.rec	4	7.73	8.80	raise+swipe_up	0		swipe up straight from the hanging arm (bridge silent: swipe from rest off)
+class-20261127/p04/swipe_up.rec	5	9.37	10.93	lower	0		
+class-20261127/p04/swipe_up.rec	6	11.13	12.13	raise+swipe_up	0		swipe up straight from the hanging arm (bridge silent: swipe from rest off)
+class-20261127/p04/swipe_up.rec	7	12.77	14.10	lower	0		
+class-20261127/p04/swipe_up.rec	8	14.43	15.47	raise+swipe_up	0		swipe up straight from the hanging arm (bridge silent: swipe from rest off)
+class-20261127/p04/swipe_up.rec	9	16.03	17.00	return	0		
+class-20261127/p04/swipe_up.rec	10	17.33	18.07	swipe_up	0		
+class-20261127/p04/swipe_up.rec	11	18.67	19.53	return	0		
+class-20261127/p04/swipe_up.rec	12	20.03	20.83	swipe_up	0		
+class-20261127/p04/swipe_up.rec	13	21.50	22.47	return	0		
+class-20261127/p04/swipe_up.rec	14	22.90	23.87	swipe_up	0		swipe up from the chest, same shape as 12/20; bridge cast_fail unrecognized
+class-20261127/p04/swipe_up.rec	15	24.67	25.73	lower	0		
+class-20261127/p04/swipe_up.rec	16	26.00	26.97	raise+swipe_up	0		swipe up straight from the hanging arm (bridge silent: swipe from rest off)
+class-20261127/p04/swipe_up.rec	17	27.87	29.00	lower	0		
+class-20261127/p04/swipe_up.rec	18	29.33	30.30	raise+swipe_up	0		swipe up straight from the hanging arm (bridge silent: swipe from rest off)
+class-20261127/p04/swipe_up.rec	19	31.23	33.30	return+swipe_up	0		default strokes 19 (return) and 20 (swipe up from the chest) in one
+class-20261127/p04/swipe_up.rec	20	34.03	35.03	return	0		
+class-20261127/p04/swipe_up.rec	21	35.50	36.33	swipe_up	0		swipe up from the chest, same shape as 12/20; bridge cast_fail unrecognized
+class-20261127/p04/swipe_up.rec	22	37.23	38.23	return	0		
+class-20261127/p04/swipe_up.rec	23	38.77	39.83	swipe_up	0		
+class-20261127/p04/thrust-chest.rec	0	1.67	2.30	thrust	0		
+class-20261127/p04/thrust-chest.rec	1	2.83	3.80	return	0		
+class-20261127/p04/thrust-chest.rec	2	4.07	4.77	thrust	0		
+class-20261127/p04/thrust-chest.rec	3	5.63	6.63	return	0		
+class-20261127/p04/thrust-chest.rec	4	6.90	7.87	thrust	0		
+class-20261127/p04/thrust-chest.rec	5	8.30	9.10	return	0		
+class-20261127/p04/thrust-chest.rec	6	9.83	10.67	thrust	0		
+class-20261127/p04/thrust-chest.rec	7	11.40	12.23	return	0		
+class-20261127/p04/thrust-chest.rec	8	12.83	13.60	thrust	0		
+class-20261127/p04/thrust-chest.rec	9	14.47	15.23	return	0		
+class-20261127/p04/thrust-chest.rec	10	15.97	16.60	thrust	0		
+class-20261127/p04/thrust-chest.rec	11	17.33	18.10	return	0		
+class-20261127/p04/thrust-chest.rec	12	18.80	19.47	thrust	0		
+class-20261127/p04/thrust-chest.rec	13	20.07	20.93	return	0		
+class-20261127/p04/thrust-chest.rec	14	21.47	22.23	thrust	0		
+class-20261127/p04/thrust-chest.rec	15	22.87	23.80	return	0		
+class-20261127/p04/thrust-chest.rec	16	24.10	24.83	thrust	0		
+class-20261127/p04/thrust-chest.rec	17	25.53	27.43	return+thrust	0		default strokes 17 (return) and 18 (thrust) in one
+class-20261127/p04/thrust-chest.rec	18	28.07	29.00	return	0		
+class-20261127/p04/thrust-chest.rec	19	29.63	30.23	thrust	0		
+class-20261127/p04/thrust-chest.rec	20	30.97	31.70	return	0		
+class-20261127/p04/thrust-chest.rec	21	32.20	33.03	thrust	0		
+class-20261127/p04/thrust-chest.rec	22	33.63	34.63	return	0		
+class-20261127/p04/thrust-hip.rec	0	1.23	1.90	raise+thrust	0		hip thrust: from the low arm (y -0.69) up and forward 0.45 m to the screen in one movement; first rep of the take
+class-20261127/p04/thrust-hip.rec	1	2.43	3.57	lower	0		
+class-20261127/p04/thrust-hip.rec	2	3.90	4.87	raise+thrust	0		hip thrust: hanging arm up and forward ~0.7 m toward the screen in one movement (like the other hip thrusts of this take)
+class-20261127/p04/thrust-hip.rec	3	5.87	7.07	lower	0		
+class-20261127/p04/thrust-hip.rec	4	7.40	8.57	raise+thrust	0		hip thrust (bridge silent: below the cast threshold)
+class-20261127/p04/thrust-hip.rec	5	9.20	10.53	lower	0		
+class-20261127/p04/thrust-hip.rec	6	11.17	12.07	raise+thrust	0		hip thrust: hanging arm up and forward ~0.7 m toward the screen in one movement (like the other hip thrusts of this take)
+class-20261127/p04/thrust-hip.rec	7	12.83	13.97	lower	0		
+class-20261127/p04/thrust-hip.rec	8	14.27	15.47	raise+thrust	0		hip thrust (bridge silent: below the cast threshold)
+class-20261127/p04/thrust-hip.rec	9	18.10	19.43	raise+thrust	0		hip thrust (bridge silent: below the cast threshold)
+class-20261127/p04/thrust-hip.rec	10	19.73	21.07	lower	0		
+class-20261127/p04/thrust-hip.rec	11	21.57	22.63	raise+thrust	0		
+class-20261127/p04/thrust-hip.rec	12	23.17	24.50	lower	0		
+class-20261127/p04/thrust-hip.rec	13	24.97	26.00	raise+thrust	0		hip thrust: hanging arm up and forward ~0.7 m toward the screen in one movement (like the other hip thrusts of this take)
+class-20261127/p04/thrust-hip.rec	14	26.80	28.27	lower	0		
+class-20261127/p04/thrust-hip.rec	15	28.50	29.63	raise+thrust	0		hip thrust (bridge silent: below the cast threshold)
+class-20261127/p04/thrust-hip.rec	16	30.30	31.50	lower	0		
+class-20261127/p04/thrust-hip.rec	17	32.00	33.07	raise+thrust	0		hip thrust (bridge silent: below the cast threshold)
+class-20261127/p04/thrust-hip.rec	18	33.83	35.03	lower	0		
+class-20261127/p04/zigzag.rec	0	1.57	3.67	raise+zigzag	0		
+class-20261127/p04/zigzag.rec	1	4.17	4.83	lower	0		
+class-20261127/p04/zigzag.rec	2	5.13	7.43	raise+zigzag	0		
+class-20261127/p04/zigzag.rec	3	7.70	8.63	lower	0		
+class-20261127/p04/zigzag.rec	4	9.13	9.90	raise	0		raise to the top left, then the tip lost tracking: the zigzag of default stroke 4 is in no stroke here
+class-20261127/p04/zigzag.rec	5	11.90	12.80	lower	0		
+class-20261127/p04/zigzag.rec	6	13.50	16.07	raise+zigzag	0		raise, then a complete Z
+class-20261127/p04/zigzag.rec	7	16.27	17.00	lower	0		
+class-20261127/p04/zigzag.rec	8	17.47	18.27	raise	0		
+class-20261127/p04/zigzag.rec	9	18.47	18.80	zigzag_piece	0		leg 1 (left to right across the top), then lost_tracking at the top-right corner: legs 2 and 3 are in no stroke
+class-20261127/p04/zigzag.rec	10	20.20	21.10	lower	0		
+class-20261127/p04/zigzag.rec	11	21.47	22.33	raise	0		
+class-20261127/p04/zigzag.rec	12	22.63	24.37	zigzag	0		a complete Z (same shape as stroke 18); the bridge cast zigzag 0.73, the rules missed it
+class-20261127/p04/zigzag.rec	13	24.73	25.67	lower	0		
+class-20261127/p04/zigzag.rec	14	26.00	26.80	raise	0		
+class-20261127/p04/zigzag.rec	15	27.27	27.73	zigzag_piece	0		leg 1, then lost_tracking at the top-right corner (as default stroke 15)
+class-20261127/p04/zigzag.rec	16	29.80	30.60	lower	0		
+class-20261127/p04/zigzag.rec	17	31.20	31.93	raise	0		
+class-20261127/p04/zigzag.rec	18	32.13	33.70	zigzag	0		
+class-20261127/p04/zigzag.rec	19	34.23	35.20	lower	0		
+class-20261127/p04/zigzag.rec	20	35.60	37.00	raise+zigzag_piece	0		raise + leg 1, then lost_tracking at the top-right corner (legs 2 and 3 in no stroke); the rules' zigzag came from the joint jumps
+class-20261127/p04/zigzag.rec	21	38.30	39.17	lower	0		
+class-20261127/p04/zigzag.rec	22	39.47	40.40	raise	0		raise, then lost_tracking at the top-left: that zigzag (40.4-42.4 s) is in no stroke
+class-20261127/p04/zigzag.rec	23	42.57	43.40	lower	0		
+class-20261127/p04/zigzag.rec	24	43.77	44.60	raise	0		
+class-20261127/p05/circle.rec	0	1.20	3.83	raise+circle	0		
+class-20261127/p05/circle.rec	1	4.37	4.80	fidget	0		
+class-20261127/p05/circle.rec	2	5.77	7.57	raise+circle	0		raise straight into a small circle (plot); bridge silent
+class-20261127/p05/circle.rec	3	7.87	8.67	lower	0		
+class-20261127/p05/circle.rec	4	9.73	10.47	raise	0		
+class-20261127/p05/circle.rec	5	10.67	12.03	circle	0		
+class-20261127/p05/circle.rec	6	12.27	13.00	lower	0		
+class-20261127/p05/circle.rec	7	13.87	14.50	raise	0		
+class-20261127/p05/circle.rec	8	14.70	15.83	circle	0		
+class-20261127/p05/circle.rec	9	16.07	16.83	lower	0		
+class-20261127/p05/circle.rec	10	17.27	19.47	raise+circle+lower	0		
+class-20261127/p05/circle.rec	11	20.03	20.70	fidget	0		
+class-20261127/p05/circle.rec	12	21.03	22.97	raise+circle	0		raise straight into a small circle (plot); bridge silent
+class-20261127/p05/circle.rec	13	23.43	24.33	lower	0		
+class-20261127/p05/circle.rec	14	24.90	26.97	raise+circle	0		raise straight into a small circle (plot); bridge silent
+class-20261127/p05/circle.rec	15	27.33	28.07	lower	0		
+class-20261127/p05/circle.rec	16	28.87	29.60	raise	0		
+class-20261127/p05/circle.rec	17	29.80	31.23	circle	0		
+class-20261127/p05/circle.rec	18	31.43	32.33	lower	0		
+class-20261127/p05/circle.rec	19	32.63	34.87	raise+circle	0		raise straight into a small circle (plot); bridge silent
+class-20261127/p05/circle.rec	20	35.50	36.23	lower	0		
+class-20261127/p05/circle.rec	21	36.87	39.03	raise+circle	0		raise straight into a small circle (plot); bridge silent
+class-20261127/p05/circle.rec	22	39.47	40.27	lower	0		
+class-20261127/p05/circle.rec	23	41.00	43.47	raise+circle	0		
+class-20261127/p05/circle.rec	24	43.67	44.37	lower	0		plain lowering after circle 23 (same shape as the other lowers), no circle in it
+class-20261127/p05/idle.rec	0	1.83	3.30	raise	0		
+class-20261127/p05/idle.rec	1	6.33	6.90	move	0		
+class-20261127/p05/idle.rec	2	7.13	7.67	move	0		
+class-20261127/p05/idle.rec	3	8.20	12.20	lower+raise+lower	0		down to rest, then small raises and lowerings of the hanging arm (too_long)
+class-20261127/p05/idle.rec	4	22.47	25.93	lower	0		
+class-20261127/p05/idle.rec	5	26.13	26.63	fidget	0		
+class-20261127/p05/raise.rec	0	1.10	1.60	fidget	0		
+class-20261127/p05/raise.rec	1	2.13	3.00	raise	0		
+class-20261127/p05/raise.rec	2	3.73	4.70	lower	0		
+class-20261127/p05/raise.rec	3	5.30	6.30	raise	0		
+class-20261127/p05/raise.rec	4	6.90	8.00	lower	0		
+class-20261127/p05/raise.rec	5	8.73	9.60	raise	0		
+class-20261127/p05/raise.rec	6	10.47	11.43	lower	0		
+class-20261127/p05/raise.rec	7	12.30	13.23	raise	0		
+class-20261127/p05/raise.rec	8	13.97	14.60	adjust	0		
+class-20261127/p05/raise.rec	9	14.87	15.63	lower	0		
+class-20261127/p05/raise.rec	10	16.17	17.07	raise	0		
+class-20261127/p05/raise.rec	11	18.17	19.07	lower	0		
+class-20261127/p05/raise.rec	12	20.07	20.97	raise	0		
+class-20261127/p05/raise.rec	13	22.10	22.97	lower	0		
+class-20261127/p05/raise.rec	14	23.43	24.37	raise	0		
+class-20261127/p05/raise.rec	15	25.23	26.23	lower	0		
+class-20261127/p05/raise.rec	16	26.73	27.70	raise	0		
+class-20261127/p05/raise.rec	17	28.60	29.67	lower	0		
+class-20261127/p05/raise.rec	18	30.13	30.97	raise	0		
+class-20261127/p05/raise.rec	19	32.33	33.23	lower	0		
+class-20261127/p05/raise.rec	20	33.67	34.53	raise	0		
+class-20261127/p05/swipe_up.rec	0	2.40	3.27	raise+swipe_up	0		from the hanging arm straight up above the head in one stroke
+class-20261127/p05/swipe_up.rec	1	3.80	4.63	lower	0		
+class-20261127/p05/swipe_up.rec	2	5.10	6.43	raise+swipe_up	0		from the hanging arm straight up above the head in one stroke
+class-20261127/p05/swipe_up.rec	3	6.87	7.80	lower	0		
+class-20261127/p05/swipe_up.rec	4	8.00	9.20	raise+swipe_up	0		from the hanging arm straight up above the head in one stroke
+class-20261127/p05/swipe_up.rec	5	9.70	10.57	lower	0		
+class-20261127/p05/swipe_up.rec	6	11.03	11.97	raise+swipe_up	0		from the hanging arm straight up above the head in one stroke
+class-20261127/p05/swipe_up.rec	7	12.37	13.30	lower	0		down from swipe 6 to rest, not part of a swipe; the bridge only joined it with 8
+class-20261127/p05/swipe_up.rec	8	13.57	14.57	raise+swipe_up	0		a whole swipe up on its own (from rest to above the head); not a piece
+class-20261127/p05/swipe_up.rec	9	15.10	16.00	lower	0		
+class-20261127/p05/swipe_up.rec	10	16.47	17.73	raise+swipe_up	0		from the hanging arm straight up above the head in one stroke
+class-20261127/p05/swipe_up.rec	11	18.10	19.03	lower	0		
+class-20261127/p05/swipe_up.rec	12	19.23	20.93	raise+swipe_up	0		raise with a short slow-down at the chest, then up above the head, one stroke
+class-20261127/p05/swipe_up.rec	13	21.30	22.30	lower	0		
+class-20261127/p05/swipe_up.rec	14	22.67	23.30	raise	0		the tip cut default stroke 14 at the slow-down at the chest: the raise
+class-20261127/p05/swipe_up.rec	15	23.50	24.10	swipe_up	0		the swipe up of default stroke 14, from the chest (y -0.33)
+class-20261127/p05/swipe_up.rec	16	24.63	25.53	lower	0		
+class-20261127/p05/swipe_up.rec	17	26.10	27.07	raise+swipe_up	0		from the hanging arm straight up above the head in one stroke
+class-20261127/p05/swipe_up.rec	18	27.50	28.47	lower	0		
+class-20261127/p05/swipe_up.rec	19	28.83	29.80	raise+swipe_up	0		from the hanging arm straight up above the head in one stroke
+class-20261127/p05/swipe_up.rec	20	30.30	31.23	lower	0		
+class-20261127/p05/swipe_up.rec	21	31.67	32.53	raise+swipe_up	0		
+class-20261127/p05/swipe_up.rec	22	33.03	35.37	lower+raise+swipe_up	0		default strokes 21 (lower) and 22 (raise+swipe_up) in one
+class-20261127/p05/swipe_up.rec	23	35.83	36.67	lower	0		
+class-20261127/p05/swipe_up.rec	24	36.97	38.20	raise+swipe_up	0		raise with a short slow-down at the chest, then up above the head, one stroke
+class-20261127/p05/swipe_up.rec	25	38.83	39.70	lower	0		
+class-20261127/p05/thrust-chest-2.rec	0	1.73	2.50	raise	0		
+class-20261127/p05/thrust-chest-2.rec	1	3.07	3.57	thrust	0		stab forward from the chest, pulled back in the next stroke
+class-20261127/p05/thrust-chest-2.rec	2	4.30	5.13	return	0		
+class-20261127/p05/thrust-chest-2.rec	3	5.83	6.60	thrust	0		
+class-20261127/p05/thrust-chest-2.rec	4	7.33	8.03	return	0		
+class-20261127/p05/thrust-chest-2.rec	5	8.50	9.10	thrust	0		
+class-20261127/p05/thrust-chest-2.rec	6	9.87	10.67	return	0		
+class-20261127/p05/thrust-chest-2.rec	7	10.90	11.87	thrust	0		forward stab; joint jump in the last frames (lost_tracking, never classified); the return is stroke 8
+class-20261127/p05/thrust-chest-2.rec	8	12.27	13.03	return	0		
+class-20261127/p05/thrust-chest-2.rec	9	13.30	14.10	thrust	0		stab forward from the chest, pulled back in the next stroke
+class-20261127/p05/thrust-chest-2.rec	10	14.77	15.70	return	0		
+class-20261127/p05/thrust-chest-2.rec	11	16.23	16.83	thrust	0		
+class-20261127/p05/thrust-chest-2.rec	12	17.57	18.47	return	0		
+class-20261127/p05/thrust-chest-2.rec	13	18.70	19.33	thrust	0		
+class-20261127/p05/thrust-chest-2.rec	14	19.90	20.73	return	0		
+class-20261127/p05/thrust-chest-2.rec	15	20.93	21.60	thrust	0		stab forward from the chest, pulled back in the next stroke
+class-20261127/p05/thrust-chest-2.rec	16	22.27	23.20	return	0		
+class-20261127/p05/thrust-chest-2.rec	17	23.40	23.97	thrust	0		stab forward from the chest, pulled back in the next stroke
+class-20261127/p05/thrust-chest-2.rec	18	24.60	25.60	return	0		
+class-20261127/p05/thrust-chest-2.rec	19	25.80	26.43	thrust	0		stab forward from the chest, pulled back in the next stroke
+class-20261127/p05/thrust-chest-2.rec	20	26.97	27.70	return	0		
+class-20261127/p05/thrust-chest-2.rec	21	28.07	28.90	thrust	0		
+class-20261127/p05/thrust-chest-2.rec	22	29.40	30.17	return	0		
+class-20261127/p05/thrust-chest-2.rec	23	30.37	31.03	thrust	0		
+class-20261127/p05/thrust-chest-2.rec	24	31.67	32.53	return	0		
+class-20261127/p05/thrust-chest-2.rec	25	32.73	33.33	thrust	0		stab forward from the chest, pulled back in the next stroke
+class-20261127/p05/thrust-chest-2.rec	26	33.97	35.03	return	0		
+class-20261127/p05/thrust-chest.rec	0	1.90	2.60	raise	0		
+class-20261127/p05/thrust-chest.rec	1	3.13	3.70	thrust	0		
+class-20261127/p05/thrust-chest.rec	2	4.37	5.13	lower	0		
+class-20261127/p05/thrust-chest.rec	3	5.47	6.23	raise	0		
+class-20261127/p05/thrust-chest.rec	4	6.50	7.17	thrust	0		
+class-20261127/p05/thrust-chest.rec	5	7.83	9.13	return	0		
+class-20261127/p05/thrust-chest.rec	6	9.33	10.17	thrust	0		
+class-20261127/p05/thrust-chest.rec	7	10.90	11.97	return	0		
+class-20261127/p05/thrust-chest.rec	8	12.17	12.73	thrust	0		was adjust: stab forward-down 0.46 m (z 0.37>0.83) between two returns, like thrust-chest-2/17
+class-20261127/p05/thrust-chest.rec	9	13.50	14.40	return	0		
+class-20261127/p05/thrust-chest.rec	10	14.90	15.50	thrust	0		
+class-20261127/p05/thrust-chest.rec	11	16.00	16.90	return	0		
+class-20261127/p05/thrust-chest.rec	12	17.33	18.03	thrust	0		stab forward (12 up-right, 24 aimed upward), pulled back in the next stroke
+class-20261127/p05/thrust-chest.rec	13	18.70	19.57	return	0		
+class-20261127/p05/thrust-chest.rec	14	20.00	20.57	thrust	0		
+class-20261127/p05/thrust-chest.rec	15	21.20	22.07	return	0		
+class-20261127/p05/thrust-chest.rec	16	22.50	23.13	thrust	0		
+class-20261127/p05/thrust-chest.rec	17	23.83	24.63	return	0		
+class-20261127/p05/thrust-chest.rec	18	25.10	25.80	thrust	0		
+class-20261127/p05/thrust-chest.rec	19	26.37	27.27	return	0		
+class-20261127/p05/thrust-chest.rec	20	27.60	28.17	thrust	0		
+class-20261127/p05/thrust-chest.rec	21	28.83	29.47	return	0		
+class-20261127/p05/thrust-chest.rec	22	30.03	30.70	thrust	0		
+class-20261127/p05/thrust-chest.rec	23	31.20	32.03	return	0		
+class-20261127/p05/thrust-chest.rec	24	32.40	33.13	thrust	0		stab forward (12 up-right, 24 aimed upward), pulled back in the next stroke
+class-20261127/p05/thrust-chest.rec	25	33.83	34.67	return	0		
+class-20261127/p05/thrust-hip.rec	0	2.13	2.90	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement
+class-20261127/p05/thrust-hip.rec	1	3.67	4.57	lower	0		
+class-20261127/p05/thrust-hip.rec	2	4.80	5.70	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement
+class-20261127/p05/thrust-hip.rec	3	6.50	8.53	lower+raise+thrust	0		default strokes 3 (lower) and 4 (hip thrust) in one: down to rest, up and forward to the screen
+class-20261127/p05/thrust-hip.rec	4	9.00	10.13	lower	0		
+class-20261127/p05/thrust-hip.rec	5	10.90	11.70	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement
+class-20261127/p05/thrust-hip.rec	6	12.23	13.07	lower	0		
+class-20261127/p05/thrust-hip.rec	7	13.33	14.67	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement, small hook at the end
+class-20261127/p05/thrust-hip.rec	8	15.23	16.13	lower	0		
+class-20261127/p05/thrust-hip.rec	9	16.47	17.77	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement, small hook at the end
+class-20261127/p05/thrust-hip.rec	10	18.23	19.10	lower	0		
+class-20261127/p05/thrust-hip.rec	11	19.70	20.67	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement
+class-20261127/p05/thrust-hip.rec	12	21.33	22.17	lower	0		
+class-20261127/p05/thrust-hip.rec	13	22.93	23.87	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement
+class-20261127/p05/thrust-hip.rec	14	24.27	25.30	lower	0		
+class-20261127/p05/thrust-hip.rec	15	25.80	27.10	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement
+class-20261127/p05/thrust-hip.rec	16	28.90	29.67	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement
+class-20261127/p05/thrust-hip.rec	17	30.00	31.13	lower	0		
+class-20261127/p05/thrust-hip.rec	18	31.77	32.53	raise+thrust	0		hip thrust: from the hanging arm up and forward to the screen (z ~1.0) in one movement
+class-20261127/p05/thrust-hip.rec	19	33.13	34.07	lower	0		
+class-20261127/p05/thrust-hip.rec	20	34.57	35.03	thrust_piece	1		first half of a hip thrust, still moving (2.3 m/s) when the take ended (lost_tracking)
+class-20261127/p05/zigzag.rec	0	1.27	1.73	zigzag_piece	1		first stroke of the take: only the bottom leg (left>right) of a zigzag begun before the bridge picked the player up
+class-20261127/p05/zigzag.rec	1	2.27	3.00	lower	0		
+class-20261127/p05/zigzag.rec	2	3.23	5.40	raise+zigzag	0		
+class-20261127/p05/zigzag.rec	3	6.03	8.60	zigzag	0		
+class-20261127/p05/zigzag.rec	4	9.13	9.77	lower	0		
+class-20261127/p05/zigzag.rec	5	10.37	12.50	raise+zigzag	0		
+class-20261127/p05/zigzag.rec	6	13.13	13.80	lower	0		
+class-20261127/p05/zigzag.rec	7	14.00	16.00	raise+zigzag	0		
+class-20261127/p05/zigzag.rec	8	16.53	17.17	lower	0		
+class-20261127/p05/zigzag.rec	9	17.47	18.97	raise+zigzag	0		
+class-20261127/p05/zigzag.rec	10	19.43	20.17	lower	0		
+class-20261127/p05/zigzag.rec	11	20.37	22.07	raise+zigzag	0		raise into a complete (small) Z; bridge silent
+class-20261127/p05/zigzag.rec	12	23.03	23.73	lower	0		
+class-20261127/p05/zigzag.rec	13	24.00	25.70	raise+zigzag	0		
+class-20261127/p05/zigzag.rec	14	26.03	26.87	lower	0		
+class-20261127/p05/zigzag.rec	15	27.07	28.60	raise+zigzag	0		raise into a complete (small) Z; bridge silent
+class-20261127/p05/zigzag.rec	16	29.20	29.97	lower	0		
+class-20261127/p05/zigzag.rec	17	30.43	32.20	raise+zigzag	0		raise into a complete (small) Z; bridge silent
+class-20261127/p05/zigzag.rec	18	32.50	33.23	lower	0		
+class-20261127/p05/zigzag.rec	19	33.63	35.33	raise+zigzag	0		
+class-20261127/p05/zigzag.rec	20	35.77	36.47	lower	0		
+class-20261127/p05/zigzag.rec	21	36.77	39.00	raise+zigzag	0		
+class-20261127/p05/zigzag.rec	22	39.20	39.80	lower	0		
+class-20261127/p05/zigzag.rec	23	40.27	42.33	raise+zigzag	0		
+class-20261127/p05/zigzag.rec	24	42.57	45.00	lower+raise+zigzag	1		lower, raise, small Z cut off by the end of the take (still moving 1.5 m/s, lost_tracking); bottom leg may be short

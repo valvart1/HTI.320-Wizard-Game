@@ -10,7 +10,9 @@ using Object = UnityEngine.Object;
 /// <summary>
 /// The self test's checks of the storyline's flow (QuestDirector.Flow.cs, QuestCameraMover; Build 2): which stages
 /// each length plays, where -quest-start-act begins, the boss reactions, the sanctum's new ending and the dawn, the
-/// medium run's stations and walks, and the camera mover's waypoints (the climb's room swap listens to them).
+/// medium run's stations and walks, and the camera mover's waypoints (the climb's room swap listens to them). The
+/// fight's part follows the fight plan (25 Nov 2026, QuestFightPlan): the same checks for every plan of FightSpecs,
+/// with the phases it switches off left out of the lists, the stations and the reactions.
 /// Called from RunChecks (Flow();), or alone: -executeMethod QuestGameplaySelfTest.RunFlow.
 /// </summary>
 public static partial class QuestGameplaySelfTest
@@ -59,16 +61,19 @@ public static partial class QuestGameplaySelfTest
         Check(table.Stage(QuestStage.FinalCrystal).victoryStation == 11 && table.Stage(QuestStage.Crystal).victoryStation == 4,
               "flow: the dawn pushes in to station 11 (short's victory to 4)");
 
-        // Boss reactions (2.6, 5.0): after the breath and the armour, at the yard's station; none before the walks.
-        QuestStageEntry fire = table.Stage(QuestStage.DragonFire), armour = table.Stage(QuestStage.DragonArmour), dive = table.Stage(QuestStage.DragonDive);
+        // Boss reactions (2.6, 5.0): between the yard's phases, at its station; none before the walks. The default plan's
+        // breathers are 3-4 s (the arm's rest, the next phase's card); every plan's are checked in FlowOfPlan.
         QuestStageEntry portcullis = table.Stage(QuestStage.DragonPortcullis), finalCrystal = table.Stage(QuestStage.FinalCrystal);
-        // Phase 3, the long fight: the breathers between its phases are 3-4 s (the arm's rest, the next phase's card).
-        QuestStageEntry rage = table.Stage(QuestStage.DragonRage);
-        Check(QuestDirector.ReactsBetween(fire, armour) && fire.reactSeconds >= 3f && fire.reactSeconds <= 4f, "flow: the dragon reacts 3-4 s between the fire and the armour");
-        Check(QuestDirector.ReactsBetween(armour, dive) && armour.reactSeconds >= 3f && armour.reactSeconds <= 4f, "flow: the dragon reacts 3-4 s between the armour and the dive");
-        Check(QuestDirector.ReactsBetween(dive, rage) && dive.reactSeconds >= 3f && dive.reactSeconds <= 4f, "flow: the dragon reacts 3-4 s between the dive and the rage");
-        Check(!QuestDirector.ReactsBetween(rage, portcullis) && !QuestDirector.ReactsBetween(portcullis, finalCrystal),
-              "flow: the rage and the portcullis end in walks (paths 10 and 11), not reactions");
+        QuestStage[] yard = QuestFightPlan.Default.Played(QuestFightPlan.Stages);
+        for (int i = 0; i + 2 < yard.Length; i++)
+        {
+            QuestStageEntry row = table.Stage(yard[i]);
+            Check(QuestDirector.ReactsBetween(row, table.Stage(yard[i + 1])) && row.reactSeconds >= 3f && row.reactSeconds <= 4f,
+                  "flow: the dragon reacts 3-4 s between " + yard[i] + " and " + yard[i + 1] + " (the default plan)");
+        }
+        QuestStageEntry lastYard = table.Stage(yard[yard.Length - 2]);
+        Check(!QuestDirector.ReactsBetween(lastYard, portcullis) && !QuestDirector.ReactsBetween(portcullis, finalCrystal),
+              "flow: the last yard phase (" + lastYard.stage + ") and the portcullis end in walks (paths 10 and 11), not reactions");
         Check(!QuestDirector.ReactsBetween(table.Stage(QuestStage.CorridorDragon), table.Stage(QuestStage.Crystal)) &&
               !QuestDirector.ReactsBetween(table.Stage(QuestStage.Chasm), table.Stage(QuestStage.Barrier)),
               "flow: Act I's stages never react");
@@ -98,6 +103,59 @@ public static partial class QuestGameplaySelfTest
         MoverPace();
 
         Object.DestroyImmediate(table);
+        foreach (string spec in FightSpecs) FlowOfPlan(spec);
+    }
+
+    /// <summary>
+    /// A fight plan's flow (QuestStageRows.ApplyFight on a table, as the director does on the run's copy): medium and full
+    /// play the storyline without the phases it switches off; -quest-start-act 2 and 3 begin at the gate key and at the
+    /// fire (always played); the medium run's stations lose one yard station per phase off; the dragon reacts between two
+    /// yard phases, and the last yard phase ends in the walk to the gatehouse.
+    /// </summary>
+    private static void FlowOfPlan(string spec)
+    {
+        QuestFightPlan plan = QuestFightPlan.Parse(spec, out List<string> problems);
+        if (problems.Count > 0)
+        {
+            Check(false, "flow, fight plan '" + spec + "': refused (" + string.Join("; ", problems) + ")");
+            return;
+        }
+        var table = ScriptableObject.CreateInstance<QuestSpellTable>();
+        try
+        {
+            QuestStageRows.ApplyTo(table);
+            QuestStageRows.ApplyFight(table, plan);
+            QuestStage[] played = plan.Played(QuestFightPlan.Stages);
+            QuestStage[] medium = QuestDirector.RunOf(table, QuestLength.Medium), full = QuestDirector.RunOf(table, QuestLength.Full);
+            int off = QuestFightPlan.Stages.Length - played.Length;
+            bool lists = medium.Length == 13 - off && SameStages(full, medium) && Array.IndexOf(medium, QuestStage.DragonFire) >= 0 &&
+                         Array.IndexOf(medium, QuestStage.DragonPortcullis) == Array.IndexOf(medium, QuestStage.FinalCrystal) - 1;
+            foreach (QuestStage s in QuestFightPlan.Stages) lists &= (Array.IndexOf(medium, s) >= 0) == plan.Plays(s);
+            Check(lists && QuestDirector.ActStartIndex(table, medium, 2) == Array.IndexOf(medium, QuestStage.GateKey) &&
+                  QuestDirector.ActStartIndex(table, medium, 3) == Array.IndexOf(medium, QuestStage.DragonFire),
+                  "flow, fight plan '" + spec + "': medium (and full) play " + medium.Length + " stages; -quest-start-act 2 at GateKey, 3 at DragonFire");
+            var stations = new List<int>();
+            foreach (QuestStage stage in medium) stations.Add(table.Stage(stage).station);
+            var want = new List<int> { 0, 5, 1, 2, 6, 3, 7 };
+            for (int i = 0; i < played.Length - 1; i++) want.Add(8);
+            want.Add(9);
+            want.Add(10);
+            Check(string.Join(",", stations) == string.Join(",", want), "flow, fight plan '" + spec + "': medium's stations " + string.Join(",", stations));
+            bool chain = true;
+            for (int i = 0; i + 1 < played.Length; i++)
+            {
+                QuestStageEntry row = table.Stage(played[i]), next = table.Stage(played[i + 1]);
+                chain &= played[i + 1] == QuestStage.DragonPortcullis
+                    ? !QuestDirector.ReactsBetween(row, next) && row.successSeconds <= 0.1f
+                    : QuestDirector.ReactsBetween(row, next) && row.reactSeconds >= QuestFightPlan.MinReact && row.reactSeconds <= QuestFightPlan.MaxReact;
+            }
+            Check(chain, "flow, fight plan '" + spec + "': the dragon reacts between its yard phases (" + string.Join(", ", played) +
+                  "), and the last ends in the walk to the gatehouse");
+        }
+        finally
+        {
+            Object.DestroyImmediate(table);
+        }
     }
 
     /// <summary>The pace of a move (QuestCameraMover.Progress): Act I's moves on the smootherstep as before; a long walk eases in and out and keeps a steady pace.</summary>

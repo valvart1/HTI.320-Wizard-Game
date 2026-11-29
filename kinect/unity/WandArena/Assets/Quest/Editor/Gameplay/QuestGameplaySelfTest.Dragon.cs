@@ -17,7 +17,8 @@ using Object = UnityEngine.Object;
 /// Death after the slam; Downed's heave), the key times in the rows against Dragon.clips.json, the moving target's
 /// latch (QuestAim: the dive judged where the head was when the gesture began), and the 7 m rule on every flight
 /// path (the arrival, the climb, the circling, the dive from anywhere on its circle with the Dive pose's forward
-/// reach, the pull-up and the climb back, the veer and the crash with the camera walking to the gatehouse):
+/// reach, the pull-up and the climb back to any variant, the veer and the crash with the camera walking to the
+/// gatehouse, and the fight plan's rise and veer from the ground: BossRise):
 /// first with a stick-figure of the dragon (snout, horns, wingtips, tail), then, when Dragon.fbx imports, with every
 /// vertex of the real mesh in every frame of the clip each path plays. The layout is the scene's (Quest.unity's
 /// stations and anchors) when the scene exists, else the grey box's numbers.
@@ -62,6 +63,7 @@ public static partial class QuestGameplaySelfTest
                 layout.source, layout.yard, layout.gatehouse, layout.sky, layout.land, layout.landRot.eulerAngles.y, layout.pullUp, layout.crash,
                 layout.crashRot.eulerAngles.y, layout.diveStart, layout.orbit.Count, layout.hasPass ? " through " + layout.pass : ""));
             BossPaths(table, layout);
+            BossRise(table, layout);
             BossMesh(table, layout);
         }
         finally
@@ -128,10 +130,20 @@ public static partial class QuestGameplaySelfTest
         PortcullisFxLands(port);
         Check(Near(QuestDragonFlight.HeaveSpeed(port), 0.5f) && Near(QuestDragon.ClipLength("Downed") / QuestDragonFlight.HeaveSpeed(port), port.heaveSeconds),
               "dragon: Downed plays at 0.5, so one heave takes the row's 6 s");
-        QuestStageEntry rage = table.Stage(QuestStage.DragonRage);
-        Check(Near(fire.reactSeconds, 3.5f) && Near(armour.reactSeconds, 3.5f) && Near(dive.reactSeconds, 3.5f) && rage != null && Near(rage.successSeconds, 0.1f) &&
-              Near(rage.reactSeconds, 0f) && Near(fire.landsBeforeFireEnds, 0.6f),
-              "dragon: the breathers 3.5 s (stunned, the take-off, the crash-landing), the walk to the gatehouse starts with the rage's success");
+        // The breathers between the yard's phases are the fight plan's (QuestFightPlan.reactSeconds); before the gatehouse
+        // there is none: the walk starts with the last yard phase's success (0.1 s).
+        QuestFightPlan plan = QuestFightPlan.Default;
+        QuestStage[] yard = plan.Played(QuestFightPlan.Stages);
+        bool breathers = Near(fire.landsBeforeFireEnds, 0.6f) && plan.reactSeconds >= QuestFightPlan.MinReact && plan.reactSeconds <= QuestFightPlan.MaxReact;
+        for (int i = 0; i + 1 < yard.Length; i++)
+        {
+            QuestStageEntry row = table.Stage(yard[i]);
+            breathers &= row != null && (yard[i + 1] == QuestStage.DragonPortcullis
+                ? Near(row.successSeconds, 0.1f) && Near(row.reactSeconds, 0f)
+                : Near(row.reactSeconds, plan.reactSeconds));
+        }
+        Check(breathers, "dragon: the breathers " + plan.reactSeconds + " s between the default plan's yard phases (stunned, the take-off, the crash-landing), " +
+              "the walk to the gatehouse starts with " + yard[yard.Length - 2] + "'s success");
         Check(QuestDragon.Loops("Hover") && QuestDragon.Loops("Dive") && QuestDragon.Loops("Downed") && !QuestDragon.Loops("Crash") && !QuestDragon.Loops("Roar"),
               "dragon: Hover, Dive and Downed loop; Crash and Roar do not");
         // The view follows the boss up (QuestDragon.Look): the chest's elevation above lookFromDegrees, at most lookMaxDegrees.
@@ -631,10 +643,11 @@ public static partial class QuestGameplaySelfTest
                 Add("the circling", flight, p, QuestDragonFlight.Facing(QuestDragonFlight.CircleTangent(circle, a), -25f, 25f) * Lean(flight, omega * circle.radius), l.yard);
             }
         // Every dive variant: the bank and the dive (the classic one also from up to 90 degrees either side of its start, a
-        // late wind-up; the other circle ones 30), at the row's pace and the rage's fastest, and at the Hint speed.
+        // late wind-up; the other circle ones 30), at the row's pace and the fastest a fight plan may give the rage
+        // (QuestFightPlan.FastestPace, which its validator holds every pace to), and at the Hint speed.
         var diveStarts = new List<(int v, Vector3 from, float flight)>();
         float windUp = QuestAttackTiming.WindUpSeconds(dive, false), flightS = QuestAttackTiming.FlightSeconds(dive, false);
-        float slowFlight = QuestAttackTiming.FlightSeconds(dive, true), fastPace = QuestStageRows.RageMinPace;
+        float slowFlight = QuestAttackTiming.FlightSeconds(dive, true), fastPace = QuestFightPlan.FastestPace;
         for (int vi = 0; vi < variants.Length; vi++)
         {
             var v = variants[vi];
@@ -666,7 +679,8 @@ public static partial class QuestGameplaySelfTest
         }
         // The climbing turn to the next dive's start (QuestDragon.Recover: its momentum without any part toward the camera,
         // curling up and to either side): after a pull-up (at rest, 3 s or 1.2 s), and after a flare or a broken-off dive
-        // anywhere in a dive (5 s: blinded 1 s and the rest 4 s), each to the variant after the one it dived.
+        // anywhere in a dive (5 s: blinded 1 s and the rest 4 s), each to EVERY variant (the fight plan's variants may
+        // chain any two: A to A, B to A, C to D, ...; QuestFightPlan's variants, the table's diveOrder).
         Vector3 viewAway = l.pullUp - l.yard;
         viewAway.y = 0f;
         Vector3 viewRight = Vector3.Cross(Vector3.up, viewAway.normalized);
@@ -703,7 +717,8 @@ public static partial class QuestGameplaySelfTest
         }
         for (int vi = 0; vi < variants.Length; vi++)
             foreach (float T in new[] { 3f, 1.2f })
-                ClimbBack("the climb back after a pull-up", Pull(vi) + Vector3.up * 1.6f, Vector3.zero, vi + 1, T, null, true);
+                for (int next = 0; next < variants.Length; next++)
+                    ClimbBack("the climb back after a pull-up", Pull(vi) + Vector3.up * 1.6f, Vector3.zero, next, T, null, true);
         // A flare anywhere in a dive, and while it hovers at its pull-up (a gesture under way: it holds there facing the
         // camera, still; that one is sampled from its blend on).
         foreach (var (vi, from, F) in diveStarts)
@@ -718,10 +733,12 @@ public static partial class QuestGameplaySelfTest
                 float u0 = QuestDragonFlight.DiveEase(at);
                 Vector3 p0 = QuestDragonFlight.DivePoint(from, Pull(vi), l.yard, u0, v);
                 Vector3 vel = QuestDragonFlight.DiveTangent(from, Pull(vi), l.yard, u0, v) * QuestDragonFlight.DiveEaseSlope(at) / F;
-                ClimbBack("the climb back after a flare", p0, vel, vi + 1, 5f, DiveRotation(v, l, from, F, at, roll0), true);
+                for (int next = 0; next < variants.Length; next++)
+                    ClimbBack("the climb back after a flare", p0, vel, next, 5f, DiveRotation(v, l, from, F, at, roll0), true);
             }
-            ClimbBack("the climb back after a flare", Pull(vi), Vector3.zero, vi + 1, 5f,
-                      Quaternion.Euler(0f, QuestDragonFlight.YawToward(Pull(vi), l.yard), 0f), false);
+            for (int next = 0; next < variants.Length; next++)
+                ClimbBack("the climb back after a flare", Pull(vi), Vector3.zero, next, 5f,
+                          Quaternion.Euler(0f, QuestDragonFlight.YawToward(Pull(vi), l.yard), 0f), false);
         }
         // Back onto the circle with no dive to start (QuestDragon.FlyBackToCircle: its momentum without any part toward the
         // camera, never sinking, at most the circle's speed): from an off-circle start reached with nobody there or a
@@ -757,8 +774,9 @@ public static partial class QuestGameplaySelfTest
                     }
                 }
             }
-        // The veer and the crash, answered anywhere in a dive of any variant, tucked (Dive) and tumbling (the wobble's
-        // extremes either way), the camera walking to the gatehouse.
+        // The veer and the crash, answered anywhere in a dive of any variant at any pace it may fly (the dive phase's own
+        // when it is the last before the portcullis: a fight plan with the rage off; the rage's fastest; the Hint speed),
+        // tucked (Dive) and tumbling (the wobble's extremes either way), the camera walking to the gatehouse.
         QuestDragonTimes times = fire.dragon;
         Vector3 crashForward = l.crashRot * Vector3.forward;
         Vector3 impact = QuestDragonFlight.ImpactPoint(l.crash, crashForward, QuestDragon.DefaultCrashSlideMetres);
@@ -766,7 +784,6 @@ public static partial class QuestGameplaySelfTest
         foreach (var (vi, from, F) in diveStarts)
             foreach (float answeredAt in new[] { 0.1f, 0.4f, 0.7f, 1f })
             {
-                if (F > flightS - 0.01f && F < flightS + 0.01f) continue;     // the veer is the rage's: its pace, or the Hint speed
                 var v = variants[vi];
                 float u0 = QuestDragonFlight.DiveEase(answeredAt);
                 Vector3 p0 = QuestDragonFlight.DivePoint(from, Pull(vi), l.yard, u0, v);
@@ -794,6 +811,41 @@ public static partial class QuestGameplaySelfTest
                         times.crashImpactAt + k * (settled - times.crashImpactAt));
                 }
             }
+        // The fight plan (25 Nov 2026): a phase that ends on the ground right before the portcullis (the fire, the armour, a
+        // rage without a dive) takes off from its mark, rises (QuestDragonFlight.Rise*: TakeOff from its lift-off, then the
+        // flight clip; QuestDragonFlight.RiseRotation from the mark's yaw, as QuestDragon.UpdateRise) and veers into the gatehouse from the rise's end with the
+        // rise's own end velocity (the blinded veer: Dive, then Crash; the wobble's extremes either way). The walk waits for
+        // the crash, so the camera stays at the yard's station; the camera walking from 0.1 s on is sampled too.
+        for (int mk = 0; mk < marks; mk++)
+        {
+            Vector3 lift = Mark(mk), top = QuestDragonFlight.RisePoint(lift, impact);
+            Vector3 r0 = QuestDragonFlight.RiseStartVelocity(lift, impact) * QuestDragonFlight.RiseSeconds;
+            Vector3 r1 = QuestDragonFlight.RiseEndVelocity(lift, impact) * QuestDragonFlight.RiseSeconds;
+            float markYaw = MarkRot(mk).eulerAngles.y;
+            for (int i = 0; i <= 14; i++)
+            {
+                float u = i / 14f, at = airborne + u * QuestDragonFlight.RiseSeconds;
+                string clip = at < takeOffEnd ? "TakeOff" : flight;
+                Add("the rise into the veer (mark " + mk + ")", clip, QuestDragonFlight.Hermite(lift, r0, top, r1, u),
+                    QuestDragonFlight.RiseRotation(QuestDragonFlight.HermiteTangent(lift, r0, top, r1, u), u, markYaw, clip == "Fly"), l.yard, clip == "TakeOff" ? at : -1f);
+            }
+            float veer = QuestDragonFlight.VeerSeconds(top, impact), total = veer + times.crashImpactAt;
+            Vector3 n0 = QuestDragonFlight.VeerVelocity(r1 / QuestDragonFlight.RiseSeconds, top, l.yard, impact) * total;
+            Vector3 n1 = QuestDragonFlight.ImpactVelocity(crashForward) * total;
+            for (int i = 0; i <= 20; i++)
+            {
+                float u = i / 20f, t = u * total;
+                Vector3 p = QuestDragonFlight.Hermite(top, n0, impact, n1, u);
+                foreach (float sign in u < 0.6f ? new[] { -1f, 1f } : new[] { 0f })
+                {
+                    Quaternion flying = QuestDragonFlight.Facing(QuestDragonFlight.HermiteTangent(top, n0, impact, n1, u), 25f * sign * (1f - u), 40f);
+                    Quaternion r = Quaternion.Slerp(flying, l.crashRot, QuestDragonFlight.Ease((u - 0.55f) / 0.45f));
+                    Add("the veer and the crash from the rise (mark " + mk + ")", t < veer ? "Dive" : "Crash", p, r, l.yard, t < veer ? -1f : t - veer);
+                    Add("the veer and the crash from the rise (mark " + mk + ", the camera walking)", t < veer ? "Dive" : "Crash", p, r, CameraOnPath10(l, 0.1f, t),
+                        t < veer ? -1f : t - veer);
+                }
+            }
+        }
         // Phase 3, the long fight: the rage's leap from every mark to either side (TakeOff from its crouch, then the climbing
         // join to any variant's start, its seconds and the crouch's), then the glide back down to its next mark after a
         // flare or a rake (and the dive's crash-landing), from the pull-up and from anywhere in a dive of any variant.
@@ -879,6 +931,74 @@ public static partial class QuestGameplaySelfTest
         foreach (string clip in new[] { "Downed", "Death" })
             Add("lying under the arch", clip, l.crash, l.crashRot, l.gatehouse);
         return poses;
+    }
+
+    /// <summary>
+    /// The fight plan's rise and veer from the ground (25 Nov 2026; QuestDragon.Exit.cs, QuestDragonFlight.Rise*), from
+    /// every stand mark: the rise never dips back down and never heads away from the gatehouse (no yaw flip), the veer
+    /// after it never overshoots the impact toward the castle (its distance to the impact over the ground only falls),
+    /// and the whole exit with the contract's clips (the hit, the shriek to roarTo, the crouch to the lift-off, the rise,
+    /// the veer, the impact and its hold) leaves at least 3 s of the walk's cap (QuestDragon.GroundExitHoldSeconds,
+    /// counted from the exit's start). The 7 m rule and the castle's clearance of the same path are BossPoses'.
+    /// </summary>
+    private static void BossRise(QuestSpellTable table, BossLayout l)
+    {
+        QuestStageEntry fire = table.Stage(QuestStage.DragonFire);
+        QuestDragonTimes times = fire.dragon;
+        Vector3 crashForward = l.crashRot * Vector3.forward;
+        Vector3 impact = QuestDragonFlight.ImpactPoint(l.crash, crashForward, QuestDragon.DefaultCrashSlideMetres);
+        impact.y = l.crash.y;
+        float longestVeer = 0f, lowestTop = float.PositiveInfinity;
+        var bad = new List<string>();
+        for (int mk = 0; mk < QuestDragon.StandMarks.Length; mk++)
+        {
+            Vector3 lift = QuestDragon.StandMarkPoint(l.land, mk), top = QuestDragonFlight.RisePoint(lift, impact);
+            Vector3 r0 = QuestDragonFlight.RiseStartVelocity(lift, impact) * QuestDragonFlight.RiseSeconds;
+            Vector3 r1 = QuestDragonFlight.RiseEndVelocity(lift, impact) * QuestDragonFlight.RiseSeconds;
+            lowestTop = Mathf.Min(lowestTop, top.y - lift.y);
+            float lastY = lift.y;
+            for (int i = 1; i <= 100; i++)
+            {
+                float u = i / 100f;
+                Vector3 p = QuestDragonFlight.Hermite(lift, r0, top, r1, u), tangent = QuestDragonFlight.HermiteTangent(lift, r0, top, r1, u);
+                if (p.y < lastY - 1e-4f) { bad.Add("mark " + mk + ": the rise dips at " + u.ToString("0.00", CultureInfo.InvariantCulture)); break; }
+                lastY = p.y;
+                var flat = new Vector3(tangent.x, 0f, tangent.z);
+                if (flat.sqrMagnitude > 1e-6f && Vector3.Dot(flat.normalized, QuestDragonFlight.FlatToward(p, impact)) < -1e-3f)
+                {
+                    bad.Add("mark " + mk + ": the rise heads away from the gatehouse at " + u.ToString("0.00", CultureInfo.InvariantCulture));
+                    break;
+                }
+            }
+            float veer = QuestDragonFlight.VeerSeconds(top, impact), total = veer + times.crashImpactAt;
+            longestVeer = Mathf.Max(longestVeer, veer);
+            Vector3 n0 = QuestDragonFlight.VeerVelocity(r1 / QuestDragonFlight.RiseSeconds, top, l.yard, impact) * total;
+            Vector3 n1 = QuestDragonFlight.ImpactVelocity(crashForward) * total;
+            float FlatDistance(Vector3 p) => new Vector2(p.x - impact.x, p.z - impact.z).magnitude;
+            float lastD = FlatDistance(top);
+            for (int i = 1; i <= 100; i++)
+            {
+                float d = FlatDistance(QuestDragonFlight.Hermite(top, n0, impact, n1, i / 100f));
+                if (d > lastD + 0.02f) { bad.Add("mark " + mk + ": the veer overshoots the impact at " + (i / 100f).ToString("0.00", CultureInfo.InvariantCulture)); break; }
+                lastD = d;
+            }
+        }
+        Check(bad.Count == 0, "dragon: the rise from every mark climbs " + lowestTop.ToString("0.0", CultureInfo.InvariantCulture) +
+              " m without dipping or turning from the gatehouse, and its veer never overshoots the impact (no yaw flip, no swing toward the castle)" +
+              (bad.Count == 0 ? "" : ": " + string.Join("; ", bad)));
+
+        // The exit's own time with the contract's clips, against the walk's cap.
+        float hold;
+        var probe = new GameObject("SelfTestDragonProbe") { hideFlags = HideFlags.HideAndDontSave };
+        try { hold = probe.AddComponent<QuestDragon>().crashHoldSeconds; }
+        finally { Object.DestroyImmediate(probe); }
+        float hit = QuestDragon.ClipLength("GetHit"), roar = times.roarTo, crouch = times.takeOffAirborneAt - QuestDragon.TakeOffOffset;
+        float exit = hit + roar + crouch + QuestDragonFlight.RiseSeconds + longestVeer + times.crashImpactAt + hold;
+        Check(exit <= QuestDragon.GroundExitHoldSeconds - 3f,
+              string.Format(CultureInfo.InvariantCulture,
+                            "dragon: the take-off, rise and veer into the gatehouse take {0:0.0} s (hit {1:0.0} + shriek {2:0.0} + crouch {3:0.00} + rise {4:0.0} + veer {5:0.00} + " +
+                            "impact {6:0.0} + hold {7:0.0}), at least 3 s under the walk's cap of {8:0} s from the exit's start", exit, hit, roar, crouch,
+                            QuestDragonFlight.RiseSeconds, longestVeer, times.crashImpactAt, hold, QuestDragon.GroundExitHoldSeconds));
     }
 
     /// <summary>The camera on path 10 (the yard to the gatehouse, 5 s, starting 'delay' after the answer): a smoothstep between the stations.</summary>
@@ -1012,7 +1132,7 @@ public static partial class QuestGameplaySelfTest
         foreach (var pair in nearestByPath)
         {
             // At the landing and the crash the clips' own poses are QuestDragonCheck's (the mesh, at those anchors).
-            bool onGround = pair.Key == "the arrival" || pair.Key.StartsWith("the veer", StringComparison.Ordinal) ||
+            bool onGround = pair.Key == "the arrival" || pair.Key.StartsWith("the veer", StringComparison.Ordinal) || pair.Key == "the rise into the veer" ||
                             pair.Key == "the rage's leap" || pair.Key == "the glide back to its landing" || pair.Key == "the crash-landing in the yard" ||
                             pair.Key.StartsWith("the slash", StringComparison.Ordinal) || pair.Key == "standing on its marks" || pair.Key == "the hop between its marks";
             float need = onGround ? rule - 1.5f : rule;

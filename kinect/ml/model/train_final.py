@@ -9,13 +9,17 @@
      stroke of the dataset the classifier's input (times, points), the features and the probabilities.
      The C# test MlStrokeClassifierTests recomputes them in C# and must agree within 1e-4.
 
-Usage (from anywhere):  kinect/ml/.venv/bin/python kinect/ml/model/train_final.py
-Running it again gives the same files (fixed seeds).
+Usage (from anywhere):  kinect/ml/.venv/bin/python kinect/ml/model/train_final.py [--dataset FILE] [--jobs N]
+    [--out FILE --check-file FILE]
+Running it again gives the same files (fixed seeds). --out writes the model elsewhere (then the check file only
+with --check-file); --jobs N fits the inner folds of the model choice in N processes (default: all cores).
 """
+import argparse
 import datetime
 import json
 import os
 import sys
+from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 
@@ -134,23 +138,34 @@ def decision(model, p):
 
 
 def main():
-    strokes = load()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dataset", help="the labeled strokes (default: data/strokes.jsonl)")
+    ap.add_argument("--out", help="the model file to write (default: the shipped one)")
+    ap.add_argument("--check-file", help="the C# check file to write (default: only with the shipped model)")
+    ap.add_argument("--jobs", type=int, default=-1, help="processes for the inner folds (default: all cores)")
+    args = ap.parse_args()
+    model_file = Path(args.out) if args.out else MODEL_FILE
+    check_file = Path(args.check_file) if args.check_file else (CHECK_FILE if not args.out else None)
+    strokes = load(args.dataset) if args.dataset else load()
     usable = [s for s in strokes if s.classified and not s.uncertain]
     print(f"Training on {len(usable)} of {len(strokes)} strokes (the others are never classified by the bridge, "
           "or uncertain) plus their augmentations ...")
-    model = train(strokes, seed=SEED)
+    model = train(strokes, seed=SEED, jobs=args.jobs)
     for name, t, u in model.info["selection"]:
         print(f"  {name:14s} best threshold {t:.2f}, utility {u:g} (leave one session out)")
     print(f"Chosen: {model.candidate.name}, threshold {model.threshold}")
 
-    write_model(model, MODEL_FILE, len(usable))
-    exported = read_model(MODEL_FILE)
+    write_model(model, model_file, len(usable))
+    exported = read_model(model_file)
     assert exported["features"] == FEATURE_NAMES and exported["classes"] == CLASSES
+    if check_file is None:
+        print(f"Wrote {model_file} (no check file)")
+        return
 
-    CHECK_FILE.parent.mkdir(parents=True, exist_ok=True)
+    check_file.parent.mkdir(parents=True, exist_ok=True)
     worst = 0.0
     counts = {"strokes": 0, "accepted": 0}
-    with open(CHECK_FILE, "w", encoding="utf-8", newline="\n") as f:
+    with open(check_file, "w", encoding="utf-8", newline="\n") as f:
         for s in strokes:
             times, points = check_input(s)
             features = stroke_features(times, np.array(points, dtype=np.float32).astype(np.float64))
@@ -172,8 +187,8 @@ def main():
                 "accepted": accepted,
             }, separators=(",", ":")) + "\n")
     assert worst < 1e-9, f"the exported model differs from scikit-learn's by {worst}"
-    print(f"Wrote {MODEL_FILE} ({MODEL_FILE.stat().st_size // 1024} KB)")
-    print(f"Wrote {CHECK_FILE}: {counts['strokes']} strokes, {counts['accepted']} accepted as a spell "
+    print(f"Wrote {model_file} ({model_file.stat().st_size // 1024} KB)")
+    print(f"Wrote {check_file}: {counts['strokes']} strokes, {counts['accepted']} accepted as a spell "
           f"(on its own training data, so optimistic); file vs scikit-learn: max difference {worst:.1e}")
 
 

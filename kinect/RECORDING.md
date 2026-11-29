@@ -24,7 +24,53 @@ Suggested place and name: `kinect/recordings/<label>_<nn>.rec`, e.g. `circle_01.
 - Blank lines are ignored. `#` lines after the first frame are comments and are ignored.
 - Metadata keys are free-form (no `=` or line breaks in a key). Useful ones: `label`, `created`,
   `gesture` (what the player was asked to do), `player`, `hand` (`right`/`left`), `notes`.
-  Line breaks inside a value are written as spaces.
+  Line breaks inside a value are written as spaces. A reader splits each line at its first `=` and
+  trims both sides; if a key appears twice, the last one wins.
+
+## Metadata written by the bridge
+
+`record` and `run --record` write, in this order:
+
+| key | value |
+|---|---|
+| `label` | the gesture (`record` only): `--label`, else `--meta gesture=`, else from the file name |
+| `created` | UTC time the recording started, `2026-11-27T09:12:52Z` |
+| `source` | `kinect` |
+| `hand` | `right` or `left` (`--left-handed`); `replay`, `eval`, `segments` and `train` use it |
+| `tool` | `WandBridge record` or `WandBridge run` |
+| `ir_tip` | `on` with `--ir-tip` or `--ir-record` (see below); absent without infrared |
+| `ir_mode` | `steer` (`--ir-tip`: the tips steered the wand live) or `record` (`--ir-record`: only recorded, the wand followed the skeleton); absent without infrared |
+| `wand_length` | the fixed `--wand-length`, meters; absent when the length was calibrated |
+| ... | then the `--meta "k=v;k=v"` items in the order given (see `src/WandBridge/README.md`) |
+
+Keys the class training kit passes with `--meta` (`kinect/tools/class`, people anonymous):
+
+| key | values |
+|---|---|
+| `person` | `p01`, `p02`, ...; absent for the session-level `tapecheck` and `empty` takes |
+| `take` | the take's name as the console gives it, e.g. `raise`, `thrust-chest`, `thrust-hip`, `circle`, `zigzag`, `swipe_up`, `idle`, `tapecheck`, `empty`, `play` (a redone take's file gets a suffix, `thrust-hip-2.rec`) |
+| `gesture` | `thrust`, `circle`, `zigzag`, `swipe_up`, `raise`, `idle`, `empty`, `tapecheck` or `play` |
+| `variant` | `chest`, `hip` or `mixed`; absent when the take has none (the console leaves empty values out) |
+| `hand` | `right` or `left`; must agree with `--left-handed` and is written once (the bridge's own line) |
+| `session` | `class-YYYYMMDD` |
+
+Example header of a class take:
+
+```
+# wandrec v1
+# label=thrust
+# created=2026-11-27T10:15:02Z
+# source=kinect
+# hand=right
+# tool=WandBridge record
+# ir_tip=on
+# ir_mode=record
+# person=p01
+# take=thrust-hip
+# gesture=thrust
+# variant=hip
+# session=class-20261127
+```
 
 ## Frame line
 
@@ -56,15 +102,19 @@ All 25 joints are always written, in `JointId` order (same numbering as `Microso
 
 Size: about 620 bytes per body per frame, so one player at 30 fps is roughly 1.1 MB per minute.
 
-## Infrared tip records (`run --ir-tip --record`, `record --ir-tip`)
+## Infrared tip records (`--ir-tip` or `--ir-record` with `run --record` or `record`)
 
-With `--ir-tip` the bridge also saves what the infrared tip detector saw (the retroreflective tape at the
-real wand's tip, see `src/WandBridge/README.md`, "--ir-tip"), so `replay`, `eval` and `segments` with
-`--ir-tip` reproduce the live run. A recording made without `--ir-tip` has none of this and is exactly as
-described above.
+With `--ir-tip` or `--ir-record` the bridge also saves what the infrared tip detector saw (the
+retroreflective tape at the real wand's tip, see `src/WandBridge/README.md`, "--ir-tip"), so `replay`,
+`eval` and `segments` with `--ir-tip` reproduce the live run. A recording made without either has none of
+this and is exactly as described above. The records are the same in both modes; only `ir_mode` says
+whether the tips steered the wand live (`steer`, `--ir-tip`) or were only recorded (`record`,
+`--ir-record`: the wand followed the skeleton, so the file without `--ir-tip` replays exactly what the
+player saw). `replay`, `eval` and `segments` with `--ir-tip` let the tips steer in both cases.
 
 ```
-# ir_tip=on                      <- metadata: made with --ir-tip (even if the tape was never seen)
+# ir_tip=on                      <- metadata: made with --ir-tip or --ir-record (even if the tape was never seen)
+# ir_mode=record                 <- metadata: steer (--ir-tip) or record (--ir-record); absent in older files (= steer)
 # wand_length=0.38               <- metadata, only when --wand-length fixed the length
 ...
 714848.640686 1 1 | ...          <- a frame line

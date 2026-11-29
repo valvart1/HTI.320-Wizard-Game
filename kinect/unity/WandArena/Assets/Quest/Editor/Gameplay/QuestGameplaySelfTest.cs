@@ -119,7 +119,7 @@ public static partial class QuestGameplaySelfTest
               "the key needs Levitation, the portcullis' chain Disintegration, both crystals Ignite, the young dragon and the breath Shield");
         Check(table.For(QuestSpell.Restoration) == null, "Restoration is retired: no entry in the table");
         // After the switch to the sideways swipe (QuestStageRows.ShieldGesture = swipe_side) the circle casts nothing in the quest.
-        var swiped = new QuestSpellEntry { spell = QuestSpell.Shield, gesture = "swipe_side", displayName = "Shield", gestureLabel = "sweep the wand sideways" };
+        var swiped = new QuestSpellEntry { spell = QuestSpell.Shield, gesture = "swipe_side", displayName = "Fendoz", gestureLabel = "sweep the wand sideways" };
         Check(!QuestDirector.Judge(true, swiped, "circle", true, out why) && why == QuestFizzle.WrongSpell && QuestDirector.Judge(true, swiped, "swipe_side", true, out _),
               "with the Shield on swipe_side a circle at a Shield step is a wrong spell and a sideways swipe answers");
         QuestSpellTable sideways = ScriptableObject.CreateInstance<QuestSpellTable>();
@@ -202,6 +202,9 @@ public static partial class QuestGameplaySelfTest
                   table.spells[2].spell == QuestSpell.Disintegration && table.spells[2].gesture == "zigzag" &&
                   table.spells[3].spell == QuestSpell.Shield && table.spells[3].gesture == QuestStageRows.ShieldGesture,
                   "four spells in order: Ignite thrust, Levitation swipe up, Disintegration zigzag, Shield on QuestStageRows.ShieldGesture");
+            Check(table.spells.Length == 4 && table.spells[0].displayName == "Ignira" && table.spells[1].displayName == "Elevoza" &&
+                  table.spells[2].displayName == "Dissolvo" && table.spells[3].displayName == "Fendoz",
+                  "the names the player sees (29 Nov 2026): Ignira, Elevoza, Dissolvo, Fendoz (the QuestSpell values and the log lines keep the old ones)");
             var gestures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             bool oneEach = true;
             foreach (QuestSpellEntry spell in table.spells) oneEach &= spell != null && gestures.Add(spell.gesture ?? "");
@@ -224,10 +227,17 @@ public static partial class QuestGameplaySelfTest
                       QuestHudAtlas.GestureCell(spell.gesture) >= 0, spell.displayName + ": its commands, and the HUD has an icon and the autopilot a movement for " + spell.gesture);
 
             Check(Same(table.shortStages, new[] { QuestStage.Lantern, QuestStage.Chasm, QuestStage.Barrier, QuestStage.Crystal }), "short is today's Act I: Lantern, Chasm, Barrier, Crystal");
-            Check(table.mediumStages.Length == 13 && table.fullStages.Length == 15 && table.mediumStages[1] == QuestStage.CodeDoor &&
-                  table.mediumStages[12] == QuestStage.FinalCrystal && table.fullStages[6] == QuestStage.GateShades && table.fullStages[13] == QuestStage.CaveShades &&
-                  table.mediumStages[10] == QuestStage.DragonRage,
-                  "medium has 13 stages (the code door second, the rage before the portcullis, the final crystal last), full 15 (the Shades before the key and the crystal)");
+            // The fight's phases in the lists are the default plan's (QuestFightPlan; FightRules checks that it plays all five).
+            QuestFightPlan plan = QuestFightPlan.Default;
+            QuestStage[] fightPlayed = plan.Played(QuestFightPlan.Stages);
+            QuestStage lastYard = fightPlayed.Length >= 2 ? fightPlayed[fightPlayed.Length - 2] : QuestStage.DragonFire;
+            int fightOff = QuestFightPlan.Stages.Length - fightPlayed.Length;
+            int portAt = Array.IndexOf(table.mediumStages, QuestStage.DragonPortcullis);
+            Check(table.mediumStages.Length == 13 - fightOff && table.fullStages.Length == 15 - fightOff && table.mediumStages[1] == QuestStage.CodeDoor &&
+                  table.mediumStages[table.mediumStages.Length - 1] == QuestStage.FinalCrystal && table.fullStages[6] == QuestStage.GateShades &&
+                  table.fullStages[table.fullStages.Length - 2] == QuestStage.CaveShades && portAt > 0 && table.mediumStages[portAt - 1] == lastYard,
+                  "medium has " + table.mediumStages.Length + " stages (the code door second, the default plan's " + fightPlayed.Length + " fight phases, " + lastYard +
+                  " before the portcullis, the final crystal last), full " + table.fullStages.Length + " (the Shades before the key and the crystal)");
             foreach (QuestLength length in new[] { QuestLength.Short, QuestLength.Medium, QuestLength.Full })
             {
                 var casts = new Dictionary<string, int>();
@@ -247,11 +257,36 @@ public static partial class QuestGameplaySelfTest
                     }
                 }
                 int C(string g) => casts.TryGetValue(g, out int n) ? n : 0;
-                // Phase 3's long fight: the boss's 16 casts (circle 8, zigzag 4 with the portcullis' chain, thrust 4) in medium and full.
-                // One gesture, one spell (decision 48): the crystals are thrusts, the chasm and the key swipes up.
-                int[] want = length == QuestLength.Short ? new[] { 2, 0, 1, 1 } : length == QuestLength.Medium ? new[] { 7, 10, 5, 2 } : new[] { 11, 10, 5, 2 };
-                Check(C("thrust") == want[0] && C("circle") == want[1] && C("zigzag") == want[2] && C("swipe_up") == want[3] && steps == want[0] + want[1] + want[2] + want[3],
-                      length + ": " + steps + " casts (thrust " + C("thrust") + ", circle " + C("circle") + ", zigzag " + C("zigzag") + ", swipe up " + C("swipe_up") + ")");
+                // Outside the fight (one gesture, one spell, decision 48): the crystals are thrusts, the young dragon's two
+                // fireballs circles, the barrier a zigzag, the chasm and the key swipes up (full adds the Shades' thrusts).
+                // The fight's casts follow the default plan's letters (QuestFightPlan: a breath or a slash Shield, a plate
+                // or the chain Disintegration, a dive Ignite): the demo's 10 make medium 18 (5/7/4/2) and full 22 (9/7/4/2).
+                var want = new Dictionary<string, int>();
+                void Add(QuestSpell spell, int n)
+                {
+                    QuestSpellEntry entry = table.For(spell);
+                    string g = entry != null ? entry.gesture : "?";
+                    want[g] = (want.TryGetValue(g, out int had) ? had : 0) + n;
+                }
+                if (length == QuestLength.Short) { Add(QuestSpell.Ignite, 2); Add(QuestSpell.Disintegration, 1); Add(QuestSpell.Levitation, 1); }
+                else
+                {
+                    Add(QuestSpell.Ignite, length == QuestLength.Medium ? 3 : 7);
+                    Add(QuestSpell.Shield, 2);
+                    Add(QuestSpell.Disintegration, 1);
+                    Add(QuestSpell.Levitation, 2);
+                    foreach (QuestStage fightStage in fightPlayed)
+                    {
+                        QuestFightPhase phase = plan.Phase(fightStage);
+                        for (int i = 0; i < phase.Count; i++) Add(QuestFightPlan.SpellOf(phase.Move(i)), 1);
+                    }
+                }
+                int W(string g) => want.TryGetValue(g, out int n) ? n : 0;
+                int wanted = 0;
+                foreach (int n in want.Values) wanted += n;
+                Check(C("thrust") == W("thrust") && C("circle") == W("circle") && C("zigzag") == W("zigzag") && C("swipe_up") == W("swipe_up") && steps == wanted,
+                      length + ": " + steps + " casts (thrust " + C("thrust") + ", circle " + C("circle") + ", zigzag " + C("zigzag") + ", swipe up " + C("swipe_up") +
+                      "; the fight plan " + plan.name + " wants " + wanted + ": " + W("thrust") + "/" + W("circle") + "/" + W("zigzag") + "/" + W("swipe_up") + ")");
                 QuestStage[] run = QuestDirector.RunOf(table, length);
                 QuestStage[] built = length == QuestLength.Short ? table.shortStages : table.mediumStages;
                 Check(Same(run, built), length + ": the director plays " + (length == QuestLength.Short ? "today's four stages" : "the whole storyline (full as medium: the Shades are Build 3's)") +
@@ -262,7 +297,7 @@ public static partial class QuestGameplaySelfTest
                 Check(row.station >= 0 && row.station < QuestNames.StationNames.Length && row.successSeconds > 0f && row.liveSeconds > 0f && row.act >= 1 && row.act <= 3,
                       row.stage + ": a station, an act, success and live time");
                 if (row.kind == QuestStageKind.Code) continue;
-                int most = row.usesDragon && row.act >= 3 ? 5 : 2;      // the long fight's phases: up to 5 hits
+                int most = row.usesDragon && row.act >= 3 ? QuestFightPlan.MaxSteps : 2;      // a fight phase: up to the plan's MaxSteps hits
                 Check(row.steps.Length >= 1 && row.steps.Length <= most && !string.IsNullOrEmpty(row.helpedText), row.stage + ": 1-" + most + " steps and its helped text");
                 foreach (QuestStepEntry step in row.steps)
                     Check(!string.IsNullOrEmpty(step.objective) && !string.IsNullOrEmpty(step.targetName), row.stage + ": each step has an objective and a target name");
@@ -299,9 +334,11 @@ public static partial class QuestGameplaySelfTest
             Object.DestroyImmediate(settle.gameObject);
             Check(Near(young.reboundSeconds, 0.6f) && Near(table.Stage(QuestStage.DragonFire).landsBeforeFireEnds, 0.6f),
                   "the fireball's rebound 0.6 s; the breath lands 0.6 s before its fire stops");
-            QuestStageEntry rageRow = table.Stage(QuestStage.DragonRage);
-            Check(rageRow != null && rageRow.successSeconds <= 0.1f && Near(rageRow.reactSeconds, 0f) && code.successSeconds <= 0.1f && dive.reactSeconds > 0f,
-                  "the rage and the code door: the walk starts with the success (the crash, the door's grind play during it); the dive reacts (the rage follows at its station)");
+            QuestStageEntry lastYardRow = table.Stage(lastYard), firstYardRow = table.Stage(QuestStage.DragonFire);
+            Check(lastYardRow != null && lastYardRow.successSeconds <= 0.1f && Near(lastYardRow.reactSeconds, 0f) && code.successSeconds <= 0.1f &&
+                  (lastYard == QuestStage.DragonFire || firstYardRow.reactSeconds > 0f),
+                  "the last yard phase (" + lastYard + ") and the code door: the walk starts with the success (the crash, the door's grind play during it); " +
+                  "an earlier yard phase reacts (the next follows at its station)");
             Check(Near(table.keypadDoubleSeconds, 2f) && Near(table.lowerWandRestSeconds, 4f), "## within 2 s; \"lower your wand\" only in rests of 4 s or more");
             foreach (QuestStageEntry row in table.stages)
                 if (row.kind == QuestStageKind.Attack || row.kind == QuestStageKind.Steps)
@@ -325,7 +362,17 @@ public static partial class QuestGameplaySelfTest
             Check(asset != null, QuestPaths.SpellTable + " exists (QuestBuild.SceneOnly creates it)");
             if (asset != null)
             {
-                Check(Rows(asset) == Rows(table), "the asset's stage rows, enemy rows, lengths and table-level values equal the code defaults (QuestStageRows.cs)");
+                // The fight plan (25 Nov 2026): the scene build writes the default plan's spec and dive order; an asset built
+                // before it (or from another plan) fails here, since the player would then rebuild the fight on its copy.
+                Check(asset.fightPlan == plan.ToSpec() && asset.diveOrder == plan.DiveOrder,
+                      "the asset holds the default fight plan (fightPlan '" + asset.fightPlan + "', diveOrder '" + asset.diveOrder + "'; want '" + plan.ToSpec() + "', '" +
+                      plan.DiveOrder + "': rebuild the scene, QuestBuild.SceneOnly)");
+                Check(QuestStageRows.HoldsFight(asset, plan),
+                      "the asset holds the default plan's fight field by field (QuestStageRows.HoldsFight), so a player copies no rows at boot");
+                QuestSpellTable codeTable = ScriptableObject.CreateInstance<QuestSpellTable>();
+                QuestStageRows.ApplyTo(codeTable);
+                Check(Rows(asset) == Rows(codeTable), "the asset's stage rows, enemy rows, lengths, fight plan and table-level values equal the code defaults (QuestStageRows.cs, QuestFightPlan.cs)");
+                Object.DestroyImmediate(codeTable);
                 foreach (QuestSpellEntry spell in asset.spells)
                     Check(!string.IsNullOrEmpty(spell.showCommand), "the asset's " + spell.displayName + " has a showCommand");
                 QuestSpellEntry assetShield = asset.For(QuestSpell.Shield);
@@ -353,6 +400,7 @@ public static partial class QuestGameplaySelfTest
         public float budgetBehindSeconds, budgetHelpFactor, keypadDoubleSeconds, lowerWandRestSeconds;
         public int budgetMisses, wardHitsShownPerStage;
         public string healCommand, winCommand, hitCommand, showNoneCommand, codeShowCommand, codeWrongCommand, codeRightCommand;
+        public string fightPlan, diveOrder;
     }
 
     /// <summary>Everything of a table but its spells, as JSON (to compare an asset with the code defaults).</summary>
@@ -364,7 +412,7 @@ public static partial class QuestGameplaySelfTest
             budgetBehindSeconds = t.budgetBehindSeconds, budgetHelpFactor = t.budgetHelpFactor, budgetMisses = t.budgetMisses,
             wardHitsShownPerStage = t.wardHitsShownPerStage, healCommand = t.healCommand, winCommand = t.winCommand, hitCommand = t.hitCommand,
             showNoneCommand = t.showNoneCommand, codeShowCommand = t.codeShowCommand, codeWrongCommand = t.codeWrongCommand, codeRightCommand = t.codeRightCommand,
-            keypadDoubleSeconds = t.keypadDoubleSeconds, lowerWandRestSeconds = t.lowerWandRestSeconds,
+            keypadDoubleSeconds = t.keypadDoubleSeconds, lowerWandRestSeconds = t.lowerWandRestSeconds, fightPlan = t.fightPlan, diveOrder = t.diveOrder,
         });
     }
 
@@ -622,6 +670,13 @@ public static partial class QuestGameplaySelfTest
               "the autopilot types with injected keys (sim) unless -quest-keypad says off or on (12.2)");
         Check(QuestRun.Cycle(QuestLength.Short) == QuestLength.Medium && QuestRun.Cycle(QuestLength.Medium) == QuestLength.Full && QuestRun.Cycle(QuestLength.Full) == QuestLength.Short,
               "F3 cycles short, medium, full");
+        // -quest-fight (25 Nov 2026): the fight plan's spec as given, read by QuestFightPlan.Parse in QuestDirector.Awake.
+        Check(QuestCommandLine.Parse(new[] { "x", "-quest-fight", "classic" }).fight == "classic" &&
+              QuestCommandLine.Parse(new[] { "x", "-quest-fight", "demo,rage=off,variants=ab/cda", "-quest-autopilot" }).fight == "demo,rage=off,variants=ab/cda" &&
+              QuestCommandLine.Parse(new[] { "x" }).fight == "" && QuestCommandLine.Parse(new[] { "x", "-quest-fight" }).fight == "" &&
+              QuestCommandLine.Parse(new[] { "x", "-quest-fight", "-quest-autopilot" }).fight == "" &&
+              QuestCommandLine.Parse(new[] { "x", "-quest-fight", "-quest-autopilot" }).autopilot,
+              "-quest-fight <spec> as given; none, or the next switch in its place, is the default plan (\"\")");
     }
 
     // ---------------------------------------------------------------- the autopilot's datagrams
@@ -906,12 +961,12 @@ public static partial class QuestGameplaySelfTest
         {
             QuestHud.StepTexts lantern = QuestHud.TextsFor(table, QuestStage.Lantern, 0, false, "Put the ring on the {0}, then {1}", "{0} to raise your shield",
                                                            "Hold the wand still at your chest, then ", "Wait until you reach the {0}", "Fire! {0}");
-            Check(lantern.title == "IGNITE · thrust the wand forward" && lantern.aimHint == "Put the ring on the lantern, then thrust the wand forward" &&
+            Check(lantern.title == "IGNIRA · thrust the wand forward" && lantern.aimHint == "Put the ring on the lantern, then thrust the wand forward" &&
                   lantern.objective == "Light the lantern" && lantern.cell == 0, "Act I's card and hints are today's words");
             QuestHud.StepTexts fire = QuestHud.TextsFor(table, QuestStage.CorridorDragon, 1, true, "Put the ring on the {0}, then {1}", "{0} to raise your shield",
                                                         "Hold the wand still at your chest, then ", "Wait until you reach the {0}", "Fire! {0}");
-            Check(fire.title == "SHIELD · draw a circle" && fire.cue == "Fire! Draw a circle" && fire.aimHint == "Draw a circle to raise your shield" &&
-                  fire.objective == "Turn its fire back" && fire.cell == 1, "the young dragon's card: SHIELD, \"Fire! Draw a circle\", no aiming");
+            Check(fire.title == "FENDOZ · draw a circle" && fire.cue == "Fire! Draw a circle" && fire.aimHint == "Draw a circle to raise your shield" &&
+                  fire.objective == "Turn its fire back" && fire.cell == 1, "the young dragon's card: FENDOZ, \"Fire! Draw a circle\", no aiming");
             QuestHud.StepTexts code = QuestHud.TextsFor(table, QuestStage.CodeDoor, 0, false, "{0}{1}", "{0}", "", "{0}", "{0}");
             Check(!code.valid, "the code door has no spell card (its own card: the keypad)");
             // One gesture, one spell (decision 48): the chasm's card is the swipe up, the crystal's the thrust.
@@ -919,12 +974,12 @@ public static partial class QuestGameplaySelfTest
                                                          "Hold the wand still at your chest, then ", "Wait until you reach the {0}", "Fire! {0}");
             QuestHud.StepTexts crystal = QuestHud.TextsFor(table, QuestStage.Crystal, 0, false, "Put the ring on the {0}, then {1}", "{0} to raise your shield",
                                                            "Hold the wand still at your chest, then ", "Wait until you reach the {0}", "Fire! {0}");
-            Check(chasm.title == "LEVITATION · sweep the wand upward" && chasm.cell == 3 && crystal.title == "IGNITE · thrust the wand forward" && crystal.cell == 0 &&
+            Check(chasm.title == "ELEVOZA · sweep the wand upward" && chasm.cell == 3 && crystal.title == "IGNIRA · thrust the wand forward" && crystal.cell == 0 &&
                   crystal.objective == "Wake the crystal with light",
-                  "the chasm's card: LEVITATION, sweep the wand upward (" + chasm.title + "); the crystal's: IGNITE, thrust (" + crystal.title + ", " + crystal.objective + ")");
-            Check(QuestHud.WhatWasCast(table, table.For(QuestSpell.Shield), "circle") == "Shield" &&
-                  QuestHud.WhatWasCast(table, table.For(QuestSpell.Levitation), "swipe_up") == "Levitation",
-                  "one gesture, one spell: a wrong spell's hint always names the spell (\"That was Shield.\", \"That was Levitation.\")");
+                  "the chasm's card: ELEVOZA, sweep the wand upward (" + chasm.title + "); the crystal's: IGNIRA, thrust (" + crystal.title + ", " + crystal.objective + ")");
+            Check(QuestHud.WhatWasCast(table, table.For(QuestSpell.Shield), "circle") == "Fendoz" &&
+                  QuestHud.WhatWasCast(table, table.For(QuestSpell.Levitation), "swipe_up") == "Elevoza",
+                  "one gesture, one spell: a wrong spell's hint always names the spell (\"That was Fendoz.\", \"That was Elevoza.\")");
             // The switch (2.3): the Shield on swipe_side. No Shield text or icon names the circle.
             QuestSpellEntry shield = table.For(QuestSpell.Shield);
             shield.gesture = "swipe_side";
@@ -941,8 +996,8 @@ public static partial class QuestGameplaySelfTest
                 }
             string caption = string.Format(CultureInfo.InvariantCulture, "It broke through. Your ward caught it: {0} to turn it back.", shield.gestureLabel);
             Check(clean && !caption.Contains("circle"), "with -quest-shield swipe_side no Shield step's text or icon names the circle");
-            Check(QuestHud.WhatWasCast(table, table.For(QuestSpell.Shield), "swipe_side") == "Shield" && QuestHud.WhatWasCast(table, table.For(QuestSpell.Ignite), "thrust") == "Ignite",
-                  "after the switch the sideways swipe is Shield: its wrong-spell hint names the spell");
+            Check(QuestHud.WhatWasCast(table, table.For(QuestSpell.Shield), "swipe_side") == "Fendoz" && QuestHud.WhatWasCast(table, table.For(QuestSpell.Ignite), "thrust") == "Ignira",
+                  "after the switch the sideways swipe is Fendoz: its wrong-spell hint names the spell");
         }
         finally
         {

@@ -68,7 +68,8 @@ namespace WandBridge
                 bool leftHanded = cmd.Has("left-handed") || recording.LeftHanded;
                 Console.WriteLine();
                 Console.WriteLine(Invariant($"== {recording.FileName}: label '{label}', {recording.Frames.Count} frames, {recording.Duration:F1} s")
-                                  + (leftHanded ? ", left hand" : "") + (recording.TruncatedLastLine ? ", last line cut off" : ""));
+                                  + (leftHanded ? ", left hand" : "") + (recording.TruncatedLastLine ? ", last line cut off" : "")
+                                  + (irTip && IrTipSettings.WasRecordOnly(recording.Metadata) ? ", tips recorded with --ir-record (they steer the wand here)" : ""));
 
                 var pipeline = new BridgePipeline(
                     new PipelineSettings

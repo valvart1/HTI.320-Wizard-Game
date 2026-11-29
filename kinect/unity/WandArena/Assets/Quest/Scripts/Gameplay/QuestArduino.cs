@@ -116,6 +116,18 @@ namespace WandQuest
 
         private static bool Wizard => WizardForTest ?? QuestCommandLine.Box == QuestBox.Wizard;
 
+        private QuestDragon fightDragon;      // found when first needed (the dive's SHOW)
+
+        /// <summary>The dive phase's end move plays: no dive of it is coming (QuestDragon.DivePhaseEnding, as the HUD's dive card).</summary>
+        private bool DivePhaseEnding
+        {
+            get
+            {
+                if (fightDragon == null) fightDragon = FindFirstObjectByType<QuestDragon>();
+                return fightDragon != null && fightDragon.DivePhaseEnding;
+            }
+        }
+
         private void Start()
         {
             StartAmbient();
@@ -404,8 +416,9 @@ namespace WandQuest
                 lastShow = ShowNone;
             }
             // The dive's SHOW FIRE comes as the dragon takes off (5.3), before its target goes live. Not with
-            // -quest-box-health: the boss's phases show its health bar instead (another SHOW would clear it).
-            if (state == QuestDragonState.TakingOff && Wizard && !BoxHealth && events.Stage == QuestStage.DragonDive && events.spells != null)
+            // -quest-box-health: the boss's phases show its health bar instead (another SHOW would clear it). Not when the
+            // dive phase is already over (the fight plan: a skip there with the rage off takes off into the gatehouse veer).
+            if (state == QuestDragonState.TakingOff && Wizard && !BoxHealth && events.Stage == QuestStage.DragonDive && events.spells != null && !DivePhaseEnding)
             {
                 QuestSpellEntry spell = events.spells.ForStep(QuestStage.DragonDive, 0);
                 if (spell != null && !string.IsNullOrEmpty(spell.showCommand)) Show(spell.showCommand);

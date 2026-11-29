@@ -7,8 +7,10 @@ game; not in `Tools/b2-runs.sh`'s `all`), so gate step 6 now compares **the Act 
 (plain, mistakes, trouble, stuck): a medium or full log's `[Quest]` lines from its start up to its `[Quest] act 1
 ended` line, with the same line filter as before (the kinds of the dragon storyline ignored, the same
 normalisations; `compare-act1.py`'s header). Two additions to the filter, both for medium: `rage` is a new kind (the
-rage's order, `[Quest] rage order: ...`, is random per run and logged at the start), and the stuck autopilot's `the
-code door still waits after T s` is normalised (its own clock: 11.1 or 11.2 s). A medium log without `[Quest] act 1
+rage's order, `[Quest] rage order: ...`, is random per run and logged at the start; a fight plan without the rage logs
+none), and the stuck autopilot's `the code door still waits after T s` is normalised (its own clock: 11.1 or 11.2 s).
+Since 25 Nov 2026 `fight` is a new kind too: the fight plan in force, `[Quest] fight plan: ...`, logged once at boot
+(and `[Quest] fight spec ... refused` for a bad `-quest-fight`; `QuestFightPlan`). A medium log without `[Quest] act 1
 ended` fails (it never finished Act I), and a short reference is never compared with a medium log or the other way
 round. Medium's Act I has the code door and the young dragon; their own lines (`code`, `keypad`, `dragon`, `attack`,
 `ward`) are new kinds and stay ignored, but their `stage`, `spell`, `fizzle`, `hint`, `help`, aim-widened, `skip`,
@@ -178,8 +180,8 @@ Tools/reference/compare-act1.py --selftest                   # the tool's own ch
 ```
 
 Use `--strict` for the gate: without it, extra lines (a second `spell`, a `help:` gift in a plain run, an aim widened,
-a `skip`, `no path ...`) are only listed. The new kinds (`act`, `length`, `step`, `done`, `carry`, `placed`, ...) are
-ignored either way.
+a `skip`, `no path ...`) are only listed. The new kinds (`act`, `length`, `step`, `done`, `carry`, `placed`, `rage`,
+`fight`, ...) are ignored either way.
 
 What the comparison ignores and normalises is in the header of `compare-act1.py`. These logs agree line for line
 with the laptop's final round-2 logs (`Screenshots/quest/logs/autopilot-mistakes-Player.log` and

@@ -2,7 +2,8 @@
 """Gate step 6 of QUEST-SPEC-ACTS-2-3.md (11.4), "Act I is unchanged": every [Quest] line of a reference log
 appears in the new log, in the same order. The new kinds of the dragon storyline are ignored (act, rooms, step,
 done, code, keypad, dragon, attack, ward, carry, arduino, result; and placed, the twin of carry, length, the
-run's length, and rage, the rage's random order logged at the start). INTEGRATOR tool.
+run's length, rage, the rage's random order logged at the start, and fight, the fight plan logged at boot or a
+refused -quest-fight spec; a run without the rage has no rage line). INTEGRATOR tool.
 
 Since 23 Nov 2026 (decision 48, one gesture, one spell) the gate is the ACT I PART OF THE MEDIUM RUNS: a log of a
 medium or full run (its "[Quest] length medium (...)" line) is compared from its start up to its "[Quest] act 1
@@ -24,7 +25,8 @@ Usage: Tools/reference/compare-act1.py <reference.log> <new.log> [--strict] [--s
            checks the tool itself: each reference passes against itself, and logs with an extra line of an Act I
            kind (an aim widened, a help gift, a skip, "no path") must fail under --strict; the medium cut (lines
            after the end of Act I do not count, a missing end of Act I fails, a short reference against a medium log
-           fails, the random rage order and the code door's seconds are no difference); --expect's rules
+           fails, the random rage order and the code door's seconds are no difference, nor are the fight plan's boot
+           line and a log without a rage order line); --expect's rules
   --strict  fail on every extra line that is not of a new kind: an extra line of a kind the reference has (e.g. a
             second "spell" line), and a line of any other kind the reference lacks (e.g. "help:" in a plain run, an
             aim widened, "skip", "no path"). By default they are listed but allowed, as the gate's wording allows
@@ -57,7 +59,7 @@ MEDIUM_REFERENCE = os.path.join(HERE, "act1-medium")     # the gate: the Act I p
 RUNS = ("plain", "mistakes", "trouble", "stuck")
 
 NEW_KINDS = {"act", "rooms", "step", "done", "code", "keypad", "dragon", "attack", "ward", "carry", "placed",
-             "arduino", "result", "length", "rage"}
+             "arduino", "result", "length", "rage", "fight"}
 # The aim widened by the help: its first word is a number (seconds or misses), so it gets a kind of its own.
 ASSIST = re.compile(r"^\d+(\.\d+)? (s|miss|misses) at ")
 DROP = [
@@ -338,7 +340,8 @@ def selftest():
             at = next(i for i, l in enumerate(lines) if l.startswith("[Quest] stage Crystal"))
             cases = [
                 ("same plus new kinds", ["[Quest] act 1", "[Quest] length short (4 stage(s): Lantern, Chasm, Barrier, Crystal)",
-                                         "[Quest] step Crystal 1/1"], True),
+                                         "[Quest] step Crystal 1/1",
+                                         "[Quest] fight spec 'fire=x' refused (fire: 'x' is not a move of the fire (b, s)): the demo plan instead"], True),
                 ("an aim widened by time", ["[Quest] 4 s at Crystal without success: the aim now covers the whole screen"], False),
                 ("an aim widened by misses", ["[Quest] 1 miss at Crystal: the aim now covers the whole screen"], False),
                 ("a help gift", ["[Quest] help: Crystal solved by a near miss (best thrust) after 1 miss"], False),
@@ -387,6 +390,12 @@ def selftest():
                 varied[rage] = "[Quest] rage order: Dive, Dive, Dive, Dive, Dive"
                 varied = [re.sub(r"the code door still waits after \d+(\.\d+)? s", "the code door still waits after 99.9 s", l) for l in varied]
                 expect_result(name + "/another rage order and code-door seconds", reference, varied, True)
+                # The fight plan (25 Nov 2026): its boot line is a new kind, and a plan without the rage logs no rage order.
+                length = next((i for i, l in enumerate(lines) if l.startswith("[Quest] length ")), 0)
+                plan_line = ("[Quest] fight plan: demo (demo,fire=bb,armour=psp,dive=d,rage=bsd,portcullis=c,variants=ab/cda) "
+                             "steps 10 health 1.00/0.82/0.61/0.47/0.20")
+                expect_result(name + "/a fight plan line", reference, lines[:length] + [plan_line] + lines[length:], True)
+                expect_result(name + "/no rage order line", reference, lines[:rage] + lines[rage + 1:], True)
                 # Inside Act I every line counts.
                 expect_result(name + "/a second spell in the sanctum", reference,
                               lines[:crystal + 1] + ["[Quest] spell Ignite on Crystal (thrust, 0.90)"] + lines[crystal + 1:], False)

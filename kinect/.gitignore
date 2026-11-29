@@ -5,3 +5,5 @@ obj/
 ml/.venv/
 ml/work/
 __pycache__/
+# Class wand-training recordings pulled from the laptop (tools/class-pull.sh): many people, kept out of git.
+/recordings/class/

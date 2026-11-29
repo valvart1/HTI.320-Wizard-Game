@@ -16,7 +16,7 @@ namespace WandQuest
         public QuestSpell spell;
         [Tooltip("WandInput's gesture name: thrust, circle, zigzag, swipe_up (kinect/PROTOCOL.md); swipe_side once trained.")]
         public string gesture;
-        public string displayName;       // "Ignite"
+        public string displayName;       // "Ignira": the name the player sees (the HUD card, the hints); logs use the QuestSpell value
         public string gestureLabel;      // "thrust the wand forward"
         [Tooltip("Command for the team's Arduino on success: FIRE (red), SHIELD (blue) or LIGHT (yellow; violet on the RGB LED).")]
         public string arduinoCommand;
@@ -45,7 +45,7 @@ namespace WandQuest
         public QuestAttackKind attack;
         [Tooltip("A Shade: seconds from its start to its halt line at full speed.")]
         public float secondsToHalt;
-        [Tooltip("The boss fight (phase 3): the share of the dragon's health (1 = all of it) this step's success takes. The fight's steps sum to 1; 0 = no damage (a fire slash thrown back onto its armour).")]
+        [Tooltip("The boss fight (phase 3): the share of the dragon's health (1 = all of it) this step's success takes. The fight's steps sum to 1 over the phases the run plays (normalised by QuestFightPlan); 0 = no damage (a fire slash thrown back onto its armour).")]
         public float damage;
     }
 
@@ -169,6 +169,10 @@ namespace WandQuest
         public float nearestMetres = 7f;
         [Tooltip("The dive: seconds it circles before the wind-up, and how much of that a cast is Busy.")]
         public float circleSeconds, busyCircleSeconds;
+        [Tooltip("The fight's rage (phase 3): each attack this much faster than the one before (times its row's timing), never faster than paceMin; 1 = none (QuestFightPlan).")]
+        public float pacePerStep = 1f, paceMin = 1f;
+        [Tooltip("The fight's rage: its steps shuffled once per run, the last kept last (QuestDragon.ShuffleRage).")]
+        public bool shuffle;
         [Tooltip("The stage plays the dragon (the young one in Act I, the boss in Act III).")]
         public bool usesDragon;
         public QuestDragonTimes dragon = new QuestDragonTimes();
@@ -269,6 +273,10 @@ namespace WandQuest
         public float keypadDoubleSeconds = QuestStageRows.KeypadDoubleSeconds;
         [Tooltip("The HUD shows \"lower your wand\" only in rests at least this long; in shorter ones (between fireballs) \"Keep your wand ready\".")]
         public float lowerWandRestSeconds = QuestStageRows.LowerWandRestSeconds;
+        [Tooltip("The fight plan its fight rows were built from (QuestFightPlan.ToSpec), written by the scene build. Empty = unknown (an asset older than the field): the director then rebuilds the fight rows on the run's copy.")]
+        public string fightPlan = "";
+        [Tooltip("The dives' variants in turn (QuestDragonFlight.DiveVariants' names): \"A,B,D,C\" (both dive phases, one counter) or \"A,B|C,D,A\" (the dive phase's | the rage's). Empty = DiveVariants' own order.")]
+        public string diveOrder = "";
 
         /// <summary>The stage's row (null for Victory, or a stage the table lacks).</summary>
         public QuestStageEntry Stage(QuestStage stage)

@@ -12,6 +12,14 @@ namespace WandBridge
         public UsageException(string message) : base(message) { }
     }
 
+    /// <summary>The infrared tip in run and record: off, detected and recorded only (--ir-record), or also steering the wand (--ir-tip).</summary>
+    internal enum IrMode
+    {
+        Off,
+        Record,
+        Steer,
+    }
+
     /// <summary>
     /// A tiny hand-written command line parser (no NuGet packages):
     /// <c>WandBridge [command] [positional arguments] [--option value] [--flag]</c>.
@@ -36,8 +44,8 @@ namespace WandBridge
         {
             ["run"] = new Spec
             {
-                Values = PipelineOptions.Concat(new[] { "host", "port", "record", "wand-length" }).ToArray(),
-                Flags = PipelineFlags.Concat(new[] { "skip-mic-check", "ir-tip" }).ToArray(),
+                Values = PipelineOptions.Concat(new[] { "host", "port", "record", "wand-length", "meta" }).ToArray(),
+                Flags = PipelineFlags.Concat(new[] { "skip-mic-check", "ir-tip", "ir-record" }).ToArray(),
             },
             ["replay"] = new Spec
             {
@@ -47,8 +55,8 @@ namespace WandBridge
             },
             ["record"] = new Spec
             {
-                Values = PipelineOptions.Concat(new[] { "label", "wand-length" }).ToArray(),
-                Flags = PipelineFlags.Concat(new[] { "skip-mic-check", "ir-tip" }).ToArray(),
+                Values = PipelineOptions.Concat(new[] { "label", "wand-length", "meta" }).ToArray(),
+                Flags = PipelineFlags.Concat(new[] { "skip-mic-check", "ir-tip", "ir-record" }).ToArray(),
                 MinArgs = 1, MaxArgs = 1, ArgsHelp = "record FILE",
             },
             ["train"] = new Spec
@@ -229,15 +237,101 @@ namespace WandBridge
 
         /// <summary>
         /// --wand-length M (run and record): the infrared tip detector's fixed wand length, grip to tape, in meters;
-        /// null when not given (the detector calibrates the length itself). Only together with --ir-tip.
+        /// null when not given (the detector calibrates the length itself). Only together with --ir-tip or --ir-record.
         /// </summary>
         public float? GetWandLength()
         {
             if (!HasValue("wand-length"))
                 return null;
-            if (!Has("ir-tip"))
-                throw new UsageException("--wand-length only works together with --ir-tip");
+            if (GetIrMode() == IrMode.Off)
+                throw new UsageException("--wand-length only works together with --ir-tip or --ir-record");
             return (float)GetDouble("wand-length", 0, MinWandLength, MaxWandLength);
+        }
+
+        /// <summary>
+        /// The infrared tip (run and record): --ir-tip = the tips are detected, recorded and steer the wand;
+        /// --ir-record = the tips are detected and recorded only, the wand follows the skeleton exactly as without
+        /// infrared. Both at once is a usage error. Replay, eval and segments only know --ir-tip (Steer).
+        /// </summary>
+        public IrMode GetIrMode()
+        {
+            bool steer = Has("ir-tip"), record = Has("ir-record");
+            if (steer && record)
+                throw new UsageException("--ir-tip and --ir-record cannot be used together (--ir-tip: the tip steers the wand; --ir-record: the tip is only recorded)");
+            return steer ? IrMode.Steer : record ? IrMode.Record : IrMode.Off;
+        }
+
+        /// <summary>
+        /// --meta "k=v;k=v" (run --record and record): extra "# k=v" metadata lines for the recording, in the given
+        /// order; empty without --meta. See <see cref="ParseMeta"/> for the rules. Only with a recording: run needs
+        /// --record. A "hand" item must agree with --left-handed and is not written twice (the bridge writes hand itself).
+        /// </summary>
+        public List<KeyValuePair<string, string>> GetMeta()
+        {
+            if (!HasValue("meta"))
+                return new List<KeyValuePair<string, string>>();
+            if (Command == "run" && !HasValue("record"))
+                throw new UsageException("--meta only works together with --record (it goes into the recording)");
+            List<KeyValuePair<string, string>> meta = ParseMeta(GetString("meta", ""));
+            string expectedHand = Has("left-handed") ? "left" : "right";
+            for (int i = meta.Count - 1; i >= 0; i--)
+            {
+                if (!meta[i].Key.Equals("hand", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (!meta[i].Value.Equals(expectedHand, StringComparison.OrdinalIgnoreCase))
+                    throw new UsageException("--meta says hand=" + meta[i].Value + " but the bridge records the " + expectedHand
+                                             + " hand (" + (expectedHand == "left" ? "--left-handed is given" : "add --left-handed for the left hand") + ")");
+                meta.RemoveAt(i); // the bridge's own "# hand=" line already says it
+            }
+            return meta;
+        }
+
+        /// <summary>Metadata keys the bridge writes itself, so --meta may not set them (case does not matter).</summary>
+        public static readonly string[] ReservedMetaKeys = { "label", "created", "source", "tool", "ir_tip", "ir_mode", "wand_length" };
+
+        /// <summary>
+        /// Parses --meta "k=v;k=v": items are separated by ';' (empty items are skipped), each item is split at its
+        /// first '=' and both sides are trimmed. Keys: letters, digits, '_', '-' and '.', each key once, not one of
+        /// <see cref="ReservedMetaKeys"/>. Values may be empty and may contain '=' and spaces, but no line breaks,
+        /// tabs or other control characters. Anything else is a usage error.
+        /// </summary>
+        public static List<KeyValuePair<string, string>> ParseMeta(string text)
+        {
+            var result = new List<KeyValuePair<string, string>>();
+            if (text == null)
+                return result;
+            if (text.IndexOf('\r') >= 0 || text.IndexOf('\n') >= 0)
+                throw new UsageException("--meta must not contain line breaks");
+            foreach (string raw in text.Split(';'))
+            {
+                string item = raw.Trim();
+                if (item.Length == 0)
+                    continue;
+                int eq = item.IndexOf('=');
+                if (eq < 0)
+                    throw new UsageException("--meta: '" + item + "' is not key=value (items are separated by ';')");
+                string key = item.Substring(0, eq).Trim();
+                string value = item.Substring(eq + 1).Trim();
+                if (key.Length == 0)
+                    throw new UsageException("--meta: '" + item + "' has no key before the '='");
+                foreach (char c in key)
+                {
+                    if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.'))
+                        throw new UsageException("--meta: the key '" + key + "' may only contain letters, digits, '_', '-' and '.'");
+                }
+                if (value.Any(char.IsControl))
+                    throw new UsageException("--meta: the value of '" + key + "' contains a tab or another control character");
+                if (ReservedMetaKeys.Any(r => r.Equals(key, StringComparison.OrdinalIgnoreCase)))
+                {
+                    string instead = key.Equals("label", StringComparison.OrdinalIgnoreCase) ? " (use --label)"
+                        : key.Equals("wand_length", StringComparison.OrdinalIgnoreCase) ? " (use --wand-length)" : "";
+                    throw new UsageException("--meta cannot set '" + key + "': the bridge writes it itself" + instead);
+                }
+                if (result.Any(p => p.Key.Equals(key, StringComparison.OrdinalIgnoreCase)))
+                    throw new UsageException("--meta: the key '" + key + "' is given twice");
+                result.Add(new KeyValuePair<string, string>(key, value));
+            }
+            return result;
         }
 
         /// <summary>--seconds N as a stop time, or null when not given (run until Ctrl+C).</summary>

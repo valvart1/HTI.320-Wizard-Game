@@ -8,7 +8,8 @@ namespace WandBridge
 {
     /// <summary>
     /// Entry point: parses the command line and runs one command (see HelpText or README.md).
-    /// Exit codes: 0 ok, 1 error, 2 bad command line, 3 eval found a mismatch.
+    /// Exit codes: 0 ok, 1 error, 2 bad command line, 3 eval found a mismatch, 4 the infrared image could not be
+    /// opened or never arrived (run/record with --ir-tip or --ir-record; nothing was recorded).
     /// </summary>
     internal static class Program
     {
@@ -52,9 +53,9 @@ namespace WandBridge
                     {
                         switch (cmd.Command)
                         {
-                            case "run": return LiveCommands.Run(cmd, stop.Token, clock);
+                            case "run": return LiveCommands.Run(cmd, stop.Token, clock, new KinectLiveSensor());
                             case "replay": return LiveCommands.Replay(cmd, stop.Token, clock);
-                            case "record": return LiveCommands.Record(cmd, stop.Token, clock);
+                            case "record": return LiveCommands.Record(cmd, stop.Token, clock, new KinectLiveSensor());
                             case "train": return TrainCommand.Run(cmd);
                             case "eval": return EvalCommand.Run(cmd);
                             case "segments": return SegmentsCommand.Run(cmd);

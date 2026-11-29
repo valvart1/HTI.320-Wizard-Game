@@ -295,6 +295,13 @@ public static class QuestDragonCheck
     /// <summary>The self test: the grey-box dragon must pass; Dragon.fbx, if it exists, is checked and its problems reported in 'notes' (prefixed FBX).</summary>
     public static void SelfTest(List<string> problems, List<string> notes)
     {
+        // The fight plan's armour (25 Nov 2026, QuestFightPlan): each plate step shatters a group of the model's plates
+        // (QuestDragonFx: the groups are the plate steps), so a plan may ask for at most as many plate steps as the fewest
+        // plates a model may have. (Read through locals: two constants compared would make the compiler warn of unreachable code.)
+        int maxPlates = QuestFightPlan.MaxPlates, minPlates = MinPlates;
+        if (maxPlates > minPlates)
+            problems.Add("QuestFightPlan.MaxPlates (" + maxPlates + ") is more than the fewest plates a model may have (" + minPlates + ")");
+        else notes.Add("the fight plan's plate steps (at most " + maxPlates + ") fit the fewest plates a model may have (" + minPlates + ")");
         QuestSpellTable table = AssetDatabase.LoadAssetAtPath<QuestSpellTable>(QuestPaths.SpellTable);
         bool temporary = table == null;
         if (temporary) table = ScriptableObject.CreateInstance<QuestSpellTable>();

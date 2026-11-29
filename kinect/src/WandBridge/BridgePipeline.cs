@@ -31,6 +31,13 @@ namespace WandBridge
         /// </summary>
         public IIrTipProvider IrTips { get; set; }
 
+        /// <summary>
+        /// --ir-record: the tips from <see cref="IrTips"/> are looked up, counted and kept for the recording
+        /// (<see cref="BridgePipeline.LastIrTip"/>), but never reach the estimator, so the wand poses and the gesture
+        /// events are exactly those without infrared. False (the default, --ir-tip) = the tips steer the wand.
+        /// </summary>
+        public bool IrTipsRecordOnly { get; set; }
+
         /// <summary>No frame for this long (while the sensor claims to be available) = stalled, seconds.</summary>
         public double StallTimeout { get; set; } = 1.0;
 
@@ -78,7 +85,8 @@ namespace WandBridge
     /// The bridge's processing, one frame at a time:
     /// SensorFrame -> PlayerTracker (PlayerSelector) -> WandEstimator -> TemplateGestureRecognizer -> ProtocolWriter -> sinks.
     /// With --ir-tip (<see cref="PipelineSettings.IrTips"/>) the estimator also gets the tip that the infrared
-    /// camera saw for the player in that frame.
+    /// camera saw for the player in that frame; with --ir-record (<see cref="PipelineSettings.IrTipsRecordOnly"/>)
+    /// the tip is only looked up and kept for the recording.
     /// <para>
     /// No clocks or threads in here: the caller passes "now" (seconds since the bridge started, the
     /// protocol's "t"), so exactly the same code runs live, from a replay and offline in "eval".
@@ -212,6 +220,7 @@ namespace WandBridge
             else
             {
                 // --ir-tip: the tape seen near the player's wand hand gives the wand's direction (null = not seen).
+                // --ir-record: the same tip is looked up and kept for the recording, but the estimator never sees it.
                 IrTipObservation? tip = null;
                 if (body != null)
                 {
@@ -219,7 +228,7 @@ namespace WandBridge
                     _irTipLog.Add(tip);
                 }
                 LastIrTip = tip;
-                pose = _estimator.Update(frame.Time, body, tip);
+                pose = _settings.IrTipsRecordOnly ? _estimator.Update(frame.Time, body) : _estimator.Update(frame.Time, body, tip);
             }
             LastPose = pose;
             IReadOnlyList<GestureEvent> events = _recognizer.Update(pose);

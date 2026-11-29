@@ -21,7 +21,12 @@ Usage (from anywhere):  kinect/ml/.venv/bin/python kinect/ml/model/train_veto.py
 Running it again gives the same files (fixed seeds). Run train_final.py first if the dataset changed (the
 check file of this model reuses its stroke inputs).
 --leave-out-session K trains the model of one leave-one-session-out fold (all sessions but K) and writes only
-the model, to FILE (for running the bridge itself on session K: ml/bridge_loso.sh).
+the model, to FILE (for running the bridge itself on session K: ml/bridge_loso.sh). K is a session number
+(1, 2, 3, a class person's 112701 ...), a class person (class-20261127/p01) or "old" (the first student's three
+sessions: a leave-one-person-out fold).
+--dataset FILE trains on another dataset (e.g. data/strokes.irtip.jsonl). The C# check file is only written with
+the shipped model (no --out), or to --check-file.
+--jobs N fits the inner folds of the model choice in N processes (default: all cores; the same model).
 """
 import argparse
 import json
@@ -35,7 +40,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from dataset import ML_DIR, load  # noqa: E402
+from dataset import DATASET, ML_DIR, load  # noqa: E402
 from evaluate import load_synthetic  # noqa: E402
 from features import stroke_features  # noqa: E402
 from models import train  # noqa: E402
@@ -56,16 +61,27 @@ ABOUT = [
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--leave-out-session", type=int, help="train without this session (a cross-session fold)")
+    ap.add_argument("--leave-out-session", help="train without this session (a cross-session fold): a session "
+                    "number, a class person (class-20261127/p01) or 'old' (the first student's three sessions)")
     ap.add_argument("--out", help="the model file to write (required with --leave-out-session)")
+    ap.add_argument("--dataset", default=str(DATASET), help="the labeled strokes (default: data/strokes.jsonl)")
+    ap.add_argument("--check-file", help="write the C# check file here (default: only with the shipped model)")
+    ap.add_argument("--jobs", type=int, default=-1, help="processes for the inner folds (default: all cores)")
     args = ap.parse_args()
     if args.leave_out_session is not None and not args.out:
         ap.error("--leave-out-session needs --out (the shipped model is trained on every session)")
-    strokes = [s for s in load() if s.session != args.leave_out_session]
+    strokes = load(args.dataset)
+    if args.leave_out_session is not None:
+        k = args.leave_out_session
+        left = [s for s in strokes if str(s.session) == k or s.session_id == k or s.person == k]
+        if not left:
+            ap.error(f"no session '{k}' in {args.dataset}")
+        left_ids = {s.id for s in left}
+        strokes = [s for s in strokes if s.id not in left_ids]
     synthetic = load_synthetic(SYNTHETIC)
     usable = [s for s in strokes if s.classified and not s.uncertain]
     print(f"Training on {len(usable)} real strokes and {len(synthetic)} synthetic ones, plus the augmentations ...")
-    model = train(strokes, seed=SEED, extra=synthetic)
+    model = train(strokes, seed=SEED, extra=synthetic, jobs=args.jobs)
     for name, t, u in model.info["selection"]:
         print(f"  {name:14s} utility {u:g} (leave one session out, as a classifier)")
     print(f"Chosen: {model.candidate.name}")
@@ -73,12 +89,14 @@ def main():
     out = Path(args.out) if args.out else VETO_FILE
     train_final.write_model(model, out, len(usable), about=ABOUT, extra_used=len(synthetic))
     exported = train_final.read_model(out)
-    if args.leave_out_session is not None:
-        print(f"Wrote {out} (trained without session {args.leave_out_session}; no check file)")
+    check_file = Path(args.check_file) if args.check_file else (CHECK_FILE if not args.out else None)
+    if args.leave_out_session is not None or check_file is None:
+        print(f"Wrote {out}" + (f" (trained without session {args.leave_out_session}" if args.leave_out_session else " (")
+              + "; no check file)")
         return
 
     worst, vetoed = 0.0, Counter()
-    with open(CHECK_FILE, "w", encoding="utf-8", newline="\n") as f:
+    with open(check_file, "w", encoding="utf-8", newline="\n") as f:
         for s in strokes:
             times, points = train_final.check_input(s)
             features = stroke_features(times, np.array(points, dtype=np.float32).astype(np.float64))
@@ -91,8 +109,8 @@ def main():
             f.write(json.dumps({"id": s.id, "probabilities": [float(v) for v in p], "veto": veto},
                                separators=(",", ":")) + "\n")
     assert worst < 1e-9, f"the exported model differs from scikit-learn's by {worst}"
-    print(f"Wrote {VETO_FILE} ({VETO_FILE.stat().st_size // 1024} KB)")
-    print(f"Wrote {CHECK_FILE}; on its own training data the model vetoes {vetoed[(False, True)]} of "
+    print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
+    print(f"Wrote {check_file}; on its own training data the model vetoes {vetoed[(False, True)]} of "
           f"{vetoed[(False, True)] + vetoed[(False, False)]} non-spell strokes and {vetoed[(True, True)]} of "
           f"{vetoed[(True, True)] + vetoed[(True, False)]} spell strokes (optimistic); file vs scikit-learn: {worst:.1e}")
 

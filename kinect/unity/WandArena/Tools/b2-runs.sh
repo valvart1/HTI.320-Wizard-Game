@@ -4,7 +4,7 @@
 # summary table (INTEGRATOR). The frame rate, the Kinect, the COM port and the Windows player are the laptop's.
 #
 # Usage: Tools/b2-runs.sh <builder|real> [--build] [--batch] [--built] [--out <dir>] [--code dddd]
-#                         [--tour-only <a,b>] [<run|group>...]
+#                         [--tour-only <a,b>] [--fight <spec>] [<run|group>...]
 #   <builder|real>  whose Mac player: a private copy (Tools/mac-check.sh <builder>) or the real project
 #   runs            medium-plain medium-mistakes medium-trouble medium-stuck
 #                       the complete medium storyline: thirteen stages, the acts, the result line; stuck (help x 0.2,
@@ -24,6 +24,20 @@
 #                                     SHOW X too); Levitation is HEAL / SHOW HEAL on this box (decision 48)
 #                   full-plain        -quest-length full plays as medium and says once that the Shades are not built
 #                   act2 act3         -quest-start-act 2 / 3: the jump, then GateKey / the yard to the dawn
+#                   act3-classic act3-norage act3-noarmourdive act3-minimal act3-groundveer act3-armourlast act3-firelast
+#                                     the fight plan (25 Nov 2026, QuestFightPlan; README "Changing the fight"): act3 with
+#                                     -quest-fight, each proving one thing; b2-check.py derives every count from the plan
+#                                     line the run logs and checks that it is the run's own:
+#                                       act3-classic       classic: the long fight of 22-24 Nov, through the plan
+#                                       act3-norage        demo,rage=off: the dive veers into the gatehouse
+#                                       act3-noarmourdive  demo,armour=off,dive=off: stunned after the fire, then the rage
+#                                       act3-minimal       fire=b,armour=off,dive=d,rage=d: every phase 1 step (a 1-step
+#                                                          rage: one leap); the fire's take-off
+#                                       act3-groundveer    demo,dive=off,rage=sbbs.fixed: a fixed rage (a shuffle could
+#                                                          only play b,s,b,s) without a dive; it takes off, rises and
+#                                                          veers into the gatehouse from the ground
+#                                       act3-armourlast    demo,dive=off,rage=off: the armour's last plates, then the rise and veer
+#                                       act3-firelast      demo,armour=off,dive=off,rage=off: the shortest plan
 #                   tour              the level tour (-quest-level-tour 3, windowed 1280 x 720): every view with its
 #                                     fps, every render check OK; the pictures are copied to <out>/tour/
 #                   short-plain short-mistakes short-trouble short-stuck
@@ -35,8 +49,8 @@
 #                                     QuestDragonCheck.RunSelfTest (Dragon.fbx and the grey-box dragon):
 #                                     mac-check.sh <builder>, or under the real project's lock (it rebuilds its scene)
 #   groups          medium (4), extra (budget, nokeypad, fake, stuck-nokeypad, full-plain), fakebox
-#                   (fakebox, unplug), acts (act2, act3), short (4, the hidden test mode),
-#                   all (the default: every run but short's four, about 75 minutes)
+#                   (fakebox, unplug), acts (act2, act3), fight (the seven act3-* runs, about 15 minutes),
+#                   short (4, the hidden test mode), all (the default: every run but short's four, about 85 minutes)
 #   --build         build the player first (Tools/mac-run.sh <name> --build; real: the real project's player)
 #   --batch         -batchmode instead of the 960 x 540 window: quicker, but the 4:3 screen moves the plank's timing,
 #                   so gate step 6 needs the window; the tour always takes its window
@@ -47,6 +61,10 @@
 #                   summary.txt
 #   --code dddd     the code the medium runs force (-quest-code; default 4721)
 #   --tour-only a,b the tour's views (-quest-level-tour-only), e.g. stair,gate,yard,cave
+#   --fight <spec>  play every game run with -quest-fight <spec> (a preset, demo or classic, or a custom spec; no
+#                   spaces), e.g. --fight classic medium: the long fight in the four medium runs. A run that sets its
+#                   own -quest-fight (the act3-* fight runs) keeps it (the last switch wins in the game) and says so;
+#                   b2-check.py then accepts any logged plan (--any-plan) and derives the counts from it
 # Every run's checks are printed (Tools/b2-check.py), then one table. Exit code 0 = every run passed.
 set -euo pipefail
 # (the body is one block: bash reads it whole before it runs, so editing this file during a run is safe)
@@ -61,6 +79,7 @@ built=0
 out=""
 code="4721"
 tour_only=""
+fight=""
 wanted=()
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -70,19 +89,23 @@ while [ $# -gt 0 ]; do
         --out) out="${2:?--out needs a folder}"; shift ;;
         --code) code="${2:?--code needs four digits}"; shift ;;
         --tour-only) tour_only="${2:?--tour-only needs view names}"; shift ;;
-        -h|--help) sed -n '2,50p' "$0"; exit 0 ;;
+        --fight) fight="${2:?--fight needs a spec (demo, classic or e.g. demo,rage=off)}"; shift ;;
+        -h|--help) awk 'NR > 1 && /^set -euo pipefail/ { exit } NR > 1' "$0"; exit 0 ;;
         -*) echo "unknown option: $1" >&2; exit 2 ;;
         *) if [ -z "$name" ]; then name="$1"; else wanted+=("$1"); fi ;;
     esac
     shift
 done
-[ -n "$name" ] || { sed -n '2,50p' "$0" >&2; exit 2; }
+[ -n "$name" ] || { awk 'NR > 1 && /^set -euo pipefail/ { exit } NR > 1' "$0" >&2; exit 2; }
 [[ "$code" =~ ^[1-9]{4}$ ]] || { echo "--code needs four digits 1-9" >&2; exit 2; }
+[ -z "$fight" ] || [[ "$fight" =~ ^[A-Za-z0-9,.:=_+/-]+$ ]] || { echo "--fight: letters, digits and , . : = _ + / - only, no spaces" >&2; exit 2; }
 
 # "all" (23 Nov 2026): every run but short's, a hidden test mode; known_runs are the names one may ask for.
+# "fight" (25 Nov 2026): the fight plan's runs (act3 with -quest-fight), also in "all".
+fight_runs=(act3-classic act3-norage act3-noarmourdive act3-minimal act3-groundveer act3-armourlast act3-firelast)
 all_runs=(medium-plain medium-mistakes medium-trouble medium-stuck
           medium-budget medium-nokeypad medium-fake medium-stuck-nokeypad medium-unplug medium-fakebox full-plain act2 act3
-          tour selftest)
+          "${fight_runs[@]}" tour selftest)
 known_runs=("${all_runs[@]}" short-plain short-mistakes short-trouble short-stuck)
 runs=()
 [ ${#wanted[@]} -gt 0 ] || wanted=(all)
@@ -94,6 +117,7 @@ for w in "${wanted[@]}"; do
         extra) runs+=(medium-budget medium-nokeypad medium-fake medium-stuck-nokeypad full-plain) ;;
         fakebox) runs+=(medium-fakebox medium-unplug) ;;
         acts) runs+=(act2 act3) ;;
+        fight) runs+=("${fight_runs[@]}") ;;
         *) printf '%s\n' "${known_runs[@]}" | grep -qx "$w" || { echo "unknown run: $w (runs: ${known_runs[*]})" >&2; exit 2; }
            runs+=("$w") ;;
     esac
@@ -103,7 +127,7 @@ root="$(mac_scratch_root)"
 [ -n "$out" ] || out="$root/b2-runs/$(date +%m%d-%H%M%S)"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
-echo "== Build 2 runs on '$name': ${runs[*]}$([ "$built" = 1 ] && echo " (--built: only the stages this build plays)")"
+echo "== Build 2 runs on '$name': ${runs[*]}$([ "$built" = 1 ] && echo " (--built: only the stages this build plays)")$([ -n "$fight" ] && echo " (--fight $fight)")"
 echo "   logs in $out"
 
 # The player arguments of each run (the window and the log are mac-run's).
@@ -126,12 +150,33 @@ args_of() {
         full-plain) echo "-quest-autopilot -quest-length full -quest-code $code" ;;
         act2) echo "-quest-autopilot -quest-length medium -quest-start-act 2" ;;
         act3) echo "-quest-autopilot -quest-length medium -quest-start-act 3" ;;
+        act3-classic) echo "-quest-autopilot -quest-length medium -quest-start-act 3 -quest-fight classic" ;;
+        act3-norage) echo "-quest-autopilot -quest-length medium -quest-start-act 3 -quest-fight demo,rage=off" ;;
+        act3-noarmourdive) echo "-quest-autopilot -quest-length medium -quest-start-act 3 -quest-fight demo,armour=off,dive=off" ;;
+        act3-minimal) echo "-quest-autopilot -quest-length medium -quest-start-act 3 -quest-fight fire=b,armour=off,dive=d,rage=d" ;;
+        act3-groundveer) echo "-quest-autopilot -quest-length medium -quest-start-act 3 -quest-fight demo,dive=off,rage=sbbs.fixed" ;;
+        act3-armourlast) echo "-quest-autopilot -quest-length medium -quest-start-act 3 -quest-fight demo,dive=off,rage=off" ;;
+        act3-firelast) echo "-quest-autopilot -quest-length medium -quest-start-act 3 -quest-fight demo,armour=off,dive=off,rage=off" ;;
         tour) echo "-quest-level-tour 3 -quest-level-tour-dir b2-$(basename "$out") -arena-no-hud${tour_only:+ -quest-level-tour-only $tour_only}" ;;
     esac
 }
 
 check_opts=()
 [ "$built" = 0 ] || check_opts+=(--built)
+[ -z "$fight" ] || check_opts+=(--any-plan)
+
+# The run's player arguments with --fight: -quest-fight <spec> appended, unless the run sets its own (the act3-* fight runs).
+game_args_of() {
+    local a
+    a="$(args_of "$1")"
+    if [ -n "$fight" ] && [ "$1" != tour ]; then
+        case " $a " in
+            *" -quest-fight "*) echo "   --fight $fight: $1 keeps its own -quest-fight" >&2 ;;
+            *) a="$a -quest-fight $fight" ;;
+        esac
+    fi
+    echo "$a"
+}
 
 # The editor self tests: in the builder's copy (mac-check.sh syncs it first), or under the real project's lock.
 run_selftest() {
@@ -214,8 +259,9 @@ for run in "${runs[@]}"; do
         opts+=(--fake-box "$link")
     fi
 
-    # shellcheck disable=SC2046
-    "$MAC_TOOLS/mac-run.sh" "$name" "${opts[@]}" -- $(args_of "$run") > "$out/$run.run.txt" 2>&1 &
+    game_args="$(game_args_of "$run")"
+    # shellcheck disable=SC2086
+    "$MAC_TOOLS/mac-run.sh" "$name" "${opts[@]}" -- $game_args > "$out/$run.run.txt" 2>&1 &
     run_pid=$!
     # mac-run keeps the log in <scratch>/<name>/runs/<date>-<its pid>/Player.log: follow it with timestamps.
     player_log=""
@@ -268,7 +314,7 @@ for run in "${runs[@]}"; do
 done
 
 echo
-echo "======== Build 2 runs on '$name' ($(date '+%Y-%m-%d %H:%M'); logs in $out)$([ "$built" = 1 ] && echo " --built")"
+echo "======== Build 2 runs on '$name' ($(date '+%Y-%m-%d %H:%M'); logs in $out)$([ "$built" = 1 ] && echo " --built")$([ -n "$fight" ] && echo " --fight $fight")"
 {
     printf '%-22s %-5s %-7s %s\n' run result time notes
     for row in "${table[@]}"; do IFS='|' read -r r v t n <<< "$row"; printf '%-22s %-5s %-7s %s\n' "$r" "$v" "$t" "$n"; done

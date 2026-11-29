@@ -371,11 +371,12 @@ public static partial class QuestTitleBuilder
         fx.lettersGlow = ArenaSceneBuilder.Card("LettersGlow", root, Vector3.zero, Quaternion.identity, Vector2.one, Load("M_QTitleGlow"), ArenaLayers.FXNoReflect);
 
         // The OBJ importer mirrors x (OBJ is right-handed): the mesh was written so that the text reads along +x
-        // after it. Check it: the lowest point is the tail of the Q, in the right half of "Wizard Quest".
-        Vector3 lowest = Vector3.zero;
-        float lowestY = float.MaxValue;
-        foreach (Vector3 v in lettersMesh.vertices) if (v.y < lowestY) { lowestY = v.y; lowest = v; }
-        if (lowest.x < 0f) Debug.LogWarning("[QuestTitleBuilder] TitleLetters.obj reads mirrored (the Q's tail is left of the middle): check the OBJ import's axes");
+        // after it. Check it: the leftmost point of "The Spell of the Crystals" is the T's crossbar, in the upper
+        // half (mirrored, it would be the last s's lower curve, in the lower half).
+        Vector3 leftmost = Vector3.zero;
+        float leftmostX = float.MaxValue;
+        foreach (Vector3 v in lettersMesh.vertices) if (v.x < leftmostX) { leftmostX = v.x; leftmost = v; }
+        if (leftmost.y < 0f) Debug.LogWarning("[QuestTitleBuilder] TitleLetters.obj reads mirrored (its leftmost point is not the T's crossbar): check the OBJ import's axes");
     }
 
     /// <summary>Points spread evenly over the letters' face (triangles facing -z), sorted by x (QuestTitleFx's motes).</summary>

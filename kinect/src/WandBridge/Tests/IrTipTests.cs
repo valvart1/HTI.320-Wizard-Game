@@ -261,7 +261,7 @@ namespace WandBridge.Tests
                 var ex = Assert.Throws<InvalidDataException>(() => OfflineRecording.Load(path, irTips: true));
                 Assert.StartsWith(path + ": ", ex.Message);
                 Assert.Contains("no infrared tip records", ex.Message);
-                Assert.Contains("run --ir-tip --record", ex.Message);
+                Assert.Contains("--ir-tip or --ir-record", ex.Message);
 
                 ex = Assert.Throws<InvalidDataException>(() => new ReplayBodySource(path, irTips: true));
                 Assert.Contains("no infrared tip records", ex.Message);

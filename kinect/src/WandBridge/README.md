@@ -66,12 +66,14 @@ WandBridge run --classifier ml                :: the trained model names the spe
 WandBridge run --swipe-from-rest              :: a fast swipe up from the hanging arm counts (off by default, below)
 WandBridge run --record recordings\session_01.rec   :: also save the raw session
 WandBridge run --ir-tip                       :: wand direction from the tape on the real wand (below)
+WandBridge run --ir-record --record play.rec  :: record the tape's tips, but the wand follows the arm (below)
+WandBridge run --record play.rec --meta "person=p01;gesture=play"   :: extra "# k=v" lines in the recording
 WandBridge run --seconds 15                   :: stop by itself (e.g. for run-in-desktop.ps1)
 WandBridge run --skip-mic-check               :: leave out the Kinect microphone check (below)
 ```
 
 Stop it with Ctrl+C. On exit, any open cast gets its `cast_fail` and Unity is told the player
-left.
+left. With `--record` the last line is the [summary line](#the-summary-line-record-and-run---record).
 
 #### The Kinect microphone check (Windows 11)
 
@@ -110,8 +112,26 @@ WandBridge record recordings\wave_01.rec --label wave       :: a new gesture
   deleted again, so you can simply retry with the same name.
 - At the end it prints in how many frames a player was tracked, and warns if nobody was (such a
   recording is of no use for `train` or `eval`).
-- `--ir-tip` (and `--wand-length`) as for `run`: the infrared tips are saved with the frames (see
-  "--ir-tip" below).
+- `--ir-tip`, `--ir-record` (and `--wand-length`) as for `run`: the infrared tips are saved with the
+  frames (see "--ir-tip" and "--ir-record" below).
+- `--meta "k=v;k=v"` adds metadata lines (`# k=v`) to the file, after the bridge's own ones. Items
+  are split at `;` (empty items are skipped), each at its first `=`, and both sides are trimmed;
+  values may be empty and may contain `=` and spaces. Keys: letters, digits, `_`, `-`, `.`, each
+  once, and not one the bridge writes itself (`label`, `created`, `source`, `tool`, `ir_tip`,
+  `ir_mode`, `wand_length`). A `hand=` item must agree with `--left-handed` (it is not written twice).
+  Line breaks, tabs and other control characters are refused. A mistake is a usage error (exit 2)
+  before the Kinect is opened. `run` takes `--meta` only together with `--record`.
+- The label defaults to `--meta gesture=` when that is given (`thrust-hip.rec` with
+  `gesture=thrust` is labelled `thrust`); `--label` always wins.
+- The last line is the [summary line](#the-summary-line-record-and-run---record).
+- For the class training kit (`kinect/tools/class`), each take looks like:
+
+  ```bat
+  KinectRecorder record C:\kinect\class\recordings\class-20261127\p01\thrust-hip.rec --seconds 35 --ir-record --skip-mic-check --label thrust --meta "person=p01;take=thrust-hip;gesture=thrust;variant=hip;hand=right;session=class-20261127"
+  ```
+
+  (`KinectRecorder.exe` is a renamed copy of `WandBridge.exe` with its `.exe.config`; templates and
+  models are looked up next to the program, whatever its name.)
 - How to record good takes:
   - Stand in front of the sensor before the recording starts and hold still for the first second:
     the bridge needs 0.5 s to pick you as the player, and a movement in that time is lost.
@@ -139,7 +159,8 @@ WandBridge replay recordings\session_01.rec --loop --speed 0.5
   shorter than the 1 s stall timeout. Timestamps keep increasing, as they would with a live sensor.
 - A recording marked `# hand=left` is replayed left-handed.
 - `--ir-tip` takes the wand's direction from the tips recorded with the frames (a recording made with
-  `run --ir-tip --record`), as the live run did; on a recording without tips it stops with an error.
+  `--ir-tip` or `--ir-record`), as the live run did; on a recording without tips it stops with an error.
+  On a recording made with `--ir-record` it says so: live the tips did not steer, here they do.
 
 Use replay to work on Unity without a Kinect.
 
@@ -379,9 +400,13 @@ How it works:
 
 - **Reading the Kinect** (`KinectIrBodySource.cs`). `run --ir-tip` opens one `MultiSourceFrameReader` for
   bodies, infrared and depth instead of the body reader, so each infrared image belongs to the bodies it came
-  with; it is copied into one reused buffer per frame. A frame whose infrared image is missing (expired,
-  unreadable) still delivers its bodies, it just has no tip. Without `--ir-tip` the bridge opens exactly the
-  body reader it always did (`KinectBodySource.cs`).
+  with (the reader setup of the infrared probe that ran on the laptop; the depth frame is read and dropped).
+  All three frames are acquired, copied and disposed first thing, before any processing: a frame held too
+  long expires and an undisposed one blocks the reader; a missing frame reference or an expired (null) frame
+  never throws. The infrared image goes into one of two reused buffers (the other keeps the previous image
+  until the stuck-pixel learner has had it). A frame whose infrared image is missing (expired, unreadable)
+  still delivers its bodies, it just has no tip. Without `--ir-tip` the bridge opens exactly the body reader
+  it always did (`KinectBodySource.cs`).
 - **Finding the tape** (`IrTipDetector` in `Wand.Core/IrTip`). Once the pipeline has picked the player, their
   hand and head joints are mapped to infrared pixels with the `CoordinateMapper`. The tape is a saturated
   spot (at least 30000), and the tip is the spot's far end: the mean of its pixels within 1.5 px of its pixel
@@ -440,10 +465,11 @@ How it works:
 - **Robustness.** An exception in the tip search (mapping or detector) only means "no tip" for that frame
   (the first 3 are printed); the skeleton keeps the wand going and the player is not reset.
 - **Recordings.** `run --ir-tip --record FILE` and `record --ir-tip` save each frame's tip in the recording
-  with its frame, and `# ir_tip=on` (plus `# wand_length=` when it was fixed) at the top. `replay`, `eval` and
-  `segments` with `--ir-tip` use those tips, so they reproduce the live run; on a recording without tips they
-  stop with an error (`eval` counts that file as unreadable and goes on). Without `--ir-tip` they ignore the
-  tips, and a recording made without `--ir-tip` is the same as before (`kinect/RECORDING.md`).
+  with its frame, and `# ir_tip=on`, `# ir_mode=steer` (plus `# wand_length=` when it was fixed) at the top.
+  `replay`, `eval` and `segments` with `--ir-tip` use those tips, so they reproduce the live run; on a
+  recording without tips they stop with an error (`eval` counts that file as unreadable and goes on). Without
+  `--ir-tip` they ignore the tips, and a recording made without `--ir-tip` is the same as before
+  (`kinect/RECORDING.md`).
 
 What a probe measured with the real wand in the real room (November 2026): with these rules the tape was
 found in 52-55% of the frames during spells, but in 13% while the wand pointed at the screen (the tip faces
@@ -455,6 +481,63 @@ that the detector works on real infrared images, not how often the tape is seen 
 In an earlier run with the wand holder tracked (one player at about 1.6 m), the tape was about 0.26 m
 (median) from the hand in the image and within 0.31-0.33 m in 95% of the frames: the wand is about
 0.35-0.40 m from grip to tape. Measure the real share with the first live check below.
+
+#### --ir-record: record the tips, but the wand follows the arm
+
+```bat
+WandBridge record p01\circle.rec --seconds 45 --ir-record --label circle   :: collect data: tips saved, poses as without infrared
+WandBridge run --ir-record --record p01\play.rec                          :: play as usual, tips saved
+WandBridge eval p01\circle.rec                                            :: what the player got live (the skeleton)
+WandBridge eval p01\circle.rec --ir-tip                                   :: what --ir-tip would have given
+```
+
+`--ir-record` (`run`, `record`) opens the infrared reader and looks for the tape exactly as `--ir-tip` does,
+logs and counts it and saves each frame's tip, but the tips never reach the estimator: the wand poses and
+the spells are exactly those without infrared (`PipelineSettings.IrTipsRecordOnly`; a test checks the
+messages are byte for byte the same). The file says `# ir_tip=on` and `# ir_mode=record`. So one take gives
+both versions offline: without `--ir-tip` what the player saw, with it what the tip would have done. Not
+together with `--ir-tip` (usage error). `--wand-length` works with both.
+
+#### Before recording: the infrared check (exit code 4)
+
+With `--ir-tip` or `--ir-record`, `run` and `record` first check that the infrared image arrives, before
+anything is written (`IrStartCheck.cs`):
+
+- the infrared reader cannot be opened (any exception from the Kinect SDK), or
+- frames arrive but 45 in a row come without an infrared image (about 1.5 s; e.g. the image cannot be
+  copied, or has another size), or the reader fails on 15 reads before the first frame and keeps failing
+  for 2 s (a short burst of read errors right after opening is not a broken reader)
+
+stops the command with **exit code 4**, a one-line reason on stderr ("error: no infrared image: ...",
+"Nothing was recorded (exit code 4). Repeat without --ir-record / --ir-tip ..."), no file, and the
+summary line with `frames=0 ... file=-`. A script can then repeat the take without infrared. The frame
+that proved the image works is not lost: it is the first one processed and recorded. No frame at all in
+the first 10 s is not blamed on the infrared image (the Kinect starts slowly or stalls, as it does without
+infrared): the command goes on as usual, with a note. `--seconds` of `run` and `record` counts from the end
+of this check (the start of the recording loop), so opening the Kinect and the check do not shorten a take.
+
+#### The summary line (record and run --record)
+
+The last line of `record` and of `run --record`, on every way out once the command line was accepted (the
+end of `--seconds`, Ctrl+C, no frames, exit code 4, the recorder failing, an error while recording):
+
+```
+[summary] frames=1032 player_frames=1001 tape_seen=702 tape_looked=954 wand_length=0.37 spells=5 fizzles=1 file=C:\kinect\class\recordings\class-20261127\p01\circle.rec
+```
+
+| field | meaning |
+|---|---|
+| `frames` | frames saved in the recording (0 when nothing was kept) |
+| `player_frames` | frames in which the player's body was seen |
+| `tape_looked` | player frames in which the infrared detector looked for the tape (an infrared image came and the wand hand was inside it); 0 without infrared |
+| `tape_seen` | of those, the frames in which it found the tape; 0 without infrared |
+| `wand_length` | the wand length (hand to tape) at the end, meters with 2 decimals; `0` when unknown or without infrared |
+| `spells`, `fizzles` | `spell` and `cast_fail` events the recognizer produced |
+| `file` | the recording's path as given, or `-` when no file was kept; always last, so everything after `file=` is the path (spaces included) |
+
+Numbers never use a decimal comma. The spells themselves are in the event lines above it, e.g.
+`[  12.34s] spell shield (circle, confidence 0.88, 0.97 s)` and `[  15.02s] cast_fail unrecognized, best circle 0.85 (0.93 s)`.
+`run` without `--record` prints no summary line.
 
 **How to tape the wand:**
 
@@ -587,8 +670,11 @@ it while Unity is using the same port.
 | `WindowsAudioEndpoints.cs` | finds the Kinect microphone and reads/changes its enhancement setting (COM) |
 | `BridgeLoop.cs` | the real-time loop: polling, recording, status line |
 | `KinectBodySource.cs` | live Kinect as `IBodySource` |
-| `KinectIrBodySource.cs` | live Kinect with `--ir-tip`: bodies + infrared image, the tip search for the player |
-| `IrTip.cs` | `--ir-tip` plumbing: the tip provider interface, recorded tips, the 5 s log line |
+| `KinectIrBodySource.cs` | live Kinect with `--ir-tip`/`--ir-record`: bodies + infrared image, the tip search for the player |
+| `KinectLiveSensor.cs` | the real Kinect for run and record (`ILiveSensor`); `LiveCommands.cs` itself has no Kinect code, so the tests run it with stand-ins |
+| `IrStartCheck.cs` | the check that the infrared image arrives before anything is written (exit code 4) |
+| `RecordSummary.cs` | the `[summary]` line of record and run --record |
+| `IrTip.cs` | `--ir-tip` plumbing: the tip provider interface, recorded tips, `ir_mode`, the 5 s log line |
 | `IrTipRecording.cs` | writing and reading the tip records of a recording (the only place that knows that API) |
 | `PixelRayTable.cs` | the camera ray through any depth-image pixel, from the mapper's table |
 | `ReplayBodySource.cs` | a recording as `IBodySource`, in real time |
@@ -603,8 +689,10 @@ it while Unity is using the same port.
 | `Tests/` | the `WandBridge.Tests` project (xunit) |
 
 Exit codes: 0 ok, 1 error (file, sensor, network), 2 bad command line (also a file name that
-cannot exist, like `a|b.rec`), 3 eval found a mismatch. The whole command line is checked before
-the Kinect is opened or a recording is read.
+cannot exist, like `a|b.rec`), 3 eval found a mismatch, 4 `run`/`record` with `--ir-tip` or
+`--ir-record`: the infrared image could not be opened or does not arrive, nothing was recorded (see
+"Before recording: the infrared check"). The whole command line is checked before the Kinect is opened
+or a recording is read.
 
 ## What changed: tuning on real recordings (November 2026)
 
@@ -781,3 +869,21 @@ in [`kinect/ml/README.md`](../../ml/README.md), "The decision").
   behaviour exactly. Nothing in the message format changed.
 - On the real recordings the veto removed every false spell the templates cast (all on arm raises) and no
   real spell; on synthetic textbook gestures it costs some swipe ups (81 of 100 recognized against 93).
+
+## What changed: the class training kit (27 November 2026)
+
+For a class session in which many people record guided takes with the real wand (`kinect/tools/class`):
+
+- `--ir-record` (run, record): the infrared tips are detected and recorded exactly as with `--ir-tip`, but
+  do not steer the wand, so the poses and spells are those without infrared (`# ir_mode=record`; `--ir-tip`
+  now writes `# ir_mode=steer`). Replay, eval and segments with `--ir-tip` work on both.
+- `--meta "k=v;k=v"` (run --record, record): extra metadata lines (`person`, `take`, `gesture`, `variant`,
+  `hand`, `session`, ...); record's label defaults to `--meta gesture=`.
+- Exit code 4 when the infrared image cannot be opened or does not arrive (nothing written), and the
+  `[summary]` line at the end of record and run --record.
+- `--seconds` of run and record now counts from the start of the recording loop, not from the program
+  start, so opening the Kinect and the infrared check no longer shorten a take (replay is unchanged).
+- The live infrared reader acquires and disposes all frames of a moment before any processing, keeps the
+  infrared image in two buffers, never throws on a missing frame reference, closes the sensor if its reader
+  cannot be opened, and survives a mapper without a ray table. `LiveCommands.cs` no longer contains Kinect
+  code (`KinectLiveSensor.cs` does), so run and record are tested end to end with stand-ins.

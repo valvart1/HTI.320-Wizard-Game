@@ -16,19 +16,27 @@ Usage (from kinect/ml/model):
   ../.venv/bin/python evaluate.py --no-ready-raises  # without the "raise into another ready position" augmentation
   ../.venv/bin/python evaluate.py --without-pieces   # the zigzag pieces left out of training (still tested)
   ../.venv/bin/python evaluate.py --bridge-baseline  # the same tables for what the current bridge did (bridge_* fields)
+  ../.venv/bin/python evaluate.py --only cross --folds person   # leave one PERSON out (the first student's 3 sessions = "old")
+  ../.venv/bin/python evaluate.py --dataset ../data/strokes.irtip.jsonl   # another dataset (the --ir-tip strokes)
 Writes the per-stroke results to ../work/eval_<name>.jsonl and prints the tables.
+
+With the class recordings every class person is one session (labeling/class_common.py), so the cross-session
+folds are leave one person out for them; the summary then also gives the old sessions and the class people
+separately. LORO (one fold per repetition) is far too slow with them: use --only cross. With more than 5 sessions
+in a training fold the inner model choice uses 5 folds of whole sessions (models.inner_folds).
 """
 import argparse
 import json
 import os
 from collections import Counter, defaultdict
+from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")  # one thread per worker: the folds run in parallel
 
 import numpy as np
 from joblib import Parallel, delayed
 
-from dataset import ML_DIR, SPELLS, load
+from dataset import DATASET, ML_DIR, SPELLS, fold_key, fold_keys, fold_name, load
 from features import segment_from_frames
 from models import CANDIDATES, decide, train
 
@@ -63,12 +71,13 @@ def run_fold(name, train_strokes, test_strokes, seed, augment, extra, candidates
     return results
 
 
-def folds(strokes, only, trainable=lambda s: True):
-    """(name, training strokes, test strokes); trainable: which strokes may be in a training fold."""
+def folds(strokes, only, trainable=lambda s: True, by="session"):
+    """(name, training strokes, test strokes); trainable: which strokes may be in a training fold.
+    by: the cross-session folds per "session" or per "person" (dataset.fold_key)."""
     if only in ("all", "cross"):
-        for k in sorted({s.session for s in strokes}):
-            yield (f"test session {k}", [s for s in strokes if s.session != k and trainable(s)],
-                   [s for s in strokes if s.session == k])
+        for k in fold_keys(strokes, by):
+            yield (fold_name(k, by), [s for s in strokes if fold_key(s, by) != k and trainable(s)],
+                   [s for s in strokes if fold_key(s, by) == k])
     if only in ("all", "loro"):
         for g in sorted({s.group for s in strokes}):
             yield "pooled LORO", [s for s in strokes if s.group != g and trainable(s)], [s for s in strokes if s.group == g]
@@ -94,7 +103,7 @@ def table(results):
     lines.append("| non-spell stroke | strokes | false spells |")
     lines.append("|---|---|---|")
     nones = [r for r in rows if r["label"] == "none"]
-    for k in NONE_KINDS:
+    for k in NONE_KINDS + sorted({r["kind"] for r in nones} - set(NONE_KINDS)):  # e.g. circle_piece (class)
         mine = [r for r in nones if r["kind"] == k]
         if not mine:
             continue
@@ -150,13 +159,16 @@ def main():
                     help="print the tables for what the current bridge did (shipped templates, trained on session 1)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=-1)
+    ap.add_argument("--dataset", default=str(DATASET), help="the labeled strokes (default: data/strokes.jsonl)")
+    ap.add_argument("--folds", choices=["session", "person"], default="session",
+                    help="cross-session folds: one per session (default) or one per person (the first student = 'old')")
     args = ap.parse_args()
 
     if args.no_ready_raises:
         os.environ["WAND_READY_RAISES"] = "0"  # read by augment.py, also in the worker processes
         import augment
         augment.RAISE_TARGETS = False
-    strokes = load()
+    strokes = load(args.dataset)
     if args.bridge_baseline:
         bridge_baseline(strokes)
         return
@@ -166,7 +178,7 @@ def main():
         raise SystemExit("unknown candidate; choose from: " + ", ".join(c.name for c in CANDIDATES))
 
     trainable = (lambda s: s.parts != "zigzag_piece") if args.without_pieces else (lambda s: True)
-    jobs = list(folds(strokes, args.only, trainable))
+    jobs = list(folds(strokes, args.only, trainable, args.folds))
     outputs = Parallel(n_jobs=args.jobs)(
         delayed(run_fold)(name, tr, te, args.seed, not args.no_augment, extra, candidates) for name, tr, te in jobs)
     results = [r for out in outputs for r in out]
@@ -174,6 +186,8 @@ def main():
     name = args.name or ("noaug" if args.no_augment else "aug") + ("_synth" if extra else "") + (
         "_noready" if args.no_ready_raises else "") + ("_nopieces" if args.without_pieces else "") + (
         "_" + args.candidate.replace(" ", "_").replace("=", "") if args.candidate else "")
+    name += (f".{Path(args.dataset).stem}" if Path(args.dataset).name != "strokes.jsonl" else "") + (
+        ".person" if args.folds == "person" else "")
     out_path = ML_DIR / "work" / f"eval_{name}.jsonl"
     out_path.parent.mkdir(exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
@@ -194,6 +208,16 @@ def main():
                                                            for (m, t), n in chosen.most_common()))
         print()
         print(table(rs))
+    person = {s.id: s.person for s in strokes}
+    cross = [r for fold, rs in by_fold.items() if fold != "pooled LORO" for r in rs]
+    if cross and any(person[r["id"]] != "old" for r in cross):
+        what = "session" if args.folds == "session" else "person"
+        print(f"\n### leave one {what} out, old sessions vs class people")
+        print(f"old sessions (first student): {summary_line([r for r in cross if person[r['id']] == 'old'])}")
+        print(f"class people:                 {summary_line([r for r in cross if person[r['id']] != 'old'])}")
+        print(f"all:                          {summary_line(cross)}")
+        for p in sorted({person[r["id"]] for r in cross} - {"old"}):
+            print(f"   {p}: {summary_line([r for r in cross if person[r['id']] == p])}")
     print(f"\nPer-stroke results: {out_path}")
 
 

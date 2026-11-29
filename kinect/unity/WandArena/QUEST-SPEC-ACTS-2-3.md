@@ -1,4 +1,10 @@
-# Wizard Quest: the dragon storyline (spec addition)
+# The Spell of the Crystals (Wizard Quest until 29 Nov 2026): the dragon storyline (spec addition)
+
+> **Names (29 Nov 2026):** the game is now called **The Spell of the Crystals** (the title screen's letters, the window's
+> title on Windows), and the player sees the spells as **Ignira** (here and in the code: Ignite), **Elevoza**
+> (Levitation), **Dissolvo** (Disintegration) and **Fendoz** (Shield). This spec keeps the code's names: the `QuestSpell`
+> values, the log lines (`[Quest] spell Ignite on ...`) and the box's commands did not change. The quoted texts the player
+> reads (the card's spell name, the wrong-spell hint) are given with the new names.
 
 Status: **being built** (proposed 2026-11-20, evening; Build 1 is built, Build 2 is under way). Every time in it
 is an estimate until the live tests. It replaces the Shadow-Warden version of this file with the group's
@@ -84,8 +90,11 @@ the chain that holds the portcullis, and the grate falls on it (decision 48). In
 **Phase 3 (23 Nov 2026): the long fight.** Act III's boss now has five phases and 16 casts (fire 3, armour 3 plates and
 2 fire slashes, dive 2, the new rage 5, the portcullis 1), about 2-3 minutes; medium has 13 stages and 24 casts
 (thrust 5, circle 13, zigzag 4, swipe up 2), full 15 stages and 28. **Since decision 48** medium's 24 are thrust 7,
-circle 10, zigzag 5, swipe up 2 (full: 11, 10, 5, 2; short: 2, 0, 1, 1; the boss's 16: 4, 8, 4, 0). The tables below are the Build 2 numbers; 5.4a
-has the fight's.
+circle 10, zigzag 5, swipe up 2 (full: 11, 10, 5, 2; short: 2, 0, 1, 1; the boss's 16: 4, 8, 4, 0). **Since 25 Nov
+2026 the fight comes from its plan** (`QuestFightPlan`, 5.4a): the default, the class demo's plan, has 10 casts (fire 2,
+armour 2 plates and a slash, dive 1, rage 3, the portcullis 1; thrust 2, circle 5, zigzag 3), so medium has 13 stages
+and 18 casts (thrust 5, circle 7, zigzag 4, swipe up 2) and full 22 (9, 7, 4, 2); `-quest-fight classic` plays the 16
+above. The tables below are the Build 2 numbers; 5.4a has the fight's.
 
 | Casts per gesture | thrust | circle | zigzag | swipe up | all |
 |---|---|---|---|---|---|
@@ -96,6 +105,8 @@ has the fight's.
 | **since decision 48** (phase 3's fight): short | 2 (Ignite) | 0 | 1 (Disintegration) | 1 (Levitation) | 4 |
 | medium | 7 (Ignite) | 10 (Shield) | 5 (Disintegration) | 2 (Levitation) | 24 |
 | full | 11 (Ignite) | 10 (Shield) | 5 (Disintegration) | 2 (Levitation) | 28 |
+| **since the fight plan** (25 Nov 2026; the demo plan, the default): medium | 5 (Ignite) | 7 (Shield) | 4 (Disintegration) | 2 (Levitation) | 18 |
+| full | 9 (Ignite) | 7 (Shield) | 4 (Disintegration) | 2 (Levitation) | 22 |
 
 - **How the times are made.** Act I's four stages are today's live times (105 s), less the walks that get shorter
   in medium (the lantern's walk 2.5 s shorter, the barrier's 3.7 s). A new stage counts 12 s for its first cast
@@ -488,7 +499,7 @@ The HUD builds its hints as today, from `aimHintFormat`, the step's `targetName`
 "Put the ring on the armour, then draw a zigzag downward". A step with no aiming (`noAim`, 2.4) says only the
 gesture: "Draw a circle to raise your shield". **Every Shield text and icon is built from the Shield entry**
 (`{gestureLabel}`, its gesture icon), never with the circle written in, so the switch to the sideways swipe (2.3)
-changes them all. The wrong-spell hint names the spell the gesture cast ("That was Shield."; until decision 48 "That
+changes them all. The wrong-spell hint names the spell the gesture cast ("That was Fendoz."; until decision 48 "That
 was a circle." named the circle, because the circle was two spells).
 
 | Stage | `targetName` | Objective on the card | Other new lines |
@@ -840,9 +851,9 @@ list (12.3) and 5.7.
 - On arrival a roar comes from above. The dragon drops out of the dark (Land; dust and a shake at touchdown) in the
   middle of the yard, 12.5 m ahead, and roars (Roar): 14 m of wings. Phase 1 goes live as it rears, 5 s after
   arrival.
-- The camera stays at `Station8_Yard` for the fire, the armour, the dive and the rage (phase 3's long fight, 5.4a).
-  For the portcullis it turns and walks to the gatehouse during the rage's crash (path 10, 5 s, starting with `Crash`),
-  so the portcullis follows the rage without a gap.
+- The camera stays at `Station8_Yard` for the fire, the armour, the dive and the rage (phase 3's fight, 5.4a).
+  For the portcullis it turns and walks to the gatehouse during the crash of the last yard phase (the rage's when every
+  phase plays; path 10, 5 s, starting with `Crash`), so the portcullis follows without a gap.
 - **Between phases the dragon reacts for 3.5 s** (phase 3; was at least 5 s): the arm's rest, with the "lower your
   wand" icon. The next phase's card comes up as the reaction starts, and a cast during it is kept (2.6).
 - No part of it comes nearer than 7 m (2.4); its fire never passes the ward. Its attacks follow 2.4. Each of the
@@ -871,41 +882,71 @@ again, slower from `Hint`; the armoured dragon sways; the pinned dragon heaves; 
 stays there. Only the player's cast, or the operator's Enter (`[Quest] skip DragonFire Window (operator)` and so on),
 ends a phase. The fight never finishes itself.
 
-### 5.4a The long fight (phase 3, 23 Nov 2026): every phase has several hits
+### 5.4a The fight (phase 3, 23 Nov 2026; its plan since 25 Nov 2026): every phase has several hits
 
-The user's request: "the player should have a real fight with the dragon, more than 2 hits, like 2-3 minutes of real
-gameplay". The fight is now five phases and 16 spells; **where this subsection and the table above differ, this
-subsection wins.** Every hit is a step of its stage (the stage machinery, the help per step, the card's step counter
-"2 of 5", the autopilot per step). A new stage, `DragonRage` (`QuestStage` 14; `Victory` moved to 15 and stays last),
-sits between the dive and the portcullis. The rows are in `QuestStageRows.cs`; the moves in `QuestDragon.Boss.cs`,
-the numbers in `QuestDragon.Fight.cs`, the poses in `QuestDragon.Wounds.cs`.
+The user's request (23 Nov): "the player should have a real fight with the dragon, more than 2 hits, like 2-3 minutes
+of real gameplay". The fight became five phases and 16 spells; **where this subsection and the table above differ,
+this subsection wins.** Every hit is a step of its stage (the stage machinery, the help per step, the card's step
+counter "2 of 3", the autopilot per step). A stage, `DragonRage` (`QuestStage` 14; `Victory` moved to 15 and stays
+last), sits between the dive and the portcullis.
 
-| Phase | Hits | What the player does | What the dragon does |
+**The fight plan (25 Nov 2026).** The user then asked to cut the fight for the class demo (16 spells to the plan below)
+and to "make the fight logic modular so adjustments can be made easily later". The fight now comes from ONE contract
+file, `Assets/Quest/Scripts/Contract/QuestFightPlan.cs`: for each phase its attacks in order as letters (`b` a breath,
+`s` a fire slash, `p` a plate, `d` a dive, `c` the chain), on or off, its rest, the rage's pace and shuffle, its
+planned time and a health weight per attack; the reaction between yard phases; the dives' variants.
+`QuestStageRows.FightRows` builds the five rows from it (the attacks' timing and the texts stay there); the moves are in
+`QuestDragon.Boss.cs`, each phase's end in `QuestDragon.Exit.cs`, the numbers in `QuestDragon.Fight.cs`, the poses in
+`QuestDragon.Wounds.cs`. Two presets: **`demo`, the default** (10 spells) and **`classic`**, the long fight of 23-24 Nov
+row for row (16 spells; the self test compares its rows field by field). A run picks one, or a custom spec, with
+`-quest-fight demo|classic|<spec>` (7.3; the spec's syntax and rules: QUEST-README "Changing the fight"); a bad spec
+logs one warning and plays the default. The plan in force is logged once at boot:
+`[Quest] fight plan: demo (demo,fire=bb,armour=psp,dive=d,rage=bsd,portcullis=c,variants=ab/cda) steps 10 health 1.00/0.82/0.61/0.47/0.20`.
+
+| Phase | Hits: demo (classic) | What the player does | What the dragon does |
 |---|---|---|---|
-| 1 Fire `DragonFire` | 3 | Shield (circle) at each breath | it lands and breathes again and again; every breath turned back chokes it (the recoil, `GetHit`), the next comes 2.5 s later; after the third it is stunned |
-| 2 Armour `DragonArmour` (now an attack stage) | 3 plates + 2 slashes (5 steps) | Disintegration (zigzag) on its chest shatters the next group of plates; between them a **fire slash**: Shield (circle) throws it back | it sways; a slash (new attack `Swipe`): it rears and raises a wing (the wind-up, 1.0 s, 1.8 s at the Hint speed; fire runs along the wing, its hand glows white-hot), then slashes and a crescent of fire flies at the ward (1.2 s, 2.0 s); thrown back it splashes off the armour (no damage); after the last plate it shrieks and takes off |
-| 3 Dive `DragonDive` | 2 | Ignite (thrust) at the diving dragon | it circles and dives as before; the first flare blinds it and it climbs to dive again; the second: it crash-lands in the yard (`LandBack`, a slam and dust), wounded: it limps from now on |
-| 4 Rage `DragonRage` (new) | 5 | read each attack's wind-up and answer it: Shield for a breath or a slash, Ignite for a dive | it rises in fury and attacks five times, the breath, the slash and the dive (a leap from the ground: `TakeOff`, straight up to the back of its circle, the bank, the dive) in an order shuffled per run (`[Quest] rage order: ...`; the last always a dive, no attack twice in a row, `-quest-rage-order b,s,d,b,d` for tests), each faster than the one before (x0.88 a step, never below x0.65; its timing borrowed from the attack's own phase row; at the Hint speed after a miss); a flare and it drops back to the ground before the next; the last dive's flare: blinded, it veers into the gatehouse and crashes (today's crash) |
-| 5 Portcullis `DragonPortcullis` | 1 | Disintegration (zigzag) on the chain that holds the portcullis (decision 48; Levitation, circle, before) | pinned and heaving; the chain breaks, the grate crashes down; it dies |
+| 1 Fire `DragonFire` | 2 (3) | Shield (circle) at each breath | it lands and breathes again and again; every breath turned back chokes it (the recoil, `GetHit`), the next comes 2.5 s later; after its last it is stunned |
+| 2 Armour `DragonArmour` (an attack stage) | a plate, a slash, a plate: 3 steps (3 plates + 2 slashes, 5 steps) | Disintegration (zigzag) on its chest shatters the next group of plates (the model's plates in as many groups as plate steps); between them a **fire slash**: Shield (circle) throws it back | it sways; a slash (attack `Swipe`): it rears and raises a wing (the wind-up, 1.0 s, 1.8 s at the Hint speed; fire runs along the wing, its hand glows white-hot), then slashes and a crescent of fire flies at the ward (1.2 s, 2.0 s); thrown back it splashes off the armour (no damage); after the last plates it shrieks and takes off |
+| 3 Dive `DragonDive` | 1 (2) | Ignite (thrust) at the diving dragon | it circles and dives as before; a flare that is not the phase's last blinds it and it climbs to dive again; the last: it crash-lands in the yard (`LandBack`, a slam and dust), wounded: it limps from now on |
+| 4 Rage `DragonRage` | 3 (5) | read each attack's wind-up and answer it: Shield for a breath or a slash, Ignite for a dive | it rises in fury and attacks: the breath, the slash and the dive (a leap from the ground: `TakeOff`, straight up to the back of its circle, the bank, the dive) in an order shuffled per run (`[Quest] rage order: ...`; the last always a dive, no attack twice in a row, no dive first; `-quest-rage-order b,s,d` for tests, as many attacks as the plan's rage), each faster than the one before (x0.88 a step, never below x0.65; its timing borrowed from the attack's own phase row; at the Hint speed after a miss); a flare and it drops back to the ground before the next; the last dive's flare: blinded, it veers into the gatehouse and crashes |
+| 5 Portcullis `DragonPortcullis` | 1 (1) | Disintegration (zigzag) on the chain that holds the portcullis (decision 48; Levitation, circle, before) | pinned and heaving; the chain breaks, the grate crashes down; it dies |
 
+- **The dives' variants** come from the plan: the demo's dive phase flies A (B on a retry) and the rage's leap C, the
+  wings-spread sweep (`variants=ab/cda`: each dive phase counts its own); classic flies A, B, D, C with one count for
+  the run (`variants=abdc`).
+- **Phases off** (a custom spec): the armour, the dive and the rage can each be switched off, in any combination; the
+  fire (the arrival is its) and the portcullis (the kill) cannot. A phase that is off has no stage line, no step and
+  no share of the health; its row stays in the table (the rage borrows the other rows' timing).
+- **Each phase ends by the NEXT phase the run plays** (`QuestFightPlan.ExitBefore`; logged once as
+  `[Quest] dragon: <Stage> ends (next <Stage>): <move>`): before the armour or the rage it comes down (from the ground
+  stunned, `stun`; from the air the crash-landing, `crash-land`); before the dive it takes to the air (hit, shriek,
+  take-off onto its circle, `take-off`); before the portcullis it goes into the gatehouse: from the air the blinded
+  veer (`veer`, the rage's end as before), from the ground (the fire, the armour, or a rage that ends on a breath or a
+  slash) a hit and a shriek, then a take-off, a rise straight up 4.5 m off its mark turning toward the gatehouse
+  (`QuestDragonFlight.Rise*`), and the same veer from the rise's end (`take-off-veer`, about 7 s; the walk to the
+  gatehouse waits for the crash up to `QuestDragon.GroundExitHoldSeconds`, 12 s from the exit's start). The yard's
+  arrival, the Keeper's yard line, the music's Land and the box's first `SHOW` always belong to the fire.
 - **Its health** (`QuestEvents.BossHealth`, 1 to 0; `[Boss] health 0.82`): each step's success takes the step's
-  `damage` (a new field of `QuestStepEntry`; the fight's steps sum to 1): 0.06 a breath, 0.07 a plate, 0 a slash on
-  the armour, 0.09 a dive, 0.06 each rage attack, 0.13 the portcullis. At the phases' starts: 1.00, 0.82, 0.61, 0.43,
-  0.13; 0 when the grate lands. On screen: "THE DRAGON" top left beside the card, an ember bar with a pale trail and a
+  `damage` (a field of `QuestStepEntry`), the plan's weight of its attack (0.06 a breath, 0.07 a plate, 0 a slash on
+  the armour, 0.09 a dive, 0.06 each rage attack, 0.13 the portcullis) normalised so the steps of the phases the run
+  plays sum to 1 (classic's weights sum to 1 already). At the phases' starts: the demo 1.00, 0.82, 0.61, 0.47, 0.20;
+  classic 1.00, 0.82, 0.61, 0.43, 0.13; 0 when the grate lands. The boot line's numbers are the game's own sums
+  (`QuestDragon.HealthBefore`). On screen: "THE DRAGON" top left beside the card, an ember bar with a pale trail and a
   notch at each phase's start, and "Phase 2 of 5 · Its armour" under it (`QuestHud.Boss.cs`). On the box's matrix
-  with `-quest-box wizard -quest-box-health` (off by default: the box needs `PROPOSED-show-bar.patch`): `SHOW BAR n`.
+  with `-quest-box wizard -quest-box-health`: `SHOW BAR n`.
 - **The player's ward** (`QuestEvents.Ward`, 1 to 0; `[Boss] ward 0.75`): an attack that lands (a breath on the ward,
-  a slash, a dive's rake: an unanswered dive now rakes the ward as it pulls up) costs 0.25
+  a slash, a dive's rake: an unanswered dive rakes the ward as it pulls up) costs 0.25
   (`QuestStageRows.WardPerHit`). Top right: "YOUR WARD", four silver segments. At 0 the ward breaks: the player is
   knocked back (a white-gold flash, the crackle held, the view thrown back, a boom), no attack begins for 2 s
   (`KnockbackSeconds`), then the **current phase starts again** from its first step with the dragon's health of the
-  phase's start and the ward whole (`[Quest] DragonArmour starts again from step 1 of 5: the ward broke`; the
+  phase's start and the ward whole (`[Quest] DragonArmour starts again from step 1 of 3: the ward broke`; the
   armour's plates are mended in a violet flash). Never game over. The ward is whole again at each phase's start.
 - **Help** is as before and runs **per hit** in these phases (the time ladder from each step's start, 10 / 22 s;
   misses per step; help carried forward one level below): slower wind-ups after a miss, near misses at `AimAnywhere`.
   Nothing ends a phase but the player's spells (decision 47). The attack after a knockback comes at the Hint speed.
 - **Enter (the operator) skips the whole current boss phase** (`[Quest] skip DragonRage Window (operator)`, then
-  `[Quest] skip: the whole of DragonRage (3 step(s) left)`); the steps left count as skipped on the end screen.
+  `[Quest] skip: the whole of DragonRage (3 step(s) left)`; a one-step phase just ends); the steps left count as
+  skipped on the end screen.
 - **Visible damage:** the plates shatter group by group and the bared furnace heart sheds embers; each flare tears its
   left wing (the hand droops, the outer finger hangs and trembles, smoke and embers trail from it); after the crash-
   landing it limps (the left shin drawn up, a lean and a dip on each step); badly hurt (health under 0.45) its jaws
@@ -914,11 +955,13 @@ the numbers in `QuestDragon.Fight.cs`, the poses in `QuestDragon.Wounds.cs`.
   the inhale's sound); the slash raises a wing with fire running along it and a white-hot hand (a snarl and a gust);
   the dive is a leap into the air, a screech and its eyes burning in the bank. The card's cue says the spell ("Fire!
   Draw a circle", "Now: point and thrust").
-- **The 7 m rule** holds on every new path (the leap, the glide back to its landing, the crash-landing, the slash's
-  turn of at most 16 degrees): `QuestGameplaySelfTest` measures them with Dragon.fbx's mesh (8.4-9.1 m).
-- **Times** (the plain autopilot, 23 Nov, `-quest-start-act 3`): fire 21 s, armour 20 s, dive 14 s, rage 28 s, the
-  portcullis 5 s, with the 3.5 s breathers: about 2 minutes from the landing to the death. A first-time player with a
-  few misses: 2.5-3.5 minutes.
+- **The 7 m rule** holds on every path (the leap, the glide back to its landing, the crash-landing, the slash's
+  turn of at most 16 degrees; since the plan also the climb back from any dive variant to any other, the veer at any
+  pace, and the rise and veer from every stand mark): `QuestGameplaySelfTest` measures them with Dragon.fbx's mesh.
+- **Times** (the plain autopilot, `-quest-start-act 3`, the run to the end screen): the demo 91 s, classic 122 s
+  (25 Nov). Classic's phases (23 Nov): fire 21 s, armour 20 s, dive 14 s, rage 28 s, the portcullis 5 s, with the
+  3.5 s breathers: about 2 minutes from the landing to the death; a first-time player with a few misses 2.5-3.5
+  minutes. The demo drops 6 of the 16 spells.
 - **Events for the music and the effects:** each phase's `StageChanged` (Armour, Dive and Rage at their breather's
   start), every hit's `StepChanged` and `BossHealthChanged`, `WardChanged`, `DragonStateChanged(WindUp)` for every
   wind-up, `AttackStarted` / `AttackEnded` with the kinds `Breath`, `Swipe`, `Dive`.
@@ -1169,7 +1212,8 @@ as today.
 - **Log lines** for the report (new): one per stage, `[Quest] done CorridorDragon time=28.4 misses=1 helped=0
   wardHits=1`, and one per run, `[Quest] result length=medium time=294.0 steps=12 asked=12 firstTry=10 helped=1
   autoSolved=0 skipped=0 wardHits=1 wardStrikes=1 notRecognized=3 wrongSpell=1 offTarget=0 code=right wrongCodes=0
-  keypad=box shield=circle budget=ok arduino=connected`. `steps` is every step of the length, `asked` the end
+  keypad=box shield=circle budget=ok arduino=connected`. `steps` is every step of the length under the fight plan
+  in force (medium with the demo plan: 18; with classic: 24), `asked` the end
   screen's denominator (equal to `steps`), `skipped` the operator's skips, `keypad` one of `box`, `sim`, `none`,
   `code` one of `right` (on the box), `keyboard`, `skip`, `none`, and `budget` `ok`, `off` or
   `behind-from-<stage>` (2.9). `autoSolved` is always 0 since decision 47; it stays in the line so that older and
@@ -1201,6 +1245,7 @@ numerals, the corridor's breach (or, in short, the patch that hides it), and whe
 | `-quest-dragon placeholder` | testing: the grey-box dragon instead of `Dragon.fbx` |
 | `-quest-start-act <2/3>` | testing: 2 = the far wall open, at the foot of the stair; 3 = the gate open, before the walk into the yard |
 | `-quest-budget <off/over>` | testing: `off` = no time budget; `over` = the budget's `budget behind` line from the first stage it can reach (2.9; it changes nothing in the game) |
+| `-quest-fight <demo/classic/spec>` | the dragon fight's plan (25 Nov 2026, 5.4a): default `demo` (10 spells); `classic` the long fight (16); or a spec such as `demo,rage=off` (QUEST-README "Changing the fight"). Logged at boot as `[Quest] fight plan: ...`; a bad spec: one warning, then the default. The laptop's launcher line takes it without a rebuild |
 
 No fake-mode key for the sideways swipe: the fake gestures are fixed to keys 1-4 in `Assets/KinectWand`, which only
 the `ArduinoLink` change may touch. The switch is tested with `-quest-shield swipe_side` and the autopilot, whose
@@ -1813,7 +1858,8 @@ wrote with AI help, documented step by step for the report. Is this in scope?"
    not change. The old logs are kept in `Tools/reference/act1-v0/`, and `Tools/reference/README.md` explains each
    difference. (Short's plain and mistakes runs were not to change at all; decision 48 replaced that rule.) Lines the reference logs do not have are
    ignored only if they are of the new kinds (`act`, `rooms`, `step`, `done`, `code`, `keypad`, `dragon`, `attack`,
-   `ward`, `carry`, `placed`, `arduino`, `result`, `length`); any other extra line fails
+   `ward`, `carry`, `placed`, `arduino`, `result`, `length`, and since 25 Nov 2026 `fight`, the fight plan's boot
+   line); any other extra line fails
    (`Tools/reference/compare-act1.py --strict`).
 7. It is played once with the Kinect and the Arduino both connected, the code typed on the real keypad, and the
    capture's Arduino check (8.7) passes. For M3 this is done on the frozen build and filmed: the code, a ward hit,
@@ -1883,9 +1929,18 @@ If a gate is not passed on the morning of a demo, the launcher starts the longes
 | medium, plain, `-quest-budget over` | one `budget behind ...: for the operator only, the game does not change` line, `budget=behind-from-<stage>`, and otherwise the plain run's lines (two reflections, `asked=12`) | 3:25 |
 | medium, no keypad (`-quest-keypad off`) | `code door: keypad none (type the code on the keyboard)`; the door still shut 30 s past the code; then `keyboard Backspace (____)` and the code on the keyboard, `code right`, `code door opens (keyboard)`; the rest as the plain run; `result ... code=keyboard keypad=none` | |
 | medium, the fake box (`-quest-box wizard -quest-keypad on -arduino-port <pty>`, 8.7) | the probe connects; `[Quest] keypad` lines from real `KEY` lines; every `[Quest] arduino X` paired with `Spell cast: X`; Levitation's `HEAL` and `SHOW HEAL` (decision 48). The unplug run: with the fake box stopped mid-stage, `code door: the box dropped (type the code on the keyboard)`, the door still shut 30 s later, then the keyboard and `code door opens (keyboard)` | |
-| `fake-quest`, both parts | the expected `[Quest]` lines; since 23 Nov it plays medium (the code typed on the keyboard), and key 2 at the lantern gives "That was Shield." | |
+| `fake-quest`, both parts | the expected `[Quest]` lines; since 23 Nov it plays medium (the code typed on the keyboard), and key 2 at the lantern gives "That was Fendoz." | |
 | level tour | every new shot saved with its frame rate; the render checks pass (8.3) | |
 | `QuestDragonCheck` | passes on `Dragon.fbx` and on the grey-box dragon | |
+| the fight plan (since 25 Nov 2026): act3-classic, act3-norage, act3-noarmourdive, act3-minimal, act3-groundveer, act3-armourlast, act3-firelast (`Tools/b2-runs.sh fight`) | each run's logged plan is its own (`classic`; the rage off; the armour and the dive off; every phase one step, a 1-step rage included; a fixed rage without a dive that a shuffle could not have played; the armour last; the fire last), then the plan-derived checks below: every phase's steps and answers, the health at each phase's start, each phase's end move and its lines (the take-off, rise and veer from the ground with the walk held under 12 s and no teleport) | 1:00-2:00 each |
+
+**Since 25 Nov 2026 every count of the fight follows the logged plan.** `Tools/b2-check.py` reads the
+`[Quest] fight plan: ...` line (one, before the length line, in every run that plays the fight) and derives the stages
+played, `step X 1/N`, the answers per letter, the armour's plate lines, the rage's order (the plan's attacks; a dive
+last), the health at each phase's start (within 0.01) and each phase's end from it; the result's `steps` is 8 plus the
+plan's steps (the demo: medium 18, act3 11). A log without the line (from before the plan) is checked as classic, so
+kept logs still pass. `Tools/b2-runs.sh --fight <spec>` runs any run with a plan of one's own. The table above keeps
+the Build 2 counts.
 
 Until a length's stages exist, its runs end where the built stages end. The times are estimates from the
 autopilot's own timing (about 5 s per cast).
@@ -1971,7 +2026,7 @@ The medium length (and full, if built) with four or more players who have not pl
 | **The room swap shows without black** | it happens during the climb, with the sanctum behind and the yard ahead; point lights shine through walls | a closed shaft, its own rendering layer, the swap on the landing, one room per frame, a pixel render check, a 0.4 s dip as the fallback |
 | **Attacks bring back time pressure, or feel unfair** | something comes at the player, a missed gesture could let it through, and the bridge reports a cast 1.5-2.5 s after it begins | windows judged by when the result arrives, from the wind-up's start; the answer shows at once; the first attack of each kind slow; each attack costs nothing, waits while nobody plays, is held while a gesture is under way, slows after a miss; a near miss counts and the pointer anywhere after 2 misses or 22 s; ward hits only on the end screen, at most 2 per stage |
 | **The tone misses the room** | a creature dies on screen at a course demo; a spiked grille falling across a neck would read as cutting | no blood and no wound; a flat-bottomed portcullis that comes to rest on the shoulders, never the neck, checked for intersection (6.5); a dust burst at the impact; its inner fire goes out; decision 6 can turn it into a stone sleep with a text and an effect change |
-| **Arm fatigue** | 12-16 casts and two carries where Act I has 4; the boss's four casts come close together | the "lower your wand" icon on every walk, in the code door and in every reaction (rests of 4 s or more); boss reactions of at least 5 s; the carries' drop zones grow (the key's from 3 s, the plank's from 4 s), though nothing places itself (decision 47); the operator's Enter; the shorter lengths; effort ratings in both live tests |
+| **Arm fatigue** | 12-16 casts and two carries where Act I has 4; the boss's four casts come close together (phase 3's long fight: 24 casts in medium; since 25 Nov 2026 the demo fight plan: 18 casts in medium, the fight's 10) | the "lower your wand" icon on every walk, in the code door and in every reaction (rests of 4 s or more); boss reactions of at least 5 s; the carries' drop zones grow (the key's from 3 s, the plank's from 4 s), though nothing places itself (decision 47); the operator's Enter; the shorter lengths; effort ratings in both live tests |
 | **Too long for a queue** | about 5 min in medium for the reference player, likely 5.5-7 min for new players; 6 in full | three lengths, F3 and the keypad; short for a queue until 12.1 measures real players; the time budget's line for the operator (2.9) and Enter; the default set after the live test |
 | **Schedule and build capacity** | 11 days to M3, 4 to M2, three builds | hardware first; medium is the must and built first; a gate per length; the cut order; freeze two days before M3 |
 | **Step 0 breaks Act I** | it touches the contract, the director, the HUD, the effects and the footsteps | no change in behaviour allowed; proven by reference logs (gate step 6) and the frame-rate budget |

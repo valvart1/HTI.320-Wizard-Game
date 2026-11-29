@@ -21,11 +21,16 @@ ml/
   bridge_loso.sh            leave one session out through the bridge itself (fold files made here, run on the laptop)
   data/
     strokes.jsonl           the labeled dataset: every stroke of the 19 real recordings (data/README.md)
+                            (+ the reviewed class recordings, see "Retraining with the class recordings")
+    reviewed/               the class sessions' reviewed labels, class-YYYYMMDD[.irtip].tsv (the source of truth)
     synthetic_strokes.jsonl 119 synthetic textbook gestures, cut by the bridge (training data of the veto model)
     README.md               the dataset's fields, labels and counts
   labeling/
     export_segments.sh      real recordings -> work/segments_raw.jsonl ("WandBridge segments", on the laptop)
     export_synthetic.sh     "WandBridge synth" + "segments" -> data/synthetic_strokes.jsonl (on the laptop)
+    export_class_segments.sh  a class session -> work/class/class-YYYYMMDD/segments[.irtip].jsonl (on the laptop)
+    class_export.py, class_common.py  the class layout and metadata (used by the scripts around them)
+    propose_labels.py       a label proposal per class stroke for review; --accept -> data/reviewed/<session>.tsv
     inspect_strokes.py      stroke summaries; --plot draws every stroke to work/plots/*.png
     label_strokes.py        the reviewed labels (REVIEWED, SESSIONS, SPLIT_SPELLS) -> data/strokes.jsonl
     bridge_report.py        what the bridge did with the labeled strokes (spells, false spells, cast noise)
@@ -395,6 +400,99 @@ laptop (`kinect/tools/remote-build.sh`).
 
    (`robocopy` exit codes below 8 mean success.) `WandBridge train` still makes quick template files for
    experiments and new gestures, but they have no `none` templates; the shipped file comes from step 6.
+
+## Retraining with the class recordings
+
+The class of 27 Nov 2026 (`kinect/CLASS-TRAINING.md`) records several people, anonymous as p01, p02 ..., each with
+the guided takes raise, thrust-chest, thrust-hip, circle, zigzag, swipe_up and idle, plus the empty room per session,
+with the infrared tip recorded alongside (`# ir_mode=record`). The pipeline above takes them as they are:
+
+- **Names.** A class stroke is named by its path, `class-20261127/p01/circle.rec` (id `class-20261127/p01/circle/3`),
+  so people never collide. **Each person is one session** (number `MMDD * 100 + person`: p01 of 27 Nov is session
+  112701; the empty room 112700), so every leave-one-session-out fold above is also leave one person out for the
+  class. `--folds person` makes the first student's three sessions one fold ("old"), for a strict leave one person out.
+- **Labels.** A script proposes a label for every stroke from the take (which spell can occur at all), the shape rules
+  that agreed with the hand review (247 of 248 strokes of the first sessions: `propose_labels.py --check-old`) and the
+  order (raise, spell, lower or return ...), and marks the strokes to look at with `?` (the bridge and the rules
+  disagree, a spell in pieces, a take with too few spells, poor tracking, a false spell in raise or idle). A person
+  confirms them; the reviewed table `data/reviewed/class-YYYYMMDD.tsv` is the source of truth, as `REVIEWED`
+  is for the first three sessions.
+- **Two exports.** `segments.jsonl` cuts the movements as the game runs now (the skeleton's hand); `segments.irtip.jsonl`
+  with `--ir-tip` (the recorded tip steers the wand), for deciding whether the tip should steer. Their labels are
+  reviewed separately, but the tip export's proposal copies the reviewed labels of the same time span, so only the
+  strokes the tip cut differently need a look.
+
+From the Mac, in the course project folder (`py=kinect/ml/.venv/bin/python`; `D=20261127`, `C=kinect/ml/work/class/class-$D`):
+
+1. **Pull** the session: `kinect/tools/class-pull.sh` (-> `kinect/recordings/class/$D/`, not in git).
+2. **Cut** (laptop online; builds the bridge in workspace `ml-data`, or `--exe C:/kinect/class/recorder/KinectRecorder.exe`
+   to use the recorder as it is; `--dry-run` shows the commands):
+
+   ```bash
+   kinect/ml/labeling/export_class_segments.sh kinect/recordings/class/$D    # -> $C/segments.jsonl, $C/segments.irtip.jsonl
+   ```
+
+   Left-handed people get `--left-handed`; takes recorded without the tip are only in the first export.
+   Best run after class, with the Wand Training console closed: it competes with a take for the laptop's CPU.
+   (The console stops leftover WandBridge/KinectRecorder processes only on its own desktop; ones started over
+   ssh, like this export's, are left alone.)
+3. **Propose and plot:**
+
+   ```bash
+   $py kinect/ml/labeling/propose_labels.py $C/segments.jsonl                 # -> $C/proposal.tsv + a table per take
+   $py kinect/ml/labeling/inspect_strokes.py --plot --input $C/segments.jsonl --proposal $C/proposal.tsv   # -> $C/plots/
+   ```
+
+4. **Review** `$C/proposal.tsv` (tab-separated; a spreadsheet or an editor): every row with `?` in `check` (`why` says
+   why), on its plot; fix `parts` (e.g. `raise+thrust+return`), `uncertain` (1 = left out of training), `split` (the
+   same tag on the pieces of one spell) and `note`, then write `ok` in `check`. Read the take notes the script printed
+   (too few spells: a spell may hide in a stroke called `adjust`). Rules as in `data/README.md`: only the take's spell
+   can be a label; every stroke of raise, idle and the empty room is none. Then:
+
+   ```bash
+   $py kinect/ml/labeling/propose_labels.py --accept $C/proposal.tsv         # -> kinect/ml/data/reviewed/class-$D.tsv
+   ```
+
+   Only recordings without a `?` are written; review the rest and accept again (it rewrites the table).
+5. **The dataset:** `$py kinect/ml/labeling/label_strokes.py` (the first three sessions + every reviewed class session;
+   `--skip-unreviewed` leaves out recordings not reviewed yet). It prints the counts per person, and stops if a
+   reviewed stroke no longer matches the export.
+6. **The tip's strokes** (to decide whether the tip should steer the wand):
+
+   ```bash
+   $py kinect/ml/labeling/propose_labels.py $C/segments.irtip.jsonl --from-reviewed kinect/ml/data/reviewed/class-$D.tsv
+   #   look at the few '?' rows of $C/proposal.irtip.tsv, then:
+   $py kinect/ml/labeling/propose_labels.py --accept $C/proposal.irtip.tsv  # -> data/reviewed/class-$D.irtip.tsv
+   $py kinect/ml/labeling/label_strokes.py --variant irtip                  # -> data/strokes.irtip.jsonl
+   ```
+
+7. **Evaluate, leave one person out** (nothing is shipped yet; LORO is too slow with thousands of strokes):
+
+   ```bash
+   $py kinect/ml/labeling/bridge_report.py           # the shipped files on the class people (never trained on them)
+   cd kinect/ml/templates && ../.venv/bin/python protocol.py --strategy "whole+neg/fixed" --no-loro --folds person
+   cd ../model && ../.venv/bin/python evaluate.py --only cross --folds person
+   ../.venv/bin/python evaluate.py --only cross --folds person --synthetic ../data/synthetic_strokes.jsonl
+   cd .. && .venv/bin/python compare.py --folds person   # -> work/compare.person.md: old sessions vs class people
+   ```
+
+   For the tip: the same with `--dataset ../data/strokes.irtip.jsonl` (compare.py: `--dataset data/strokes.irtip.jsonl`),
+   and `bridge_report.py --dataset kinect/ml/data/strokes.irtip.jsonl`; compare the class people's rows of the two.
+   Decide as before: fewest false spells, then most correct spells for the class people, then simplicity. The
+   template bank is built once per dataset and cached (`work/templates/bank*.pkl`, several hundred MB). On a test with
+   514 strokes the bank took about 70 s and each evaluate.py run about 75 s; both grow roughly with the square of the
+   number of strokes, so with a class of about 15 people (about 2500 strokes) expect 20-30 minutes for each.
+8. **Retrain and ship** only if step 7 says so: "Adding new recordings and retraining", steps 6-9 (make_templates.py,
+   train_final.py, train_veto.py, the C# tests, the synthetic report, deploy). Two things change with the class data:
+   the check files hold every record, so change 257 in `MlStrokeClassifierTests` and `TemplatesWithVetoTests` to the
+   new count; and new spell templates can make everyday movements spells (session 3's thrusts did): if the synthetic
+   report casts any spell on the 1100 everyday movements, find the person and gesture with `make_templates.py
+   --leave-out-session` files and add them to `NO_SPELL_TEMPLATES` (keyed by session number, e.g. `(112704, "thrust")`).
+
+Notes: the old sessions' outputs are unchanged by all this (`data/strokes.jsonl`, templates, models and every report
+are byte-identical without class tables). `bridge_loso.sh` still runs the first three sessions only. Left-handed
+people draw on the other side of the body; the templates do not care, the model's position features do: look at
+their rows in the per-person results.
 
 ## Session 3 and the bridge's stroke rules (19 November 2026)
 

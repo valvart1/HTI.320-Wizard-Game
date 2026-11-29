@@ -4,8 +4,9 @@ against what the spec says it must show. INTEGRATOR tool; b2-runs.sh calls it, a
 
 Usage: Tools/b2-check.py <run> <log> [--timed <timed.log>] [--box <fake-box.log>] [--code dddd] [--built]
                          (without --code: the code the log shows, "[Quest] code dddd")
-                         [--tour-dir <folder>] [--scale <help scale>]
+                         [--tour-dir <folder>] [--scale <help scale>] [--any-plan]
        Tools/b2-check.py follow <Player.log> <out> [seconds]   (b2-runs.sh: writes "<seconds>\\t<line>" as the log grows)
+       Tools/b2-check.py --selftest                             checks this tool's own plan reading (no log needed)
        Tools/b2-check.py --list                                 this text
 Prints one line per check ("ok" / "FAIL" / "skip") and a last line "RUN <run>: PASS|FAIL (n of m checks)".
 Exit code 0 = pass.
@@ -21,21 +22,23 @@ Runs (the log is the player's Player.log unless named):
       Act I part (its [Quest] lines from the start to "[Quest] act 1 ended") with Tools/reference/act1-medium/<kind>.log
       (recorded by the INTEGRATOR after decision 48, Tools/reference/README.md; "skip" until it exists).
       medium's story: the thirteen stages in order (Lantern, CodeDoor, Chasm, Barrier, CorridorDragon, Crystal,
-      GateKey, DragonFire, DragonArmour, DragonDive, DragonRage, DragonPortcullis, FinalCrystal), the acts (act 1, act 1
-      ended, act 2, rooms act 2, act 3, act 3 ended), a done line per stage, each stage's beats (the young dragon, the
-      key, the long fight's five phases (phase 3): 3 breaths, 3 plates and 2 slashes, 2 dives, the rage's 5 attacks
-      ending in the crash, the portcullis; the dawn), VICTORY only at the end, the result line of 7.1 (steps=24); nothing solves itself
-      anywhere (no "solved by itself", no "any gesture", the door never opens "itself" or "no keypad", no "quick
-      rules", no keypad "**" skip, autoSolved=0); the Arduino at most 8 commands a second and OFF within 3 s of an
-      effect. Per run:
-        plain     keypad (sim) types the code; no fizzle, ward hit or wrong code; firstTry = asked = 24; wardHits=0
-        mistakes  a wrong code and a cleared entry; a ward hit from the first fireball and from the first breath;
-                  the zigzag in the young dragon's window; the dive's off-target thrust and its rake (a ward hit) and
-                  pull-up; a circle at the rage's first dive (a wrong spell), then the thrust
+      GateKey, DragonFire, DragonArmour, DragonDive, DragonRage, DragonPortcullis, FinalCrystal; less any fight phase
+      the plan switches off), the acts (act 1, act 1 ended, act 2, rooms act 2, act 3, act 3 ended), a done line per
+      stage, each stage's beats (the young dragon, the key, the fight's phases as the logged plan says (below), the
+      dawn), VICTORY only at the end, the result line of 7.1 (steps = 8 + the plan's steps: 18 with the demo plan, 24
+      with the classic one); nothing solves itself anywhere (no "solved by itself", no "any gesture", the door never
+      opens "itself" or "no keypad", no "quick rules", no keypad "**" skip, autoSolved=0); the Arduino at most 8
+      commands a second and OFF within 3 s of an effect. Per run:
+        plain     keypad (sim) types the code; no fizzle, ward hit or wrong code; firstTry = asked = all steps; wardHits=0
+        mistakes  a wrong code and a cleared entry; a ward hit from the first fireball and from the fire's first attack;
+                  the zigzag in the young dragon's window; with the dive phase on, its off-target thrust and its rake
+                  (a ward hit) and pull-up; with a dive in the rage, a circle at its first dive (a wrong spell), then
+                  the thrust
         trouble   keys during the walk, no restart while away, the code's help 40 s after the code; a held and a
-                  kept shield; the player away during the key's carry (the key waits: no auto-place); a lost result;
-                  the armour's slash let through until the ward breaks (the knockback, the armour again from step 1);
-                  a circle in the dive (the brief shield) and a kept thrust; the sensor stall
+                  kept shield; the player away during the key's carry (the key waits: no auto-place); a lost result
+                  in the armour; with a slash in the armour, the slash let through until the ward breaks (the
+                  knockback, the armour again from step 1); with the dive phase on, a circle in the dive (the brief
+                  shield) and a kept thrust; the sensor stall
         stuck     (help times x 0.2, -quest-budget off) help by time and by misses; the code's help; every skip is
                   the operator's Enter, never before the stage's highest help level (Tools: TopHelpSeconds x scale)
         budget    (-quest-budget over) a "[Quest] budget" line for the operator, and nothing else changes
@@ -50,11 +53,37 @@ Runs (the log is the player's Player.log unless named):
                   "Spell cast: X" in order (HEAL, WIN, HIT and SHOW X too), the box's "**" skips nothing
   full-plain  -quest-length full plays as medium (thirteen stages) and says once that the Shades are not built
   act2 act3   -quest-start-act 2|3: the jump, then the stages from GateKey (act2) or DragonFire (act3) to the dawn
+  act3-classic act3-norage act3-noarmourdive act3-minimal act3-groundveer act3-armourlast act3-firelast
+              (b2-runs.sh's "fight" group, 25 Nov 2026) act3 with -quest-fight: the logged plan must be the run's own
+              (FIGHT_RUNS below: classic; the rage off; the armour and the dive off; every phase one step, a 1-step
+              rage too; a fixed rage s,b,b,s without a dive, which a shuffle could not play; the armour last; the fire
+              last): the same base, the phases the run names as written, the others on (so a change of the demo
+              preset needs no change here); a run logging classic must log the long fight's spec and health. Then
+              the same plan-derived checks
   tour        the level tour (-quest-level-tour): every view saved with its fps, every render check OK
   selftest    the editor log of QuestGameplaySelfTest.Run and QuestDragonCheck.RunSelfTest (mac-check's output)
 --built     check only the stages this build plays (the "[Quest] length medium (N stage(s): ...)" line), not all
             thirteen: for the days while Build 2's stages arrive one by one.
 --scale     the run's help-time factor for the stuck checks (default 0.2, the stuck autopilot's).
+--any-plan  accept any logged fight plan (b2-runs.sh --fight <spec>); without it every run but the act3-* fight runs
+            expects the default plan, demo.
+
+The fight (25 Nov 2026: QuestFightPlan, README "Changing the fight"): every count and sequence of the dragon fight comes
+from the ONE boot line "[Quest] fight plan: <name> (<canonical spec>) steps <n> health <h1>/<h2>/..", which must come
+once, before the length line, in every run that plays the fight (none in short), with no "[Quest] fight spec ...
+refused" line. A log without it (from before the fight plan) is checked as the classic plan (3 breaths, 3 plates and 2
+slashes, 2 dives, 5 rage attacks, the chain; health 1.00/0.82/0.61/0.43/0.13), so kept logs still check. From the plan:
+the stages played (a phase that is off has no stage line), "step X 1/N" (and N/N unless skipped; no other /M), the
+answers per letter (b "attack Breath answered", s "attack Swipe answered", p "spell Disintegration on DragonChest", d
+"attack Dive answered"), the armour's "plate k of P shatters" then "its last plates shatter", the fire's first wind-up
+at the Hint speed (2.4 s a breath, 1.8 s a slash), "attack Dive (4.5 s)" when the plan has a dive, the rage's order
+line (the plan's attacks; as written when fixed; a dive last when it has one; none when the rage is off), the health
+when each phase begins (the last "[Boss] health" before its first step, within 0.01 of the plan line's), and each
+phase's end: "[Quest] dragon: X ends (next Y): <move>" once, its move from the next phase played (before the
+portcullis into the gatehouse: veer from the air, take-off-veer from the ground; before the dive: take-off; before the
+armour or the rage: stun from the ground, crash-land from the air; a skipped phase may take either of its exit's two),
+then that move's lines; a gatehouse exit crashes before the portcullis' stage, is pinned only after its Crashing (no
+teleport), and from the ground the walk waits for it under 12 s (QuestDragon.GroundExitHoldSeconds).
 
 Every run: ONE GESTURE, ONE SPELL (decision 48, 23 Nov 2026): every "[Quest] spell <S> on <T> (<g>, " has the one
 gesture of <S> (Ignite thrust, Levitation swipe_up, Disintegration zigzag, Shield circle, or the result line's
@@ -74,6 +103,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -83,18 +113,196 @@ REFERENCE = os.path.join(HERE, "reference", "act1-medium")     # gate step 6: th
 MEDIUM = ["Lantern", "CodeDoor", "Chasm", "Barrier", "CorridorDragon", "Crystal",
           "GateKey", "DragonFire", "DragonArmour", "DragonDive", "DragonRage", "DragonPortcullis", "FinalCrystal"]
 SHORT = ["Lantern", "Chasm", "Barrier", "Crystal"]
-STEPS = {"Lantern": 1, "CodeDoor": 0, "Chasm": 1, "Barrier": 1, "CorridorDragon": 2, "Crystal": 1, "GateKey": 1,
-         "DragonFire": 3, "DragonArmour": 5, "DragonDive": 2, "DragonRage": 5, "DragonPortcullis": 1, "FinalCrystal": 1}
-MEDIUM_STEPS = sum(STEPS[s] for s in MEDIUM)     # 24 (phase 3's long fight: 16 of them the dragon's)
-# The spell and the target's name of each stage's success line "[Quest] spell <Spell> on <Target> (...)".
-# Decision 48 (23 Nov 2026, one gesture, one spell): the crystals are Ignite, the portcullis Disintegration (the
-# zigzag breaks the chain that holds it), the chasm and the key Levitation (swipe up); Restoration is retired.
-SPELL_ON = {"Lantern": ("Ignite", "Lantern"), "Chasm": ("Levitation", "Plank"), "Barrier": ("Disintegration", "Barrier"),
-            "CorridorDragon": ("Shield", "Fireball"), "Crystal": ("Ignite", "Crystal"), "GateKey": ("Levitation", "GateKey"),
-            "DragonFire": ("Shield", "DragonBreath"), "DragonArmour": ("Disintegration", "DragonChest"),
-            "DragonDive": ("Ignite", "DragonHead"), "DragonRage": ("(Shield|Ignite)", "(DragonBreath|DragonHead)"),
-            "DragonPortcullis": ("Disintegration", "Portcullis"),
-            "FinalCrystal": ("Ignite", "FinalCrystal")}
+# The steps of the stages outside the fight (the fight's come from the logged plan: FightPlan below).
+STEPS = {"Lantern": 1, "CodeDoor": 0, "Chasm": 1, "Barrier": 1, "CorridorDragon": 2, "Crystal": 1, "GateKey": 1, "FinalCrystal": 1}
+
+# ---- the fight plan (25 Nov 2026: QuestFightPlan.cs, the one place to change the dragon fight; README "Changing the fight")
+FIGHT = ["DragonFire", "DragonArmour", "DragonDive", "DragonRage", "DragonPortcullis"]
+FIGHT_KEYS = {"fire": "DragonFire", "armour": "DragonArmour", "armor": "DragonArmour", "dive": "DragonDive", "rage": "DragonRage",
+              "portcullis": "DragonPortcullis"}
+# The classic preset's canonical spec and health at each phase's start (QuestFightPlan.Classic: the long fight of
+# 22-24 Nov, frozen: a log without a plan line is checked as it, and a run that logs "classic" must log exactly these).
+# The demo's entry only lets a spec name it as its base: what the demo holds is read from each log's plan line, so an
+# edit of QuestFightPlan.Demo() needs no change here.
+PRESETS = {"demo": "demo,fire=bb,armour=psp,dive=d,rage=bsd,portcullis=c,variants=ab/cda",
+           "classic": "classic,fire=bbb,armour=pspsp,dive=dd,rage=bsdbd,portcullis=c,variants=abdc"}
+PRESET_HEALTH = {"classic": [1.00, 0.82, 0.61, 0.43, 0.13]}
+DEFAULT_PLAN = "demo"           # QuestFightPlan.DefaultPreset: what a run without -quest-fight plays
+# The boot line (QuestFightPlan.LogLine, logged by QuestDirector.Awake when the run plays the fight).
+PLAN_LINE = re.compile(r"^\[Quest\] fight plan: (\w+) \(([a-z0-9,.:=_+/-]+)\) steps (\d+) health ([0-9./]+)$")
+# b2-runs.sh's "fight" group: each run's own -quest-fight spec, as b2-runs.sh passes it. The plan line must log the
+# same base, each phase the run names as written, every phase it does not name on (the presets play all five), and
+# a run that names no phase the preset itself (run_spec_problems).
+FIGHT_RUNS = {
+    "act3-classic": "classic",
+    "act3-norage": "demo,rage=off",
+    "act3-noarmourdive": "demo,armour=off,dive=off",
+    "act3-minimal": "fire=b,armour=off,dive=d,rage=d",
+    "act3-groundveer": "demo,dive=off,rage=sbbs.fixed",
+    "act3-armourlast": "demo,dive=off,rage=off",
+    "act3-firelast": "demo,armour=off,dive=off,rage=off",
+}
+KIND_OF = {"b": "Breath", "s": "Swipe", "d": "Dive"}
+LETTER_OF = {"Breath": "b", "Swipe": "s", "Dive": "d"}
+GROUND_WALK_CAP = 12.0          # QuestDragon.GroundExitHoldSeconds: the walk waits at most this long for a gatehouse exit from the ground
+
+
+class FightPlan:
+    """A fight plan as its boot line logs it: the name, the canonical spec, the letters of each phase ("" when it is
+    off), the rage's shuffle, the dives' variants, the steps and the health at each played phase's start."""
+
+    def __init__(self, name, spec, steps=None, health=None, logged=True):
+        self.name, self.spec, self.logged = name, spec, logged
+        self.moves, self.shuffle, self.variants = {}, {}, ""
+        items = spec.split(",")
+        base = items[0] if items[0] in PRESETS else DEFAULT_PLAN
+        self.base = base
+        # The base preset's phases first (a canonical spec names every phase anyway), then the spec's items.
+        for item in PRESETS[base].split(",")[1:] + [i for i in items if i not in PRESETS]:
+            key, _, value = item.partition("=")
+            stage = FIGHT_KEYS.get(key)
+            if stage:
+                letters, _, mode = value.partition(".")
+                self.moves[stage] = "" if letters == "off" else letters
+                self.shuffle[stage] = letters != "off" and ((mode == "shuffle") if mode else stage == "DragonRage")
+            elif key == "variants":
+                self.variants = value
+            # The knobs (fire.rest, armour.rest, rage.pace, react) change no count or sequence.
+        self.played = [s for s in FIGHT if self.moves.get(s)]
+        self.steps = sum(len(self.moves[s]) for s in self.played)
+        self.logged_steps = self.steps if steps is None else steps
+        self.health = list(health) if health is not None else []
+
+    def plays(self, stage):
+        return stage in self.played
+
+    def letters(self, stage):
+        return self.moves.get(stage, "")
+
+    def count(self, stage):
+        return len(self.letters(stage))
+
+    def next_played(self, stage):
+        """The next fight phase played after 'stage' ("" = none: QuestFightPlan.NextPlayed's Victory)."""
+        later = FIGHT[FIGHT.index(stage) + 1:] if stage in FIGHT else []
+        return next((s for s in later if self.plays(s)), "")
+
+    def previous_played(self, stage):
+        earlier = FIGHT[:FIGHT.index(stage)] if stage in FIGHT else []
+        return next((s for s in reversed(earlier) if self.plays(s)), "")
+
+    def health_at(self, stage):
+        i = self.played.index(stage) if stage in self.played else -1
+        return self.health[i] if 0 <= i < len(self.health) else None
+
+    def has_dive(self):
+        return "d" in self.letters("DragonDive") + self.letters("DragonRage")
+
+    def ends_in_air(self, stage):
+        """The dragon is in the air when this phase's last answer lands: the dive phase, a rage whose last is a dive."""
+        return stage == "DragonDive" or (stage == "DragonRage" and self.letters(stage).endswith("d"))
+
+
+def plan_from_line(line):
+    m = PLAN_LINE.match(line)
+    if not m:
+        return None
+    name, spec, steps, health = m.groups()
+    return FightPlan(name, spec, int(steps), [float(h) for h in health.split("/") if h])
+
+
+def classic_fallback():
+    """The plan of a log from before the fight plan (no boot line): the classic fight, today's numbers."""
+    return FightPlan("classic", PRESETS["classic"], 16, PRESET_HEALTH["classic"], logged=False)
+
+
+def plan_of(lines):
+    """(plan, problems): the run's fight plan from its ONE boot line (before the length line), or the classic plan
+    when the log has none (a log from before 25 Nov 2026)."""
+    found = [(i, line) for i, line in enumerate(lines) if line.startswith("[Quest] fight plan: ")]
+    if not found:
+        return classic_fallback(), []
+    problems = []
+    plan = plan_from_line(found[0][1])
+    if plan is None:
+        return classic_fallback(), ["the plan line does not read: '%s'" % found[0][1][:160]]
+    if len(found) > 1:
+        problems.append("%d plan lines (want one)" % len(found))
+    length = next((i for i, line in enumerate(lines) if line.startswith("[Quest] length ")), -1)
+    if length >= 0 and found[0][0] > length:
+        problems.append("the plan line comes after the length line")
+    if plan.logged_steps != plan.steps:
+        problems.append("it says steps %d, its letters make %d" % (plan.logged_steps, plan.steps))
+    if len(plan.health) != len(plan.played):
+        problems.append("%d health value(s) for %d phase(s) played" % (len(plan.health), len(plan.played)))
+    elif plan.health and (abs(plan.health[0] - 1.0) > 1e-6 or any(b >= a for a, b in zip(plan.health, plan.health[1:])) or plan.health[-1] <= 0):
+        problems.append("the health does not start at 1.00 and fall strictly above 0")
+    return plan, problems
+
+
+def phase_item(stage, value):
+    """A phase's value as the canonical spec writes it: letters, the mode only when it is not the phase's default
+    (the rage shuffled, every other phase fixed), or 'off'."""
+    letters, _, mode = value.partition(".")
+    if letters == "off" or not mode:
+        return letters
+    default = "shuffle" if stage == "DragonRage" else "fixed"
+    return letters if mode == default else letters + "." + mode
+
+
+def run_spec_problems(run_spec, plan):
+    """Why the logged plan is not a run's own -quest-fight spec ([] = it is): the same base, each phase the run names
+    as written, every phase it does not name on, any other item of the run in the logged spec, and a run that names
+    nothing but its preset plays that preset (by content: the plan's name)."""
+    items = run_spec.split(",")
+    base = items[0] if items[0] in PRESETS else DEFAULT_PLAN
+    logged = plan.spec.split(",")
+    problems = []
+    if logged[0] != base:
+        problems.append("its base is %s, not %s" % (logged[0], base))
+    named = {}
+    for item in items:
+        key, _, value = item.partition("=")
+        if key in FIGHT_KEYS:
+            named[FIGHT_KEYS[key]] = phase_item(FIGHT_KEYS[key], value)
+        elif item not in PRESETS and item not in logged:
+            problems.append("no '%s' in it" % item)
+    shown = {}
+    for item in logged[1:]:
+        key, _, value = item.partition("=")
+        if key in FIGHT_KEYS:
+            shown[FIGHT_KEYS[key]] = phase_item(FIGHT_KEYS[key], value)
+    for stage in FIGHT:
+        want, got = named.get(stage), shown.get(stage, "off")
+        if want is not None and got != want:
+            problems.append("%s=%s, not %s" % (stage, got, want))
+        elif want is None and got == "off":
+            problems.append("%s is off (the run leaves it on)" % stage)
+    if len(items) == 1 and items[0] in PRESETS and plan.name != items[0]:
+        problems.append("named %s, not the preset %s" % (plan.name, items[0]))
+    return problems
+
+
+def exit_before(nxt):
+    """QuestFightPlan.ExitBefore: before the portcullis into the gatehouse, before the dive into the air, else on the ground."""
+    return "Gatehouse" if nxt == "DragonPortcullis" else "Air" if nxt == "DragonDive" else "Ground"
+
+
+EXIT_MOVES = {"Ground": ("stun", "crash-land"), "Air": ("take-off", "circle"), "Gatehouse": ("take-off-veer", "veer")}   # (from the ground, from the air): QuestFightPlan.ExitMove
+
+
+def rage_order_ok(order):
+    """QuestDragon.RageOrderOk over a whole order (its last kept last): no dive first, no attack twice in a row."""
+    head, last = order[:-1], order[-1:]
+    if not head:
+        return True
+    if head[0] == "d":
+        return False
+    if any(a == b for a, b in zip(head, head[1:])):
+        return False
+    return head[-1] != last[0]
+
+
 # The one gesture of each story spell (decision 48); the Shield's is the result line's "shield=" (circle by default,
 # swipe_side with the test switch -quest-shield swipe_side).
 GESTURE_OF = {"Ignite": "thrust", "Levitation": "swipe_up", "Disintegration": "zigzag", "Shield": "circle"}
@@ -156,7 +364,7 @@ def timed_lines(path):
 
 
 class Checker:
-    def __init__(self, run, log, timed=None, box=None, code=None, built=False, tour_dir=None, scale=0.2):
+    def __init__(self, run, log, timed=None, box=None, code=None, built=False, tour_dir=None, scale=0.2, any_plan=False):
         self.run = run
         self.log = log
         self.lines = read_lines(log)
@@ -169,6 +377,15 @@ class Checker:
         self.tour_dir = tour_dir
         self.scale = scale
         self.results = []
+        # The fight plan in force (its boot line; the classic plan for a log from before it) and what follows from it.
+        self.any_plan = any_plan
+        self.plan, self.plan_problems = plan_of(self.lines)
+        self.medium = [s for s in MEDIUM if s not in FIGHT or self.plan.plays(s)]
+        self.medium_steps = sum(self.steps_of(s) for s in self.medium)
+
+    def steps_of(self, stage):
+        """A stage's steps: the plan's letters for a fight phase, else STEPS."""
+        return self.plan.count(stage) if stage in FIGHT else STEPS.get(stage, 0)
 
     # ---- reporting
 
@@ -276,7 +493,7 @@ class Checker:
 
     def expected(self, length="medium"):
         """The stages this check expects, in order: all of the length's, or with --built the ones the log says it plays."""
-        full = MEDIUM if length in ("medium", "full") else SHORT
+        full = self.medium if length in ("medium", "full") else SHORT
         if not self.built:
             return list(full)
         played = self.run_stages()
@@ -430,7 +647,8 @@ class Checker:
         if length in ("medium", "full"):
             self.has(r"^\[Quest\] length %s \(" % length, "[Quest] length %s" % length)
             if not self.built and not first:
-                self.report(played == MEDIUM, "%s plays all thirteen stages (%s)" % (length, ", ".join(played) or "no length line"))
+                self.report(played == self.medium, "%s plays the plan's %d stages (%s)" % (length, len(self.medium), ", ".join(played) or "no length line") +
+                            ("" if played == self.medium else " (want %s)" % ", ".join(self.medium)))
         stage_lines = [self.lines[i][len("[Quest] stage "):] for i in self.find_all(r"^\[Quest\] stage \w+$")]
         self.report(stage_lines == stages, "the stage lines, in order: %s" % ", ".join(stage_lines) +
                     ("" if stage_lines == stages else " (want %s)" % ", ".join(stages)))
@@ -440,7 +658,7 @@ class Checker:
         self.seq([DONE % last, r"^\[Quest\] VICTORY$", r"^\[Quest\] result "], "VICTORY after the last stage (%s), then the result line" % last)
         self.report(self.count(r"^\[Quest\] VICTORY$") == 1, "one VICTORY (none after the first crystal)")
         # -quest-start-act cuts the run to the act's stages (the result counts only them); otherwise every step of the length.
-        self.result_keys(length, sum(STEPS[s] for s in (stages if first or self.built else MEDIUM)))
+        self.result_keys(length, sum(self.steps_of(s) for s in (stages if first or self.built else self.medium)))
         self.player_does_it()
         self.arduino_rules()
         self.title_prologue()
@@ -465,15 +683,7 @@ class Checker:
         if "GateKey" in stages:
             self.gate_key(stages)
         if "DragonFire" in stages:
-            self.dragon_fire()
-        if "DragonArmour" in stages:
-            self.dragon_armour()
-        if "DragonDive" in stages:
-            self.dragon_dive()
-        if "DragonRage" in stages:
-            self.dragon_rage()
-        if "DragonPortcullis" in stages:
-            self.dragon_portcullis()
+            self.fight(stages)
         if "FinalCrystal" in stages:
             self.final_crystal()
 
@@ -506,81 +716,263 @@ class Checker:
         i, end = self.stage_span(stage)
         return i >= 0 and self.count(r"^\[Quest\] skip %s " % stage, i, end) > 0
 
+    def phase_span(self, stage):
+        """A boss phase's lines: its stage span, up to its end line "dragon: X ends (next Y)" when that comes later (an
+        answer kept for the last attack lands after the next stage's line: the turn-back comes after the stage change)."""
+        i, end = self.stage_span(stage)
+        if i >= 0:
+            ends = self.find(r"^\[Quest\] dragon: %s ends \(next " % stage, i)
+            end = max(end, ends + 1)
+        return i, end
+
     def phase_answers(self, stage, pattern, want, what):
         """A boss phase (phase 3): at least 'want' answers in its span, or the operator's skip of the whole phase."""
-        i, end = self.stage_span(stage)
+        i, end = self.phase_span(stage)
         if i < 0:
             return self.report(None, what + ": no stage %s" % stage)
         skipped = self.count(r"^\[Quest\] skip %s " % stage, i, end) > 0
         n = self.count(pattern, i, end)
         return self.report(n >= want or skipped, "%s: %d of %d%s" % (what, n, want, " (the operator skipped the phase)" if skipped else ""))
 
+    # ---- the dragon fight (phase 3): every count and sequence from the logged plan (25 Nov 2026, QuestFightPlan)
+
+    def fight_plan_line(self):
+        """The ONE boot line of the plan in force, before the length line; the run's own plan; no refused spec."""
+        plan = self.plan
+        if not plan.logged:
+            self.report(None, "no '[Quest] fight plan' line: a log from before the fight plan (25 Nov 2026), checked as the classic fight")
+        else:
+            self.report(not self.plan_problems, "one '[Quest] fight plan' line before the length line: %s (%s) steps %d health %s" % (
+                plan.name, plan.spec, plan.logged_steps, "/".join("%.2f" % h for h in plan.health)) +
+                ("" if not self.plan_problems else ": " + "; ".join(self.plan_problems)))
+        if self.run in FIGHT_RUNS:
+            want = FIGHT_RUNS[self.run]
+            why = run_spec_problems(want, plan) if plan.logged else ["no plan line"]
+            self.report(not why, "%s plays its own plan (-quest-fight %s: logged %s)" % (self.run, want, plan.spec if plan.logged else "none") +
+                        ("" if not why else ": " + "; ".join(why)))
+        elif self.any_plan:
+            self.report(None if not plan.logged else True, "--any-plan: the run plays %s (%s)" % (plan.name, plan.spec))
+        elif plan.logged:
+            self.report(plan.name == DEFAULT_PLAN, "the default fight plan (%s), no -quest-fight: %s" % (DEFAULT_PLAN, plan.name))
+        if plan.logged and plan.name == "classic":
+            want = PRESET_HEALTH["classic"]
+            same = plan.spec == PRESETS["classic"] and len(plan.health) == len(want) and all(abs(a - b) <= 0.01 + 1e-9 for a, b in zip(plan.health, want))
+            self.report(same, "the classic plan is the long fight of 22-24 Nov: %s, health %s" % (PRESETS["classic"], "/".join("%.2f" % h for h in want)) +
+                        ("" if same else ": logged %s, health %s" % (plan.spec, "/".join("%.2f" % h for h in plan.health))))
+        self.absent(r"^\[Quest\] fight spec .* refused", "no '[Quest] fight spec ... refused' line (a bad -quest-fight)")
+
+    def fight(self, stages):
+        """The fight's phases (as the plan plays them) and what lies between them."""
+        plan = self.plan
+        self.fight_plan_line()
+        beats = {"DragonFire": self.dragon_fire, "DragonArmour": self.dragon_armour, "DragonDive": self.dragon_dive,
+                 "DragonRage": self.dragon_rage, "DragonPortcullis": self.dragon_portcullis}
+        for stage in FIGHT:
+            if not plan.plays(stage):
+                continue
+            if stage not in stages:
+                continue
+            beats[stage]()
+            self.step_counts(stage)
+            if stage != "DragonPortcullis":
+                self.phase_exit(stage)
+            if plan.played and stage != plan.played[0]:
+                self.phase_health(stage)
+        if plan.has_dive():
+            self.has(r"^\[Quest\] attack Dive \(4\.5 s\)$", "the run's first dive at the Hint speed (4.5 s)")
+        else:
+            self.absent(r"^\[Quest\] attack Dive ", "no dive (the plan has none)")
+        if not plan.plays("DragonRage"):
+            self.absent(r"^\[Quest\] rage order", "no rage order line (the plan switches the rage off)")
+
+    def step_counts(self, stage):
+        """'step X 1/N', N/N unless the operator skipped the phase, and no step line of another count (N = the plan's)."""
+        n = self.plan.count(stage)
+        self.has(r"^\[Quest\] step %s 1/%d$" % (stage, n), "%s: step 1/%d (the plan's %s)" % (stage, n, self.plan.letters(stage)))
+        if not self.phase_skipped(stage) and n > 1:
+            self.has(r"^\[Quest\] step %s %d/%d$" % (stage, n, n), "%s: step %d/%d" % (stage, n, n))
+        self.absent(r"^\[Quest\] step %s \d+/(?!%d$)\d+$" % (stage, n), "%s: every step line counts %d steps" % (stage, n))
+
+    def letter_answers(self, stage, what):
+        """At least the plan's count of each letter's answer in the phase (or the operator's skip)."""
+        letters = self.plan.letters(stage)
+        answers = {"b": (r"^\[Quest\] attack Breath answered$", "breath(s) turned back"),
+                   "s": (r"^\[Quest\] attack Swipe answered$", "fire slash(es) thrown back"),
+                   "p": (r"^\[Quest\] spell Disintegration on DragonChest ", "plate(s) shattered"),
+                   "d": (r"^\[Quest\] attack Dive answered$", "dive(s) blinded")}
+        for letter in "bspd":
+            n = letters.count(letter)
+            if n:
+                pattern, words = answers[letter]
+                self.phase_answers(stage, pattern, n, "%s: %d %s" % (what, n, words))
+
     def dragon_fire(self):
-        self.seq([r"^\[Quest\] stage DragonFire$", r"^\[Quest\] dragon Arriving$", r"^\[Quest\] step DragonFire 1/3$",
-                  r"^\[Quest\] dragon WindUp$", r"^\[Quest\] attack Breath \(\d+\.\d s\)$",
+        f = self.plan.letters("DragonFire")
+        n, first = len(f), KIND_OF[f[0]]
+        self.seq([r"^\[Quest\] stage DragonFire$", r"^\[Quest\] dragon Arriving$", r"^\[Quest\] step DragonFire 1/%d$" % n,
+                  r"^\[Quest\] dragon WindUp$", r"^\[Quest\] attack %s \(\d+\.\d s\)$" % first,
                   r"^\[Quest\] (spell Shield on DragonBreath |skip DragonFire)", r"^\[Quest\] done DragonFire "],
-                 "phase 1 (5.1): the arrival, the wind-up, the breath, the Shield, done")
-        self.seq([r"^\[Quest\] stage DragonFire$", r"^\[Quest\] dragon WindUp$", r"^\[Quest\] dragon wind-up 2\.4 s"],
-                 "the first breath's wind-up at the Hint speed (2.4 s)")
-        self.phase_answers("DragonFire", r"^\[Quest\] attack Breath answered$", 3, "phase 1: three breaths turned back")
-        if not self.phase_skipped("DragonFire"):
-            self.seq([r"^\[Quest\] step DragonFire 1/3$", r"^\[Quest\] spell Shield on DragonBreath ", r"^\[Quest\] dragon Hit$",
-                      r"^\[Quest\] step DragonFire 2/3$"], "a breath turned back: it chokes (Hit), then the next breath's step")
-        self.seq([r"^\[Quest\] stage DragonFire$", r"^\[Quest\] done DragonFire ", r"^\[Quest\] dragon Stunned$"],
-                 "stunned after the third breath")
+                 "phase 1 (5.1): the arrival, the wind-up, the %s, the Shield, done" % ("breath" if first == "Breath" else "fire slash"))
+        hint = "2\\.4" if first == "Breath" else "1\\.8"
+        self.seq([r"^\[Quest\] stage DragonFire$", r"^\[Quest\] dragon WindUp$", r"^\[Quest\] dragon wind-up %s s" % hint],
+                 "the fire's first wind-up at the Hint speed (%s s)" % hint.replace("\\", ""))
+        self.letter_answers("DragonFire", "phase 1")
+        if not self.phase_skipped("DragonFire") and n >= 2:
+            self.seq([r"^\[Quest\] step DragonFire 1/%d$" % n, r"^\[Quest\] spell Shield on DragonBreath ", r"^\[Quest\] dragon Hit$",
+                      r"^\[Quest\] step DragonFire 2/%d$" % n], "an attack turned back: it chokes (Hit), then the next step")
         self.seq([r"^\[Quest\] stage DragonFire$", r"^\[Boss\] health 1\.00$", r"^\[Boss\] ward 1\.00$"], "the fight's bars: health 1.00, ward 1.00")
 
     def dragon_armour(self):
-        self.seq([r"^\[Quest\] stage DragonArmour$", r"^\[Quest\] step DragonArmour 1/5$",
+        a = self.plan.letters("DragonArmour")
+        n, plates = len(a), a.count("p")
+        self.seq([r"^\[Quest\] stage DragonArmour$", r"^\[Quest\] step DragonArmour 1/%d$" % n,
                   r"^\[Quest\] (spell Disintegration on DragonChest |skip DragonArmour)", r"^\[Quest\] done DragonArmour "],
                  "phase 2 (5.2): Disintegration on the chest, done")
-        self.phase_answers("DragonArmour", r"^\[Quest\] spell Disintegration on DragonChest ", 3, "phase 2: three plates shattered")
-        self.phase_answers("DragonArmour", r"^\[Quest\] attack Swipe answered$", 2, "phase 2: two fire slashes thrown back")
-        if not self.phase_skipped("DragonArmour"):
+        self.letter_answers("DragonArmour", "phase 2")
+        skipped = self.phase_skipped("DragonArmour")
+        if "s" in a and not skipped:
             self.seq([r"^\[Quest\] stage DragonArmour$", r"^\[Quest\] dragon wind-up \d+\.\d s: it raises a wing to slash", r"^\[Quest\] attack Swipe \(\d+\.\d s\)$"],
                      "a slash: the wing raised (the wind-up), then the crescent of fire flies")
-        self.seq([r"^\[Quest\] stage DragonArmour$", r"^\[Quest\] done DragonArmour ", r"^\[Quest\] dragon TakingOff$"], "after the last plate it takes to the air")
+        numbered = [] if skipped else [r"^\[Quest\] dragon: plate %d of %d shatters$" % (k, plates) for k in range(1, plates)]
+        self.seq([r"^\[Quest\] stage DragonArmour$"] + numbered + [r"^\[Quest\] dragon: its last plates shatter; it shrieks"],
+                 "the plates: %s'its last plates shatter'" % ("".join("'plate %d of %d', " % (k, plates) for k in range(1, plates)) if not skipped else "(skipped) "))
+        self.absent(r"^\[Quest\] dragon: plate \d+ of (?!%d shatters$)\d+ shatters$" % plates, "every plate line counts the plan's %d plate(s)" % plates)
 
     def dragon_dive(self):
         self.seq([r"^\[Quest\] stage DragonDive$", r"^\[Quest\] dragon TakingOff$|^\[Quest\] dragon Circling$", r"^\[Quest\] dragon WindUp$",
                   r"^\[Quest\] dragon Diving$", r"^\[Quest\] attack Dive \(\d+\.\d s\)$",
                   r"^\[Quest\] (spell Ignite on DragonHead |skip DragonDive)", r"^\[Quest\] done DragonDive "],
                  "phase 3 (5.3): circling, wind-up, the dive, Ignite on the head, done")
-        self.has(r"^\[Quest\] attack Dive \(4\.5 s\)$", "the first dive at the Hint speed (4.5 s)")
-        self.phase_answers("DragonDive", r"^\[Quest\] attack Dive answered$", 2, "phase 3: two dives blinded")
-        self.seq([r"^\[Quest\] stage DragonDive$", r"^\[Quest\] dragon: blinded, it falls out of the sky", r"^\[Quest\] done DragonDive ",
-                  r"^\[Quest\] stage DragonRage$", r"^\[Quest\] dragon: blinded, it slams into the yard", r"^\[Quest\] dragon: wounded, it rises in fury"],
-                 "after the second flare it falls out of the sky and slams into the yard in the rage's breather, then rises in fury")
-        i, end = self.stage_span("DragonDive")
+        self.letter_answers("DragonDive", "phase 3")
+        i, end = self.phase_span("DragonDive")
         if i >= 0:
             missed, raked = self.count(r"^\[Quest\] attack Dive unanswered$", i, end), self.count(r"^\[Quest\] ward hit Dive ", i, end)
             self.report(missed == raked, "every unanswered dive rakes the ward (%d unanswered, %d ward hits)" % (missed, raked))
 
     def dragon_rage(self):
-        self.seq([r"^\[Quest\] rage order: (Breath|Swipe|Dive)(, (Breath|Swipe|Dive)){3}, Dive$", r"^\[Quest\] stage DragonRage$"],
-                 "the rage's order for this run (five attacks, the last a dive)")
-        if self.phase_skipped("DragonRage"):
-            self.seq([r"^\[Quest\] stage DragonRage$", r"^\[Quest\] step DragonRage 1/5$", r"^\[Quest\] skip DragonRage ", r"^\[Quest\] done DragonRage ",
-                      r"^\[Quest\] dragon Crashing$", r"^\[Quest\] stage DragonPortcullis$"],
-                     "phase 4 (the rage), skipped by the operator: it still crashes into the gatehouse, then the portcullis")
+        r = self.plan.letters("DragonRage")
+        n = len(r)
+        orders = self.find_all(r"^\[Quest\] rage order: ")
+        stage_at = self.find(r"^\[Quest\] stage DragonRage$")
+        if not orders:
+            self.report(False, "the rage's order line: none")
         else:
-            self.seq([r"^\[Quest\] stage DragonRage$", r"^\[Quest\] dragon: wounded, it rises in fury", r"^\[Quest\] step DragonRage 1/5$",
-                      r"^\[Quest\] step DragonRage 5/5$", r"^\[Quest\] spell Ignite on DragonHead ", r"^\[Quest\] done DragonRage ",
-                      r"^\[Quest\] dragon Crashing$", r"^\[Quest\] stage DragonPortcullis$"],
-                     "phase 4 (the rage): it rises in fury, five attacks, the last dive blinded, the crash into the gatehouse, then the portcullis")
-        self.phase_answers("DragonRage", r"^\[Quest\] attack (Breath|Swipe|Dive) answered$", 5, "phase 4: five attacks answered")
-        self.seq([r"^\[Boss\] health 0\.43$", r"^\[Quest\] stage DragonRage$"], "the dragon's health when the rage begins: 0.43")
+            words = [w.strip() for w in self.lines[orders[0]].split(": ", 1)[1].split(",")]
+            order = "".join(LETTER_OF.get(w, "?") for w in words)
+            bad = []
+            if sorted(order) != sorted(r):
+                bad.append("its attacks %s are not the plan's %s" % (order, r))
+            if not self.plan.shuffle.get("DragonRage") and order != r:
+                bad.append("a fixed rage plays %s as written, not %s" % (r, order))
+            if "d" in r and not order.endswith("d"):
+                bad.append("the last is not a dive")
+            if self.plan.shuffle.get("DragonRage") and n >= 3 and not rage_order_ok(order):
+                bad.append("%s breaks the rage's rules (no dive first, no attack twice in a row)" % order)
+            if stage_at >= 0 and orders[0] > stage_at:
+                bad.append("it comes after the rage's stage line")
+            self.report(not bad, "the rage's order for this run: %s (the plan's %s, %s)" % (", ".join(words), r, "shuffled" if self.plan.shuffle.get("DragonRage") else "fixed") +
+                        ("" if not bad else ": " + "; ".join(bad)))
+        answer = r"^\[Quest\] spell Ignite on DragonHead " if r.endswith("d") else r"^\[Quest\] spell Shield on DragonBreath "
+        if self.phase_skipped("DragonRage"):
+            self.seq([r"^\[Quest\] stage DragonRage$", r"^\[Quest\] step DragonRage 1/%d$" % n, r"^\[Quest\] skip DragonRage ", r"^\[Quest\] done DragonRage "],
+                     "phase 4 (the rage), skipped by the operator")
+        else:
+            # (a 1-step rage logs its one step line once: 1/1 is also its n/n)
+            steps = [r"^\[Quest\] step DragonRage 1/%d$" % n] + ([r"^\[Quest\] step DragonRage %d/%d$" % (n, n)] if n > 1 else [])
+            self.seq([r"^\[Quest\] stage DragonRage$", r"^\[Quest\] dragon: wounded, it rises in fury"] + steps + [answer, r"^\[Quest\] done DragonRage "],
+                     "phase 4 (the rage): it rises in fury, %d attack(s), the last %s" % (n, "dive blinded" if r.endswith("d") else "turned back"))
+        self.phase_answers("DragonRage", r"^\[Quest\] attack (Breath|Swipe|Dive) answered$", n, "phase 4: %d attack(s) answered" % n)
 
     def dragon_portcullis(self):
-        start = max(self.find(r"^\[Quest\] done DragonRage "), 0)
+        before = self.plan.previous_played("DragonPortcullis")
+        start = max(self.find(r"^\[Quest\] done %s " % before), 0) if before else 0
         self.seq([r"^\[Quest\] dragon Pinned$", r"^\[Quest\] dragon Dying$"], "pinned under the arch before it dies", start=start)
         self.seq([r"^\[Quest\] stage DragonPortcullis$", r"^\[Quest\] step DragonPortcullis 1/1$",
                   r"^\[Quest\] (spell Disintegration on Portcullis |skip DragonPortcullis)", r"^\[Quest\] done DragonPortcullis ",
                   r"^\[Quest\] dragon Dying$", r"^\[Quest\] dragon Dead$"],
-                 "phase 4 (5.4): Disintegration breaks the chain, done, it dies", start=start)
+                 "the portcullis (5.4): Disintegration breaks the chain, done, it dies", start=start)
         i, end = self.stage_span("DragonPortcullis")
         self.report(self.count(r"^\[Quest\] (attack|ward hit) ", i, end) == 0 if i >= 0 else None,
-                    "phase 4 has no attack and no ward hit (only tension)")
+                    "the portcullis has no attack and no ward hit (only tension)")
+
+    def phase_health(self, stage):
+        """The dragon's health when a phase begins: the last '[Boss] health' before its first step, within 0.01 of the
+        plan line's (the boot line and the game's PhaseEnd are two arithmetic paths of the same sums)."""
+        want = self.plan.health_at(stage)
+        i = self.find(r"^\[Quest\] stage %s$" % stage)
+        j = self.find(r"^\[Quest\] step %s 1/" % stage, max(i, 0))
+        if want is None or i < 0 or j < 0:
+            self.report(False, "the dragon's health when %s begins: %s" % (stage, "no plan value" if want is None else "no stage or step line"))
+            return
+        got = None
+        for k in range(j - 1, -1, -1):
+            m = re.match(r"^\[Boss\] health ([0-9.]+)$", self.lines[k])
+            if m:
+                got = float(m.group(1))
+                break
+        self.report(got is not None and abs(got - want) <= 0.01 + 1e-9,
+                    "the dragon's health when %s begins: %s (the plan: %.2f, within 0.01)" % (stage, "none" if got is None else "%.2f" % got, want))
+
+    def phase_exit(self, stage):
+        """A yard phase's end (QuestDragon.Exit.cs): its move from the next phase played, logged once, then its lines."""
+        plan = self.plan
+        nxt = plan.next_played(stage)
+        exit_kind = exit_before(nxt)
+        ground, air = EXIT_MOVES[exit_kind]
+        skipped = self.phase_skipped(stage)
+        want = (ground, air) if skipped else ((air,) if plan.ends_in_air(stage) else (ground,))
+        ends = self.find_all(r"^\[Quest\] dragon: %s ends \(next " % stage)
+        if not plan.logged:
+            self.report(None, "%s's end: no exit lines in a log from before the fight plan" % stage)
+        else:
+            moves = [self.lines[i].rsplit(": ", 1)[1] for i in ends]
+            good = len(ends) == 1 and self.lines[ends[0]].startswith("[Quest] dragon: %s ends (next %s): " % (stage, nxt)) and moves[0] in want
+            self.report(good, "%s ends once (next %s): %s" % (stage, nxt, " or ".join(want)) +
+                        ("" if good else ": logged %s" % ("; ".join(self.lines[i][len("[Quest] dragon: "):] for i in ends) or "none")))
+        anchor = ends[0] if ends else max(self.find(r"^\[Quest\] stage %s$" % stage), 0)
+        move = self.lines[ends[0]].rsplit(": ", 1)[1] if ends else want[0]
+        if skipped:
+            lines = {"Ground": [r"^\[Quest\] dragon Stunned$"], "Air": [r"^\[Quest\] dragon (TakingOff|Circling)$"],
+                     "Gatehouse": [r"^\[Quest\] dragon Crashing$", r"^\[Quest\] dragon Pinned$"]}[exit_kind]
+            what = "%s skipped by the operator, then %s" % (stage, " or ".join(want))
+        else:
+            reel = ([r"^\[Quest\] dragon: its last plates shatter; it shrieks$", r"^\[Quest\] dragon Raging$"] if stage == "DragonArmour"
+                    else [r"^\[Quest\] dragon Hit$", r"^\[Quest\] dragon Raging$"])
+            lines = {
+                "stun": ([r"^\[Quest\] dragon: its last plates shatter; it shrieks$"] if stage == "DragonArmour" else []) + [r"^\[Quest\] dragon Stunned$"],
+                "take-off": ([r"^\[Quest\] dragon: its last plates shatter; it shrieks and takes to the air$"] if stage == "DragonArmour"
+                             else [r"^\[Quest\] dragon Hit$", r"^\[Quest\] dragon Raging$"]) + [r"^\[Quest\] dragon TakingOff$"],
+                "crash-land": [r"^\[Quest\] dragon: blinded, it falls out of the sky$", r"^\[Quest\] dragon: blinded, it slams into the yard$",
+                               r"^\[Quest\] dragon Stunned$"],
+                "veer": [r"^\[Quest\] dragon: blinded, it veers into the gatehouse$", r"^\[Quest\] dragon Crashing$", r"^\[Quest\] dragon Pinned$"],
+                "take-off-veer": reel + [r"^\[Quest\] dragon: it takes to the air and veers into the gatehouse$", r"^\[Quest\] dragon TakingOff$",
+                                         r"^\[Quest\] dragon Diving$", r"^\[Quest\] dragon Crashing$", r"^\[Quest\] dragon Pinned$"],
+                "circle": [r"^\[Quest\] dragon Circling$"],
+            }.get(move, [])
+            what = "%s's end (%s): %s" % (stage, move, ", ".join(re.sub(r"^\^\\\[Quest\\\] (dragon: )?|\$$", "", p).replace("\\", "") for p in lines))
+        self.seq(lines, what, start=anchor)
+        if exit_kind == "Gatehouse":
+            self.gatehouse_exit(stage, anchor, move if not skipped else None)
+
+    def gatehouse_exit(self, stage, anchor, move):
+        """Into the gatehouse: it crashes before the portcullis' stage, is pinned only after its Crashing (no teleport),
+        and the walk waits for the crash (from the ground: under GROUND_WALK_CAP s)."""
+        self.seq([r"^\[Quest\] stage %s$" % stage, r"^\[Quest\] dragon Crashing$", r"^\[Quest\] stage DragonPortcullis$"],
+                 "%s: it crashes into the gatehouse before the portcullis goes live" % stage)
+        crash = self.find(r"^\[Quest\] dragon Crashing$", anchor)
+        if crash >= 0:
+            early = self.count(r"^\[Quest\] dragon Pinned$", anchor, crash)
+            self.report(early == 0, "%s: pinned under the arch only after its crash (no teleport)" % stage)
+        start = max(self.find(r"^\[Quest\] stage %s$" % stage), 0)
+        held = self.find(r"^\[Quest\] the crash has landed: the walk starts \((\d+(\.\d+)?) s held\)$", start)
+        if held < 0:
+            self.report(False if move in ("take-off-veer", None) else None,
+                        "%s: the walk to the gatehouse waits for the crash%s" % (stage, "" if move in ("take-off-veer", None) else " (it had crashed already)"))
+            return
+        seconds = float(re.search(r"\((\d+(\.\d+)?) s held\)", self.lines[held]).group(1))
+        self.seq([r"^\[Quest\] the walk waits for the crash \(%s done " % stage, r"^\[Quest\] the crash has landed: the walk starts "],
+                 "%s: the walk waits for the crash, then starts" % stage, start=start)
+        self.report(seconds < GROUND_WALK_CAP, "%s: the walk held %.1f s (under %g s)" % (stage, seconds, GROUND_WALK_CAP))
 
     def final_crystal(self):
         self.seq([r"^\[Quest\] stage FinalCrystal$", r"^\[Quest\] step FinalCrystal 1/1$",
@@ -789,6 +1181,7 @@ class Checker:
             self.player_does_it()
             self.title_prologue()
             self.absent(r"^\[Narrator\] say k(07|08|09|10)-", "short has none of the Keeper's holds (no vision, yard, cave or dawn)")
+            self.absent(r"^\[Quest\] (fight plan|rage order): ", "short logs no fight plan and no rage order (it plays no fight)")
             if kind == "stuck":
                 self.stuck("short")
             else:
@@ -801,12 +1194,12 @@ class Checker:
             self.absent(r"^\[Quest\] stage (GateShades|CaveShades)$", "no Shade stage")
             self.no_autopilot_skip()
             return
-        if run in ("act2", "act3"):
+        if run in ("act2", "act3") or run in FIGHT_RUNS:
             first = "GateKey" if run == "act2" else "DragonFire"
-            act = run[-1]
+            act = "2" if run == "act2" else "3"
             self.seq([r"^\[Quest\] act %s$" % act, r"^\[Quest\] stage %s$" % first], "-quest-start-act %s: act %s, then %s first" % (act, act, first))
             self.absent(r"^\[Quest\] stage (Lantern|CodeDoor|Chasm|Barrier|CorridorDragon|Crystal)$", "no Act I stage")
-            if run == "act3":
+            if act == "3":
                 self.seq([r"^\[Quest\] rooms act 2$", r"^\[Quest\] stage DragonFire$"], "the jump swaps the rooms (rooms act 2) before the yard")
                 self.absent(r"^\[Quest\] stage GateKey$", "no GateKey (the gate is open)")
             self.story("medium", first=first)
@@ -830,7 +1223,7 @@ class Checker:
             self.two_reflections()
             self.absent(r"^\[Quest\] attack \w+ unanswered$", "no unanswered attack")
             self.result_is({"code": "right", "keypad": "sim", "wardHits": "0", "wrongCodes": "0", "helped": "0", "skipped": "0",
-                            "asked": str(MEDIUM_STEPS) if not self.built else (lambda v: v is not None),
+                            "asked": str(self.medium_steps) if not self.built else (lambda v: v is not None),
                             "firstTry": lambda v: v is not None and v == (self.result() or {}).get("asked")},
                            "result: code=right, keypad=sim, wardHits=0, helped=0, skipped=0, firstTry=asked")
         elif run == "medium-mistakes":
@@ -842,15 +1235,16 @@ class Checker:
                       r"^\[Quest\] spell Shield on Fireball "], "a zigzag in the second fireball's window (a wrong spell), then a Shield")
             self.two_reflections()
             if "DragonFire" in self.expected():
-                self.seq([r"^\[Quest\] stage DragonFire$", r"^\[Quest\] attack Breath \(", r"^\[Quest\] ward hit Breath \(1\)$",
-                          r"^\[Quest\] attack Breath unanswered$", r"^\[Quest\] spell Shield on DragonBreath "],
-                         "a ward hit from the first breath, then the Shield turns the next one back")
+                first = KIND_OF[self.plan.letters("DragonFire")[0]]
+                self.seq([r"^\[Quest\] stage DragonFire$", r"^\[Quest\] attack %s \(" % first, r"^\[Quest\] ward hit %s \(1\)$" % first,
+                          r"^\[Quest\] attack %s unanswered$" % first, r"^\[Quest\] spell Shield on DragonBreath "],
+                         "a ward hit from the fire's first attack (%s), then the Shield turns the next one back" % first)
             if "DragonDive" in self.expected():
                 self.seq([r"^\[Quest\] stage DragonDive$", r"^\[Quest\] fizzle OffTarget \(thrust\) at DragonDive$",
                           r"^\[Quest\] attack Dive unanswered$", r"^\[Quest\] dragon PullingUp$", r"^\[Quest\] attack Dive \(",
                           r"^\[Quest\] spell Ignite on DragonHead "],
                          "the dive: a thrust beside it (OffTarget), unanswered, the pull-up, then a thrust into its eyes")
-            if "DragonRage" in self.expected():
+            if "DragonRage" in self.expected() and "d" in self.plan.letters("DragonRage"):
                 self.seq([r"^\[Quest\] stage DragonRage$", r"^\[Quest\] fizzle WrongSpell \(circle\) at DragonRage$", r"^\[Quest\] attack Dive unanswered$",
                           r"^\[Quest\] spell Ignite on DragonHead "], "the rage: a circle at its leaping dive (a wrong spell), the rake, then the thrust")
             self.result_is({"code": "right", "wrongCodes": lambda v: v not in (None, "0"),
@@ -874,10 +1268,14 @@ class Checker:
             if "DragonArmour" in self.expected():
                 self.seq([r"^\[Quest\] stage DragonArmour$", r"^\[Quest\] fizzle NotRecognized \(lost_tracking\) at DragonArmour$",
                           r"^\[Quest\] spell Disintegration on DragonChest "], "a lost result in phase 2, then the zigzag")
-                self.seq([r"^\[Quest\] stage DragonArmour$", r"^\[Boss\] ward 0\.00$", r"^\[Quest\] dragon: the ward breaks: the player is knocked back",
-                          r"^\[Quest\] DragonArmour starts again from step 1 of 5", r"^\[Quest\] step DragonArmour 1/5$", r"^\[Boss\] ward 1\.00$",
-                          r"^\[Quest\] done DragonArmour "],
-                         "the ward broken by the slashes: the knockback, the armour again from step 1 (the ward whole again), then done")
+                n = self.plan.count("DragonArmour")
+                if "s" in self.plan.letters("DragonArmour"):
+                    self.seq([r"^\[Quest\] stage DragonArmour$", r"^\[Boss\] ward 0\.00$", r"^\[Quest\] dragon: the ward breaks: the player is knocked back",
+                              r"^\[Quest\] DragonArmour starts again from step 1 of %d" % n, r"^\[Quest\] step DragonArmour 1/%d$" % n, r"^\[Boss\] ward 1\.00$",
+                              r"^\[Quest\] done DragonArmour "],
+                             "the ward broken by the slashes: the knockback, the armour again from step 1 of %d (the ward whole again), then done" % n)
+                else:
+                    self.report(None, "the ward broken by the armour's slashes: the plan's armour (%s) has no slash" % self.plan.letters("DragonArmour"))
             if "DragonDive" in self.expected():
                 self.seq([r"^\[Quest\] stage DragonDive$", r"^\[Quest\] fizzle WrongSpell \(circle\) at DragonDive$",
                           r"^\[Quest\] spell Ignite on DragonHead "], "a circle in the dive (the brief shield, a wrong spell), then the thrust")
@@ -901,9 +1299,9 @@ class Checker:
         elif run == "medium-budget":
             self.has(r"^\[Quest\] budget ", "a '[Quest] budget ...' line for the operator")
             self.two_reflections()
-            self.result_is({"asked": str(MEDIUM_STEPS) if not self.built else (lambda v: v is not None), "skipped": "0", "helped": "0",
+            self.result_is({"asked": str(self.medium_steps) if not self.built else (lambda v: v is not None), "skipped": "0", "helped": "0",
                             "budget": lambda v: v is not None and v != "ok"},
-                           "result: nothing skipped or helped by the budget (asked=%d, skipped=0, helped=0), budget not ok" % MEDIUM_STEPS)
+                           "result: nothing skipped or helped by the budget (asked=%d, skipped=0, helped=0), budget not ok" % self.medium_steps)
         elif run == "medium-nokeypad":
             self.has(r"^\[Quest\] code door: keypad none", "code door: keypad none")
             self.absent(r"^\[Quest\] keypad ", "no keypad line (no autopilot keys)")
@@ -920,7 +1318,7 @@ class Checker:
             self.absent(r"^\[Quest\] fizzle ", "no fizzle at the code door (its digits are not gestures)",
                         until=r"^\[Quest\] stage Chasm$", start=max(self.find(r"^\[Quest\] code door: keypad none"), 0))
             self.result_is({"code": "keyboard", "keypad": "none", "skipped": "0",
-                            "asked": str(MEDIUM_STEPS) if not self.built else (lambda v: v is not None)},
+                            "asked": str(self.medium_steps) if not self.built else (lambda v: v is not None)},
                            "result: code=keyboard, keypad=none, skipped=0")
         elif run == "medium-unplug":
             self.has(r"^\[ArduinoLink\] connected to the wizard Arduino on ", "the probe connects to the fake box")
@@ -990,6 +1388,108 @@ class Checker:
         self.report(result is not None and "RESULT: OK" in result, "the editor run: " + (result.strip() if result else "no RESULT line"))
 
 
+def selftest():
+    """Tools/b2-check.py --selftest: the plan reading and the plan-derived rules on made-up lines (no log needed)."""
+    failures = []
+
+    def check(ok, what):
+        print("   %s %s" % ("ok  " if ok else "FAIL", what))
+        if not ok:
+            failures.append(what)
+
+    demo_line = "[Quest] fight plan: demo (%s) steps 10 health 1.00/0.82/0.61/0.47/0.20" % PRESETS["demo"]
+    length = "[Quest] length medium (6 stage(s): DragonFire, DragonArmour, DragonDive, DragonRage, DragonPortcullis, FinalCrystal)"
+    plan, problems = plan_of(["x", demo_line, length])
+    check(plan.logged and plan.name == "demo" and plan.steps == 10 and not problems and plan.played == FIGHT and
+          [plan.count(s) for s in FIGHT] == [2, 3, 1, 3, 1] and plan.health == [1.00, 0.82, 0.61, 0.47, 0.20] and plan.shuffle["DragonRage"],
+          "the demo line: 2/3/1/3/1 steps, all five phases, health 1.00/0.82/0.61/0.47/0.20, the rage shuffled")
+    plan, problems = plan_of(["x", length])
+    check(not plan.logged and plan.name == "classic" and plan.steps == 16 and not problems and [plan.count(s) for s in FIGHT] == [3, 5, 2, 5, 1] and
+          plan.health == PRESET_HEALTH["classic"], "no plan line (a log from before 25 Nov 2026): the classic plan, 3/5/2/5/1, health to 0.13")
+    plan, problems = plan_of(["x", demo_line, demo_line, length])
+    check(any("2 plan lines" in p for p in problems), "two plan lines: a problem (%s)" % "; ".join(problems))
+    plan, problems = plan_of(["x", length, demo_line])
+    check(any("after the length line" in p for p in problems), "a plan line after the length line: a problem")
+    plan, problems = plan_of(["[Quest] fight plan: demo (%s) steps 11 health 1.00/0.82/0.61/0.47/0.20" % PRESETS["demo"]])
+    check(any("its letters make 10" in p for p in problems), "a step count that is not the letters': a problem")
+    plan, problems = plan_of(["[Quest] fight plan: custom (demo,fire=bb,armour=psp,dive=d,rage=off,portcullis=c,variants=ab/cda) steps 7 health 1.00/0.75/0.46/0.27"])
+    check(not problems and plan.played == ["DragonFire", "DragonArmour", "DragonDive", "DragonPortcullis"] and plan.steps == 7 and
+          plan.next_played("DragonDive") == "DragonPortcullis" and plan.previous_played("DragonPortcullis") == "DragonDive" and
+          plan.health_at("DragonPortcullis") == 0.27 and not plan.plays("DragonRage"), "the rage off: four phases, the dive's next is the portcullis")
+    plan, problems = plan_of(["[Quest] fight plan: custom (demo,fire=bb,armour=psp,dive=off,rage=bs.fixed,portcullis=c,variants=ab/cda) steps 8 health 1.00/0.76/0.49/0.25"])
+    check(not problems and not plan.shuffle["DragonRage"] and plan.letters("DragonRage") == "bs" and not plan.ends_in_air("DragonRage") and
+          not plan.has_dive(), "a fixed rage without a dive: not shuffled, it ends on the ground, no dive in the plan")
+    plan, problems = plan_of(["[Quest] fight plan: custom (demo,fire=bb,armour=psp,dive=d,rage=off,portcullis=c,variants=ab/cda) steps 7 health 1.00/0.75/0.27/0.46"])
+    check(any("fall strictly" in p for p in problems), "a health that does not fall: a problem")
+    # the medium list and its steps follow the plan
+    handle, tmp = tempfile.mkstemp(suffix=".log", prefix="b2-check-selftest-")
+    os.close(handle)
+    try:
+        with open(tmp, "w") as f:
+            f.write("[Quest] fight plan: custom (demo,fire=b,armour=off,dive=d,rage=off,portcullis=c,variants=ab/cda) steps 3 health 1.00/0.79/0.46\n")
+            f.write("[Quest] stage DragonDive\n[Boss] health 0.795\n[Quest] step DragonDive 1/1\n")
+        c = Checker("medium-plain", tmp)
+        check(c.medium == [s for s in MEDIUM if s not in ("DragonArmour", "DragonRage")] and c.medium_steps == 11,
+              "medium without the armour and the rage: %d stages, 8 + 3 = %d steps" % (len(c.medium), c.medium_steps))
+        print("   (the numeric health check on a made-up log:)")
+        c.phase_health("DragonDive")
+        check(c.results[-1] is True, "the health 0.795 when the dive begins matches the plan's 0.79 (within 0.01)")
+        with open(tmp, "w") as f:
+            f.write("[Quest] fight plan: custom (demo,fire=b,armour=off,dive=d,rage=off,portcullis=c,variants=ab/cda) steps 3 health 1.00/0.79/0.46\n")
+            f.write("[Quest] stage DragonDive\n[Boss] health 0.81\n[Quest] step DragonDive 1/1\n")
+        c = Checker("medium-plain", tmp)
+        print("   (the next line must say FAIL:)")
+        c.phase_health("DragonDive")
+        check(c.results[-1] is False, "the health 0.81 does not match the plan's 0.79")
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    check(exit_before("DragonPortcullis") == "Gatehouse" and exit_before("DragonDive") == "Air" and exit_before("DragonArmour") == "Ground" and
+          exit_before("DragonRage") == "Ground" and EXIT_MOVES["Gatehouse"] == ("take-off-veer", "veer"), "the exits by the next phase (QuestFightPlan.ExitBefore)")
+    check(rage_order_ok("bsdbd") and rage_order_ok("sbd") and not rage_order_ok("dbsbd") and not rage_order_ok("bbsd") and not rage_order_ok("bsdd") and
+          rage_order_ok("bs") and rage_order_ok("d"), "the rage's rules (QuestDragon.RageOrderOk)")
+    def canonical(spec):
+        """A made-up canonical spec for a run's short spec (as QuestFightPlan.ToSpec writes it, on this file's PRESETS)."""
+        p = FightPlan("x", spec)
+        items = [p.base] + ["%s=%s" % (k, phase_item(FIGHT_KEYS[k], (p.moves[FIGHT_KEYS[k]] or "off") +
+                                                     ("" if not p.moves[FIGHT_KEYS[k]] or p.shuffle[FIGHT_KEYS[k]] == (k == "rage") else
+                                                      ".shuffle" if p.shuffle[FIGHT_KEYS[k]] else ".fixed")))
+                            for k in ("fire", "armour", "dive", "rage", "portcullis")]
+        return ",".join(items + ["variants=" + p.variants])
+
+    for run, spec in sorted(FIGHT_RUNS.items()):
+        p = FightPlan("classic" if spec == "classic" else "custom", canonical(spec))
+        check(p.played[0] == "DragonFire" and p.played[-1] == "DragonPortcullis" and not run_spec_problems(spec, p),
+              "%s: its spec reads (%s), the fire first and the portcullis last; its own plan line passes (%s)" % (run, spec, p.spec))
+    wrong = FightPlan("custom", "demo,fire=bb,armour=psp,dive=d,rage=bsd,portcullis=c,variants=ab/cda")
+    check(any("DragonRage=bsd, not off" in w for w in run_spec_problems("demo,rage=off", wrong)) and
+          run_spec_problems("classic", wrong) and run_spec_problems("demo,dive=off,rage=sbbs.fixed", wrong),
+          "a run whose plan line is not its own spec: a problem (%s)" % "; ".join(run_spec_problems("demo,rage=off", wrong)))
+    check(any("DragonDive is off" in w for w in run_spec_problems("demo,rage=off", FightPlan("custom", canonical("demo,dive=off,rage=off")))),
+          "a phase the run leaves on, off in the log: a problem")
+    shuffled = FightPlan("custom", canonical("demo,dive=off,rage=sbbs"))
+    check(run_spec_problems("demo,dive=off,rage=sbbs.fixed", shuffled) == ["DragonRage=sbbs, not sbbs.fixed"] and phase_item("DragonRage", "bsd.shuffle") == "bsd" and
+          phase_item("DragonFire", "bb.fixed") == "bb", "a shuffled rage where the run fixes it: a problem; a phase's default mode is not written")
+    # a 1-step rage: its one step line is its first and its last (one '1/1' line)
+    handle, tmp = tempfile.mkstemp(suffix=".log", prefix="b2-check-selftest-")
+    os.close(handle)
+    try:
+        with open(tmp, "w") as f:
+            f.write("[Quest] fight plan: custom (demo,fire=b,armour=off,dive=d,rage=d,portcullis=c,variants=ab/cda) steps 4 health 1.00/0.82/0.56/0.38\n"
+                    "[Quest] rage order: Dive\n[Quest] stage DragonRage\n[Quest] dragon: wounded, it rises in fury\n[Quest] step DragonRage 1/1\n"
+                    "[Quest] attack Dive (4.5 s)\n[Quest] attack Dive answered\n[Quest] spell Ignite on DragonHead (thrust, 0.90, 1.2 s)\n"
+                    "[Quest] done DragonRage time=9.0 misses=0 helped=0 wardHits=0\n")
+        c = Checker("act3-minimal", tmp)
+        print("   (a 1-step rage on a made-up log:)")
+        c.dragon_rage()
+        check(c.results and all(r is True for r in c.results), "a 1-step rage (rage=d): its order, its one step line, its answer")
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    print("SELFTEST: %s (%d failed)" % ("PASS" if not failures else "FAIL", len(failures)))
+    return 0 if not failures else 1
+
+
 def follow(path, out, stop_after=1800):
     """Writes '<seconds since start>\\t<line>' for every line appended to path (waits for it to appear)."""
     start = time.monotonic()
@@ -1024,6 +1524,8 @@ def main(argv):
     if argv[:1] in (["--list"], ["-h"], ["--help"]):
         print(__doc__)
         return 0
+    if argv[:1] == ["--selftest"]:
+        return selftest()
     if argv[:1] == ["follow"] and len(argv) >= 3:
         return follow(argv[1], argv[2], float(argv[3]) if len(argv) > 3 else 1800)
     if len(argv) < 2:
@@ -1031,11 +1533,14 @@ def main(argv):
         return 2
     run, log = argv[0], argv[1]
     opts = {"--timed": None, "--box": None, "--code": None, "--tour-dir": None, "--scale": "0.2"}
-    built = False
+    built = any_plan = False
     i = 2
     while i < len(argv):
         if argv[i] == "--built":
             built = True
+            i += 1
+        elif argv[i] == "--any-plan":
+            any_plan = True
             i += 1
         elif argv[i] in opts and i + 1 < len(argv):
             opts[argv[i]] = argv[i + 1]
@@ -1046,7 +1551,7 @@ def main(argv):
     if not os.path.exists(log):
         print("no such log: " + log)
         return 2
-    return Checker(run, log, opts["--timed"], opts["--box"], opts["--code"], built, opts["--tour-dir"], float(opts["--scale"])).check()
+    return Checker(run, log, opts["--timed"], opts["--box"], opts["--code"], built, opts["--tour-dir"], float(opts["--scale"]), any_plan).check()
 
 
 if __name__ == "__main__":

@@ -70,6 +70,9 @@ namespace WandQuest
     ///                                  touch (2.9: the budget only logs for the operator; it changes nothing)
     ///   -quest-start-act &lt;2|3&gt;        testing: start at the foot of the stair or before the yard (8.2's Jumping; medium/full)
     ///   -quest-dragon placeholder      testing: the grey-box dragon instead of Dragon.fbx
+    ///   -quest-fight &lt;demo|classic|spec&gt;  the dragon fight's plan (QuestFightPlan; QUEST-README "Changing the fight"):
+    ///                                  default demo; classic is the long fight; a spec such as demo,rage=off; a bad
+    ///                                  spec: one warning, then demo. Logged at boot: "[Quest] fight plan: ..."
     /// Numbers use the invariant culture ("2.5"): the laptop's own locale writes a decimal comma.
     /// </summary>
     public static class QuestCommandLine
@@ -103,6 +106,7 @@ namespace WandQuest
             public bool titleDemo;           // -quest-title-demo: TITLE FX's look development (the title stays)
             public bool noNarrator;          // -quest-no-narrator: the Keeper's lines are skipped at once
             public bool noPrologue;          // -quest-no-prologue: the circle goes straight to the dive
+            public string fight;             // -quest-fight: the fight plan's spec ("" = QuestFightPlan.DefaultPreset)
         }
 
         /// <summary>
@@ -158,6 +162,8 @@ namespace WandQuest
         public static bool NoNarrator => Current.noNarrator;
         /// <summary>-quest-no-prologue: no prologue after the title's circle (tests).</summary>
         public static bool NoPrologue => Current.noPrologue;
+        /// <summary>-quest-fight as given ("" = the default plan): QuestFightPlan.Parse reads it (QuestDirector.Awake).</summary>
+        public static string Fight => Current.fight;
 
         /// <summary>Reads the switches from an argument list (public for the self test).</summary>
         public static Settings Parse(string[] args)
@@ -165,7 +171,7 @@ namespace WandQuest
             var s = new Settings
             {
                 autopilotDelay = 3f, victorySeconds = 14f, autopilotShots = "", record = "", recordFps = 60, length = DefaultLength,
-                box = QuestBox.Basic, keypad = QuestKeypadMode.Off, code = "", shield = "", budget = QuestBudgetMode.On,
+                box = QuestBox.Basic, keypad = QuestKeypadMode.Off, code = "", shield = "", budget = QuestBudgetMode.On, fight = "",
             };
             if (args == null) return s;
             for (int i = 0; i < args.Length; i++)
@@ -198,6 +204,7 @@ namespace WandQuest
                     case "-quest-title-demo": s.titleDemo = true; break;
                     case "-quest-no-narrator": s.noNarrator = true; break;
                     case "-quest-no-prologue": s.noPrologue = true; break;
+                    case "-quest-fight": s.fight = next != null && !next.StartsWith("-") ? next : ""; break;
                 }
             }
             return s;

@@ -5,7 +5,7 @@ namespace WandQuest
 {
     /// <summary>
     /// What the title screen shows, apart from the castle (LEVEL's castleExterior) and the camera (GAMEPLAY's):
-    ///  - the title "Wizard Quest" in carved moon-silver letters (Quest/TitleLetters) and the quiet subtitle
+    ///  - the title "The Spell of the Crystals" in carved moon-silver letters (Quest/TitleLetters) and the quiet subtitle
     ///  - the rune circle (Quest/TitleRunes) with the four spells' runes, when a player stands ready
     ///  - the prompts at the foot of the screen (idle: "Step into the circle · draw a circle with your wand";
     ///    ready: "Draw the circle")
@@ -35,8 +35,8 @@ namespace WandQuest
         [Header("Placement in the title camera's view (viewport: 0,0 bottom left; sizes at 16:9)")]
         public float titleDistance = 14f;
         public Vector2 titleViewport = new Vector2(0.5f, 0.795f);
-        [Tooltip("The title's width as a part of the screen's width.")]
-        public float titleWidth = 0.56f;
+        [Tooltip("The title's width as a part of the screen's width (0.82: the one line of \"The Spell of the Crystals\"; its capitals are about 80 % as tall as the old 12-letter title's at 0.56).")]
+        public float titleWidth = 0.82f;
         public Vector2 subtitleViewport = new Vector2(0.5f, 0.672f);
         public float subtitleWidth = 0.25f;
         public float circleDistance = 12f;
@@ -54,7 +54,7 @@ namespace WandQuest
         public Vector3[] letterPoints = new Vector3[0];
         public Vector3[] subtitlePoints = new Vector3[0];
         [Tooltip("The title mesh's box (object space): x min, x max, y min, y max.")]
-        public Vector4 lettersExtent = new Vector4(-3.6f, 3.6f, -0.6f, 0.6f);
+        public Vector4 lettersExtent = new Vector4(-6.6f, 6.6f, -0.42f, 0.42f);
         public Vector4 subtitleExtent = new Vector4(-1.8f, 1.8f, -0.22f, 0.22f);
 
         [Header("The rune circle")]
@@ -353,7 +353,9 @@ namespace WandQuest
                 if (lettersGlow != null)
                 {
                     lettersGlow.transform.SetPositionAndRotation(at + (at - pose.position).normalized * 0.6f, letters.transform.rotation);
-                    lettersGlow.transform.localScale = new Vector3(width * 1.5f, width * 0.42f, 1f);
+                    // About the old glow's size on screen (it was width x 1.5 by width x 0.42 at the old title's 0.56):
+                    // the one-line title is wider but lower, so the glow is a little wider and not taller.
+                    lettersGlow.transform.localScale = new Vector3(width * 1.3f, width * 0.24f, 1f);
                 }
             }
             if (subtitle != null)

@@ -16,23 +16,25 @@ namespace WandQuest
     ///    DragonSky has one: the hole it smashes in the yard's right-hand wall, QuestDragonFlight.ArrivalPassName, flying
     ///    there on Dive with its wings folded and spreading them on Hover ArrivalUnfoldPast metres past it; the root
     ///    touches DragonLand at Land's touchdownAt: dust and a shake), roars (Roar; the step goes live at roarFrom:
-    ///    Landed) and breathes, three times. A breath: the wind-up is FireBreath up to fireFrom (the inhale and the
+    ///    Landed) and breathes, its breaths (the fight plan's). A breath: the wind-up is FireBreath up to fireFrom (the inhale and the
     ///    throat's glow; 1.2 s, the first breath of a run and every one after a miss or from Hint on 2.4 s at half
     ///    speed), then the fire (AttackStarted(Breath, 1.4 s)): its stream holds at a faint shimmer 1 m short of the
     ///    ward (FX) and reaches the ward only when the window closes unanswered, landsBeforeFireEnds (0.6 s) before the
     ///    fire stops (WardHit); a gesture under way holds it (the sustain at Animator speed 0.2) up to holdMax.
     ///    Answered, the fire turns back into its mouth at once (AttackEnded(Breath, true); in the wind-up at the fire's
     ///    start + keptDelay): it chokes (GetHit, the recoil), then the next step goes live (Rested) and it breathes again
-    ///    rest later; after the third it is Stunned until the armour phase goes live. Unanswered, it breathes again rest
-    ///    after the fire stops.
+    ///    rest later. Unanswered, it breathes again rest after the fire stops. Its end move follows the next phase the
+    ///    run plays (QuestFightPlan.ExitBefore; QuestDragon.Exit.cs): before the armour or the rage it is Stunned until
+    ///    that phase goes live; before the dive or the portcullis it reels and shrieks first, then takes off.
     ///  - DragonArmour: it shakes off the stun (Raging, Roar), then sways (Idle and a slow turn of the body), snapping
     ///    now and then. A plate step (no attack) is open while it stands: Disintegration on its chest shatters the next
     ///    group of plates (FX) and it reels (the recoil). A slash step (Swipe): it rears and raises a wing (the wind-up,
     ///    1.0 s; 1.8 s at the Hint speed), then slashes: a crescent of fire flies from its wing hand to the ward
     ///    (AttackStarted(Swipe, 1.2 s)); the Shield throws it back to its chest (AttackEnded(Swipe, true); reboundSeconds),
     ///    where it splashes off the armour (no damage); unanswered it bursts on the ward (WardHit) and it slashes again
-    ///    rest later. After the last plate: GetHit (Hit), the shriek (Raging, Roar to roarTo), the take-off (TakingOff;
-    ///    the lift from airborneAt) and the climb onto its circle (Circling).
+    ///    rest later. After the last plate: GetHit (Hit), the shriek (Raging, Roar to roarTo), then the end move of the
+    ///    next phase played: before the dive the take-off (TakingOff; the lift from airborneAt) and the climb onto its
+    ///    circle (Circling); before the rage Stunned; before the portcullis the take-off, the rise and the veer.
     ///  - DragonDive (Begin, after the reaction): it circles over the yard (Hover; QuestDragonFlight.Circle from the
     ///    DragonOrbit anchors) so that it reaches the back of its circle (DragonDiveStart's side) circleSeconds (4 s)
     ///    after the stage went live: a cast is Busy in its first busyCircleSeconds and kept in the last keepBefore. The
@@ -41,15 +43,17 @@ namespace WandQuest
     ///    hovering up to holdMax) and rakes the ward as it pulls up with a roar and a gust (PullingUp; WardHit(Dive),
     ///    AttackEnded(Dive, false)), climbs back round to the back of its circle and dives again rest (4 s) after the
     ///    pull-up. Answered: the flare (AttackEnded(Dive, true); at once in the dive, at the dive's start + keptDelay
-    ///    from the wind-up). The first flare blinds it: it veers off, climbs back and dives again (the next step goes
-    ///    live blindedSeconds after the flare). The last: it crash-lands in the yard (LandBack, hard) and lies Stunned,
-    ///    wounded, until the rage.
-    ///  - DragonRage: it rises in fury (Raging, Roar) and attacks five times, the breath, the slash and the dive in the
-    ///    run's shuffled order, faster each time (QuestDragon.Fight.cs). A dive is a leap: TakeOff from the ground, the
-    ///    climb straight to the back of its circle (leapSeconds), the bank and the dive; a flare and it flies back down
-    ///    to its landing (LandBack) before the next attack; a rake and it climbs back to dive again. The last dive's
-    ///    flare: blinded, it veers right into the gatehouse (still Diving), Crash (Crashing; the impact at crashImpactAt
-    ///    on the clip, sliding to DragonCrash by the clip's end: its Chest under the arch), then Pinned (Downed).
+    ///    from the wind-up). A flare that does not end the phase blinds it: it veers off, climbs back and dives again (the
+    ///    next step goes live blindedSeconds after the flare). The last (its end move follows the next phase played):
+    ///    before the rage it crash-lands in the yard (LandBack, hard) and lies Stunned, wounded, until the rage; before
+    ///    the portcullis it veers into the gatehouse.
+    ///  - DragonRage: it rises in fury (Raging, Roar) and attacks, its attacks (the fight plan's: the breath, the slash
+    ///    and the dive) in the run's order, faster each time (QuestDragon.Fight.cs). A dive is a leap: TakeOff from the
+    ///    ground, the climb straight to the back of its circle (leapSeconds), the bank and the dive; a flare and it flies
+    ///    back down to its landing (LandBack) before a ground attack; a rake and it climbs back to dive again. Its end
+    ///    (before the portcullis): a last dive's flare and, blinded, it veers right into the gatehouse (still Diving),
+    ///    Crash (Crashing; the impact at crashImpactAt on the clip, sliding to DragonCrash by the clip's end: its Chest
+    ///    under the arch), then Pinned (Downed); ended on the ground, it reels, shrieks, takes off, rises and veers in.
     ///  - DragonPortcullis: Pinned, Downed at the speed that makes one heave the row's heaveSeconds (FX builds the
     ///    embers and the cough on the clip); no attack. The success (SpellSucceeded on Portcullis; FX breaks the chain
     ///    that holds the portcullis and drops it, decision 48): Dying when it lands, DyingAfter (1.7 s) later, Death; Dead at its end.
@@ -161,8 +165,8 @@ namespace WandQuest
         private Vector3 bankFrom, bankVelocity, diveFrom, pullFrom, impact;
         private float diveSeconds, veerSeconds, veerTotal;
         private float recoverSide = 1f;
-        // polish (23 Nov): the dives take turns through QuestDragonFlight.DiveVariants (a counter: never at random)
-        private int diveCount;                          // dives launched so far: the next one is Variant(diveCount)
+        // polish (23 Nov): the dives take turns through the plan's variants (the table's diveOrder; a counter: never at random)
+        private int diveCount;                          // dives launched so far: the next one is Variant(diveCount, diveOrder)
         private QuestDragonFlight.DiveVariant diveVar = QuestDragonFlight.DiveVariants[0];  // the dive under way (or banking)
         private Vector3 bankTip, arriveVelocity;        // the bank's fall into the dive; the velocity a join arrived with
         private float bankEndPitch = 30f, bankTurn = 1f, diveRoll0;
@@ -233,12 +237,14 @@ namespace WandQuest
         /// <summary>
         /// The blinded veer and Crash up to its impactAt + crashHoldSeconds (5.3; polish, 22 Nov: "the crash does not
         /// land"): the walk to the gatehouse waits for it (QuestDirector.Flow.cs), so the camera stands still at the
-        /// yard's station when the dragon hits the ground and FX's dust, stones, sound and shake go off.
+        /// yard's station when the dragon hits the ground and FX's dust, stones, sound and shake go off. Also through a
+        /// gatehouse exit from the ground (QuestDragon.Exit.cs: the hit, the shriek, the take-off and the rise first).
         /// </summary>
         public bool CrashHeld
         {
             get
             {
+                if (bossActive && gatehouseExit) return true;
                 if (!bossActive || move != Move.Veer) return false;
                 if (clip != "Crash") return true;
                 float impactAt = row != null && row.dragon != null ? row.dragon.crashImpactAt : 0.5f;
@@ -385,12 +391,14 @@ namespace WandQuest
             knockback = false;
             slashFlying = slashReturning = false;
             turnBackAt = float.PositiveInfinity;
+            if (s != QuestStage.DragonPortcullis) ResetExit();     // the portcullis keeps a gatehouse exit still under way (QuestDragon.Exit.cs)
             ward = level.WardPoint(r.station, r.wardMetres);
             eye = r.station >= 0 && r.station < level.stations.Length && level.stations[r.station] != null
                 ? level.stations[r.station].position : ward + Vector3.back * Mathf.Max(0.1f, r.wardMetres);
             if (first) ActivateBoss(r);
             BossPhaseBegins(s, r);      // QuestDragon.Fight.cs: the phase's health, the targets, the stats' snapshot
             Debug.Log("[Quest] dragon: " + s + " begins (" + move + ")");
+            UseDiveOrder(s);            // QuestDragon.Exit.cs: the dives' variants for this phase (the table's diveOrder)
             switch (s)
             {
                 case QuestStage.DragonFire: StartArrival(now); break;
@@ -613,8 +621,9 @@ namespace WandQuest
             if (ClipTime("Roar") >= ClipLength("Roar"))
             {
                 bossPos = LandPos;
-                if (stunAfterArrival || phaseDone) { Stun(now); return; }
                 To(Move.Grounded, now);
+                // Skipped during the arrival: down first, then its end move (no shriek: it has just roared).
+                if (stunAfterArrival || phaseDone) { stunAfterArrival = false; Exit(now); return; }
                 NextAttack(now, bossFirstWindUpDelay);
             }
         }
@@ -851,7 +860,7 @@ namespace WandQuest
             }
         }
 
-        /// <summary>Disintegration on its chest: the next group of plates shatters (FX); the last one ends the phase (the shriek, the take-off).</summary>
+        /// <summary>Disintegration on its chest: the next group of plates shatters (FX); the last one ends the phase (the shriek, then the end move).</summary>
         private void PlateShattered(float now, bool last)
         {
             Answered = true;
@@ -863,7 +872,8 @@ namespace WandQuest
             {
                 phaseDone = true;
                 TakeHitThrough(row.StepCount - 1);
-                Debug.Log("[Quest] dragon: its last plates shatter; it shrieks and takes to the air");
+                ChooseExit();           // QuestDragon.Exit.cs: after the shriek, the next phase's end move
+                Debug.Log("[Quest] dragon: its last plates shatter; it shrieks" + (phaseExit == QuestFightExit.Air ? " and takes to the air" : ""));
                 To(Move.Shatter, now);
                 return;
             }
@@ -897,7 +907,7 @@ namespace WandQuest
             bossPos = StandPos;
             bossRot = Quaternion.Slerp(bossRot, StandRot, Time.unscaledDeltaTime * 4f);
             float roarTo = row.dragon != null ? row.dragon.roarTo : 2.3f;
-            if (ClipTime("Roar") >= roarTo) StartTakeOff(now);
+            if (ClipTime("Roar") >= roarTo) Exit(now);         // QuestDragon.Exit.cs: the end move the phase chose
         }
 
         private void BeginSwipeWindUp(float now)
@@ -1075,10 +1085,12 @@ namespace WandQuest
         {
             float airborne = row.dragon != null ? row.dragon.takeOffAirborneAt : 0.85f;
             if (clip == "TakeOff" && ClipTime("TakeOff") >= ClipLength("TakeOff") - 0.3f) Play(FlightClip, 1f, 0.3f, false, 0f);
+            if (veerAtLiftOff && airborneAt < float.PositiveInfinity) { UpdateRise(now); return; }     // QuestDragon.Exit.cs
             if (airborneAt == float.PositiveInfinity)
             {
                 if (clip == "TakeOff" && ClipTime("TakeOff") < airborne) return;
                 airborneAt = now;
+                if (veerAtLiftOff) { PlanRise(); return; }         // a gatehouse exit from the ground: the rise, then the veer
                 float side = NextLaunchSide();
                 if (leaping)
                 {
@@ -1120,8 +1132,8 @@ namespace WandQuest
             bossPos = CirclePos(circleAngle, now);
             bossRot = Fly(QuestDragonFlight.CircleTangent(circle, circleAngle), 25f, true);
             if (phaseDone || knockback) return;
-            // The rage after its ward broke the player's: a ground attack first, so down it comes.
-            if (bossStage == QuestStage.DragonRage && StepAttack != QuestAttackKind.Dive) { LandBack(now, false); return; }
+            // A ground attack next (the rage after its ward broke the player's): down it comes.
+            if (StepAttack != QuestAttackKind.Dive) { LandBack(now, false); return; }
             if (StepAttack != QuestAttackKind.Dive) return;
             if (waitingForPlayer && PlayerReady)
             {
@@ -1146,8 +1158,8 @@ namespace WandQuest
         /// <summary>The clip the dive under way flies on: its variant's glide (wings spread) once the model has it, else the stoop (Dive).</summary>
         private string DiveClip => diveVar.glide && HasClip("Glide") ? "Glide" : "Dive";
 
-        /// <summary>The next dive's variant (QuestDragonFlight.DiveVariants, by the count of dives launched).</summary>
-        private QuestDragonFlight.DiveVariant NextDive => QuestDragonFlight.Variant(diveCount);
+        /// <summary>The next dive's variant (the plan's order for this phase, by the count of dives launched).</summary>
+        private QuestDragonFlight.DiveVariant NextDive => QuestDragonFlight.Variant(diveCount, diveOrder);
 
         /// <summary>Where on its circle a dive variant starts (radians; the circle's back for the classic one).</summary>
         private float DiveAngle(QuestDragonFlight.DiveVariant v) => BackAngle + circle.dir * v.angle;
@@ -1171,7 +1183,7 @@ namespace WandQuest
         {
             // A dive that starts off the circle is not flown to across the yard from it (the gatehouse): on the circle, the
             // next dive from it takes its turn instead.
-            for (int i = 0; i < QuestDragonFlight.DiveVariants.Length && !NextDive.onCircle; i++) diveCount++;
+            for (int i = 0; i < diveOrder.Length && !NextDive.onCircle; i++) diveCount++;
             QuestDragonFlight.DiveVariant v = NextDive;
             float T = Mathf.Max(1.5f, arriveAt - now);
             windUpDue = now + T;
@@ -1484,7 +1496,7 @@ namespace WandQuest
             float yaw = QuestDragonFlight.YawToward(pullFrom, eye);
             bossRot = Quaternion.Euler(-22f * Mathf.Sin(Mathf.PI * u), yaw, 0f);
             if (u < 1f) return;
-            if (bossStage == QuestStage.DragonRage && StepAttack != QuestAttackKind.Dive && !phaseDone) { LandBack(now, false); return; }
+            if (StepAttack != QuestAttackKind.Dive && !phaseDone) { LandBack(now, false); return; }
             Recover(now, Mathf.Max(windUpDue, now + 1.2f), false);
         }
 
@@ -1547,7 +1559,7 @@ namespace WandQuest
             if (last) { PhaseEnd(now); return; }
             TakeHit();
             WoundWing();                        // QuestDragon.Wounds.cs: the flare tore its wing
-            if (bossStage == QuestStage.DragonRage)
+            if (NextStepAttack != QuestAttackKind.Dive)
             {
                 Debug.Log("[Quest] dragon: blinded, it drops back to the ground");
                 restedPending = true;
@@ -1697,9 +1709,11 @@ namespace WandQuest
         // ---------------------------------------------------------------- the phases' ends
 
         /// <summary>
-        /// The phase's last step is answered (or skipped by the operator): its end. The fire: it is stunned. The armour: its
-        /// last plates shatter, it shrieks and takes off. The dive: blinded, it crash-lands in the yard. The rage: blinded, it
-        /// veers into the gatehouse and crashes.
+        /// The phase's last step is answered (or skipped by the operator): its end. Each phase keeps its own beat (the
+        /// armour's last plates shatter and it shrieks; the dive's last flare tears its wing), then the end move follows
+        /// the next phase the run plays (QuestFightPlan.ExitBefore; QuestDragon.Exit.cs): stunned or the crash-landing
+        /// before a ground phase, the take-off before the dive, the veer into the gatehouse before the portcullis (on the
+        /// ground: the hit and the shriek, the take-off and the rise first).
         /// </summary>
         private void PhaseEnd(float now)
         {
@@ -1709,32 +1723,24 @@ namespace WandQuest
             restedPending = false;              // no step follows in this phase
             restedAt = float.PositiveInfinity;
             TakeHitThrough(row != null ? row.StepCount - 1 : fightStep);
-            switch (bossStage)
-            {
-                case QuestStage.DragonFire:
-                    if (move == Move.Approach) stunAfterArrival = true;
-                    else Stun(now);
-                    break;
-                case QuestStage.DragonArmour:
-                    PlateShattered(now, true);
-                    break;
-                case QuestStage.DragonDive:
-                    WoundWing();
-                    Debug.Log("[Quest] dragon: blinded, it falls out of the sky");
-                    if (Airborne || move == Move.Veer) LandBack(now, true);
-                    else { WoundLeg(); Stun(now); }
-                    break;
-                case QuestStage.DragonRage:
-                    Debug.Log("[Quest] dragon: blinded, it veers into the gatehouse");
-                    StartVeer(now);
-                    break;
-            }
+            if (bossStage == QuestStage.DragonArmour) { PlateShattered(now, true); return; }   // its beat; it chooses the exit
+            ChooseExit();
+            if (bossStage == QuestStage.DragonDive) WoundWing();              // the last flare tore its wing
+            if (move == Move.Approach) { stunAfterArrival = true; return; }   // a skip in the arrival: it lands first
+            bool crouching = move == Move.TakeOff && airborneAt == float.PositiveInfinity;
+            if (phaseExit != QuestFightExit.Ground && crouching) { KeepTakeOff(); return; }     // it lifts off into the exit
+            if (phaseExit != QuestFightExit.Ground && OnTheGround) { ShriekBeforeExit(now); return; }
+            Exit(now);
         }
 
         // ---------------------------------------------------------------- the crash (5.3)
 
-        private void StartVeer(float now)
+        private void StartVeer(float now) => StartVeer(now, velocity);
+
+        /// <summary>The blinded veer into the gatehouse, leaving with 'leaving' (its velocity; the rise's end velocity after a take-off).</summary>
+        private void StartVeer(float now, Vector3 leaving)
         {
+            gatehouseExit = false;
             holding = false;
             Vector3 crash = CrashPos;
             Vector3 forward = CrashRot * Vector3.forward;
@@ -1745,7 +1751,7 @@ namespace WandQuest
             veerTotal = veerSeconds + impactAt;
             pathFrom = bossPos;
             pathTo = impact;
-            pathM0 = QuestDragonFlight.VeerVelocity(velocity, bossPos, eye, impact) * veerTotal;
+            pathM0 = QuestDragonFlight.VeerVelocity(leaving, bossPos, eye, impact) * veerTotal;
             pathM1 = QuestDragonFlight.ImpactVelocity(forward) * veerTotal;
             StartBlend();
             // Blinded, it plunges on out of control (the Dive pose, fluttering; Crash starts from it), no hovering stop.
@@ -1800,7 +1806,8 @@ namespace WandQuest
         private void StartPortcullis(float now)
         {
             phaseDone = false;
-            if (move == Move.Veer || move == Move.Pinned || move == Move.Dying || move == Move.Dead) return;
+            // A gatehouse exit still under way (QuestDragon.Exit.cs) carries on to its own Pin: no jump under the arch.
+            if (gatehouseExit || move == Move.Veer || move == Move.Pinned || move == Move.Dying || move == Move.Dead) return;
             // Nothing before it brought the dragon here (a jump, a skip): it lies under the arch already.
             Pin(now);
         }

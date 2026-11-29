@@ -46,6 +46,24 @@ namespace WandBridge
         /// <summary>Metadata line with the fixed wand length (--wand-length), meters; absent when it was calibrated.</summary>
         public const string WandLengthMetadataKey = "wand_length";
 
+        /// <summary>
+        /// Metadata line next to "ir_tip=on" that says whether the tips steered the wand live: "steer" (--ir-tip) or
+        /// "record" (--ir-record: only recorded, the wand followed the skeleton). Replay, eval and segments with --ir-tip
+        /// take the wand's direction from the tips in both cases; without --ir-tip they ignore them.
+        /// </summary>
+        public const string ModeMetadataKey = "ir_mode";
+
+        /// <summary>The <see cref="ModeMetadataKey"/> values.</summary>
+        public const string ModeSteer = "steer", ModeRecord = "record";
+
+        /// <summary>The <see cref="ModeMetadataKey"/> value for a mode (null for <see cref="IrMode.Off"/>).</summary>
+        public static string ModeValue(IrMode mode) => mode == IrMode.Steer ? ModeSteer : mode == IrMode.Record ? ModeRecord : null;
+
+        /// <summary>True when a recording says its tips were only recorded live (--ir-record), not used to steer the wand.</summary>
+        public static bool WasRecordOnly(IReadOnlyDictionary<string, string> metadata) =>
+            metadata != null && metadata.TryGetValue(ModeMetadataKey, out string value)
+            && value.Trim().Equals(ModeRecord, StringComparison.OrdinalIgnoreCase);
+
         /// <summary>Added to a fixed wand length for the search radius (m): the hand joint is the middle of the palm, not the grip.</summary>
         public const float ReachMargin = 0.05f;
 
@@ -66,15 +84,20 @@ namespace WandBridge
             return options;
         }
 
-        /// <summary>For the start-up line: how the wand's direction is found.</summary>
-        public static string DescribeLive(IrTipOptions options) =>
-            options.FixedWandLength.HasValue
-                ? Invariant($"wand direction from the infrared tape (--ir-tip), wand length fixed at {options.FixedWandLength.Value:0.00} m")
-                : Invariant($"wand direction from the infrared tape (--ir-tip), wand length calibrated from {options.InitialWandLength:0.00} m");
+        /// <summary>For the start-up line: how the wand's direction is found (--ir-tip), or that the tips are only recorded (--ir-record).</summary>
+        public static string DescribeLive(IrTipOptions options, IrMode mode = IrMode.Steer)
+        {
+            string length = options.FixedWandLength.HasValue
+                ? Invariant($"wand length fixed at {options.FixedWandLength.Value:0.00} m")
+                : Invariant($"wand length calibrated from {options.InitialWandLength:0.00} m");
+            return mode == IrMode.Record
+                ? "the tape is looked for and recorded, but the wand follows the skeleton as without infrared (--ir-record), " + length
+                : "wand direction from the infrared tape (--ir-tip), " + length;
+        }
 
         /// <summary>The error for --ir-tip on a recording that was made without it.</summary>
         public const string NoTipsMessage =
-            "it has no infrared tip records (it was not made with 'run --ir-tip --record FILE'); leave out --ir-tip to use the skeleton alone";
+            "it has no infrared tip records (it was not made with --ir-tip or --ir-record); leave out --ir-tip to use the skeleton alone";
 
         /// <summary>
         /// True when a recording carries tips: its metadata says it was made with --ir-tip, or any frame has a tip
@@ -157,12 +180,20 @@ namespace WandBridge
         /// <summary>Frames in which the tape was seen since the start.</summary>
         public long TotalFound { get; private set; }
 
+        /// <summary>
+        /// Frames in which the detector looked for the tape since the start (it had an infrared image and the wand
+        /// hand inside it: an observation, found or not). <see cref="TotalFound"/> is part of these.
+        /// </summary>
+        public long TotalLooked { get; private set; }
+
         /// <summary>One frame with the player's body: <paramref name="tip"/> as the provider gave it (null = not looked for).</summary>
         public void Add(IrTipObservation? tip)
         {
             bool found = tip.HasValue && tip.Value.Found;
             _frames++;
             TotalFrames++;
+            if (tip.HasValue)
+                TotalLooked++;
             if (found)
             {
                 _found++;

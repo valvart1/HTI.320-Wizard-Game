@@ -504,10 +504,15 @@ namespace WandQuest
 
         // ---------------------------------------------------------------- boss reactions (2.6, 5.0)
 
-        /// <summary>The dragon is still in the air or crashing (not yet lying still): a stage that needs it down waits.</summary>
+        /// <summary>
+        /// The dragon is still in the air or crashing (not yet lying still), or still on its way into the gatehouse from the
+        /// ground (QuestDragon.CrashHeld: the hit, the shriek, the take-off and the rise, should the walk's cap ever fire
+        /// before the veer): a stage that needs it down waits.
+        /// </summary>
         private bool DragonFalling => dragon != null && (dragon.State == QuestDragonState.WindUp || dragon.State == QuestDragonState.Diving ||
                                                          dragon.State == QuestDragonState.Attacking || dragon.State == QuestDragonState.PullingUp ||
-                                                         dragon.State == QuestDragonState.Crashing || dragon.State == QuestDragonState.Circling);
+                                                         dragon.State == QuestDragonState.Crashing || dragon.State == QuestDragonState.Circling ||
+                                                         dragon.CrashHeld);
 
         /// <summary>The dragon is still in the air before its crash (the dive's walk waits for the crash).</summary>
         private bool DragonBeforeCrash => dragon != null && (dragon.State == QuestDragonState.WindUp || dragon.State == QuestDragonState.Diving ||
@@ -526,8 +531,11 @@ namespace WandQuest
         /// sees the flare in its eyes and the blinded veer from the yard's station, then the camera turns as it hits the
         /// gatehouse. While the answered attack is still live or the dragon is still in the air (winding up: a cast kept
         /// from the circling is judged at the wind-up; diving or veering; circling or climbing when the operator's Enter
-        /// came then), the walk waits. Polled from AfterStage; at most 8 s. The young dragon's walk to the sanctum never
-        /// waits (the crystal does not need the dragon), as in Build 1.
+        /// came then), the walk waits. Polled from AfterStage; at most 8 s. A phase that ends with the dragon on the ground
+        /// right before the portcullis (the fight plan: QuestDragon.Exit.cs) has its own cap: the hit, the shriek, the
+        /// take-off, the rise and the veer take about 7 s, so the walk waits up to QuestDragon.GroundExitHoldSeconds (12 s)
+        /// counted from that exit's start. The young dragon's walk to the sanctum never waits (the crystal does not need
+        /// the dragon), as in Build 1.
         /// </summary>
         private bool WalkWaitsForAttack(QuestStageEntry row, QuestStageEntry nextRow)
         {
@@ -535,7 +543,10 @@ namespace WandQuest
             bool waits = row.kind == QuestStageKind.Attack && dragon != null && nextRow != null && nextRow.station != row.station &&
                          nextRow.usesDragon && (attackLive || DragonBeforeCrash || dragon.CrashHeld);
             float now = Time.unscaledTime;
-            if (!waits || (walkHeldSince >= 0f && now - walkHeldSince > 8f))
+            float limit = dragon != null && dragon.GroundExitSince < float.PositiveInfinity
+                ? dragon.GroundExitSince + QuestDragon.GroundExitHoldSeconds
+                : walkHeldSince + 8f;
+            if (!waits || (walkHeldSince >= 0f && now > limit))
             {
                 if (walkHeldSince >= 0f)
                     Debug.Log(string.Format(CultureInfo.InvariantCulture, "[Quest] the crash has landed: the walk starts ({0:0.0} s held)", now - walkHeldSince));
@@ -550,13 +561,17 @@ namespace WandQuest
             return true;
         }
 
-        /// <summary>Targets of stages this length never plays (the Shades in medium) are hidden, so their stand-ins never show.</summary>
+        /// <summary>
+        /// Targets of stages this length never plays (the Shades in medium, a fight phase the plan switches off) are
+        /// hidden, so their stand-ins never show.
+        /// </summary>
         private void HideOtherTargets()
         {
             foreach (QuestTarget target in level.AllTargets())
             {
                 if (target == null || Array.IndexOf(lengthRun, target.stage) >= 0) continue;
-                if (Array.IndexOf(events.spells.StagesOf(QuestLength.Full), target.stage) < 0) continue;    // not a storyline stage
+                // not a storyline stage (neither the full story's nor a fight phase, which a plan may leave out of both lists)
+                if (Array.IndexOf(events.spells.StagesOf(QuestLength.Full), target.stage) < 0 && Array.IndexOf(QuestFightPlan.Stages, target.stage) < 0) continue;
                 if (target.gameObject.activeSelf) target.gameObject.SetActive(false);
             }
         }

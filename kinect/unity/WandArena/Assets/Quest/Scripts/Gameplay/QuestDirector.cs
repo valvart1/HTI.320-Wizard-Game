@@ -411,19 +411,42 @@ namespace WandQuest
         private void Awake()
         {
             if (events == null) events = QuestEvents.Instance;
-            // -quest-shield: the Shield's gesture for this run only (2.3). A copy of the table, so the asset stays as built.
+            // The run's own copy of the table (made once, when a switch changes it), so the asset stays as built.
+            QuestSpellTable own = null;
+            QuestSpellTable Own()
+            {
+                if (own == null)
+                {
+                    own = Instantiate(events.spells);
+                    events.spells = own;
+                }
+                return own;
+            }
+            // -quest-shield: the Shield's gesture for this run only (2.3).
             string shield = QuestCommandLine.Shield;
             if (events != null && events.spells != null && !string.IsNullOrEmpty(shield))
             {
-                QuestSpellTable copy = Instantiate(events.spells);
+                QuestSpellTable copy = Own();
                 QuestSpellEntry entry = copy.For(QuestSpell.Shield);
                 if (entry != null)
                 {
                     entry.gesture = shield;
                     entry.gestureLabel = shield == "swipe_side" ? "sweep the wand sideways" : "draw a circle";
                 }
-                events.spells = copy;
                 Debug.Log("[Quest] shield " + shield + " for this run (-quest-shield)");
+            }
+            // -quest-fight: the fight plan of this run (QuestFightPlan; the default without it). Applied here, before the
+            // dragon's Awake shuffles the rage (-15) and before any Start reads the rows (the HUD, FX, the music, the box).
+            // An asset that does not hold the plan's fight (another plan, an older asset: fightPlan "", or a preset edited
+            // in code since the scene build: rows compared field by field, QuestStageRows.HoldsFight) gets it on the copy.
+            QuestFightPlan plan = QuestFightPlan.Parse(QuestCommandLine.Fight, out List<string> refused);
+            if (refused.Count > 0)
+                Debug.LogWarning("[Quest] fight spec '" + QuestCommandLine.Fight + "' refused (" + string.Join("; ", refused) + "): the " + plan.name + " plan instead");
+            if (events != null && events.spells != null)
+            {
+                if (!QuestStageRows.HoldsFight(events.spells, plan)) QuestStageRows.ApplyFight(Own(), plan);
+                // One line per run, only when this run's length plays the fight (short's logs stay as they were).
+                if (QuestFightPlan.PlaysFight(events.spells, QuestRun.Next)) Debug.Log(plan.LogLine());
             }
             // One gesture, one spell (decision 48): a table where two spells share a gesture is a stale
             // QuestSpells.asset (before 23 Nov the circle was Levitation and Shield). Said at the start of every run.

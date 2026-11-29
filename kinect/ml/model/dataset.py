@@ -24,6 +24,8 @@ class Stroke:
     def __init__(self, row):
         self.id = row["id"]
         self.session = row["session"]
+        self.session_id = row.get("session_id", "")
+        self.class_session = row.get("class_session", "")   # "" for the first student's three sessions
         self.label = row["label"]
         self.y = CLASSES.index(row["label"])
         self.uncertain = row["uncertain"]
@@ -42,11 +44,32 @@ class Stroke:
         return self.segmenter == "completed" and self.features is not None
 
     @property
+    def person(self):
+        """The person for leave-one-person-out: 'old' for the first student's three sessions, else the class person
+        (class-20261127/p01)."""
+        return self.session_id if self.class_session else "old"
+
+    @property
     def kind(self):
         """What a none stroke is, for the false-spell table: raise, lower, return, adjust, fidget, move, walk_out."""
         if self.label != "none":
             return self.label
         return self.parts.split("+")[0] if self.parts != "return+lower" else "return"
+
+
+def fold_key(stroke, by="session"):
+    """The cross-session fold of a stroke: its session, or with by="person" its person (Stroke.person)."""
+    return stroke.session if by == "session" else stroke.person
+
+
+def fold_name(key, by="session"):
+    """The fold's name, the same in templates/protocol.py, evaluate.py and compare.py."""
+    return f"test session {key}" if by == "session" else f"test person {key}"
+
+
+def fold_keys(strokes, by="session"):
+    """The fold keys in order: sessions by number; with by="person" 'old' first, then the class people."""
+    return sorted({fold_key(s, by) for s in strokes}, key=lambda k: (isinstance(k, str) and k != "old", str(k).zfill(9)))
 
 
 def load(path=DATASET):

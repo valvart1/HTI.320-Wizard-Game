@@ -70,7 +70,7 @@ PS1
 echo "== packing $project_dir"
 cd "$project_dir"
 COPYFILE_DISABLE=1 tar -czf "$tmp/sync.tgz" \
-    --exclude bin --exclude obj --exclude .vs --exclude .DS_Store --exclude .last-push \
+    --exclude bin --exclude obj --exclude .vs --exclude .DS_Store --exclude .last-push --exclude kinect/recordings/class \
     'Start Wizard Game.cmd' kinect/*.md kinect/.gitignore kinect/KinectCheck kinect/src kinect/tools kinect/recordings \
     kinect/unity/KinectWand kinect/unity/WandArena/README.md kinect/unity/WandArena/QUEST-README.md \
     kinect/unity/WandArena/CREDITS.md \

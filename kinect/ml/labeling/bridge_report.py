@@ -12,7 +12,11 @@ Scoring, per record of the dataset (uncertain ones left out):
   none records     a false spell if the bridge cast any spell on it (except the joined spell above);
                    noise: cast_start (announced) and cast_fail sent for a movement that is no spell.
 
-    kinect/ml/.venv/bin/python kinect/ml/labeling/bridge_report.py [--export FILE] [--dataset FILE]
+    kinect/ml/.venv/bin/python kinect/ml/labeling/bridge_report.py [--export FILE ...] [--dataset FILE]
+
+With class people in the dataset: one table per old session, one for all class people together (and a line per
+person), then all. --export takes several files (e.g. the class export work/class/class-YYYYMMDD/segments.jsonl
+and work/segments_raw.jsonl); an export of the --ir-tip strokes goes with data/strokes.irtip.jsonl.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -85,12 +89,12 @@ def tables(records, cast, title):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", default=str(DATASET))
-    ap.add_argument("--export", help="take the bridge_* fields from this segments export instead")
+    ap.add_argument("--export", nargs="+", help="take the bridge_* fields from this segments export instead")
     args = ap.parse_args()
 
     records = read_jsonl(args.dataset)
     if args.export:
-        exported = {(s["file"], s["stroke"]): s for s in read_jsonl(args.export)}
+        exported = {(s["file"], s["stroke"]): s for path in args.export for s in read_jsonl(path)}
         for r in records:
             if r["joined"]:
                 continue
@@ -106,9 +110,21 @@ def main():
                 r["announced"], r["quiet"] = first["announced"], first["quiet"]
 
     cast = outcomes(records)
-    sessions = sorted({r["session"] for r in records})
+    sessions = sorted({r["session"] for r in records if not r.get("class_session")})
     for k in sessions:
         print(tables([r for r in records if r["session"] == k], cast, f"session {k}"), end="\n\n")
+    class_records = [r for r in records if r.get("class_session")]
+    if class_records:
+        people = sorted({r["session_id"] for r in class_records})
+        print(tables(class_records, cast, f"class people ({sum('/' in p for p in people)}, and the empty room)"),
+              end="\n\n")
+        for p in people:
+            mine = [r for r in class_records if r["session_id"] == p and not r["uncertain"]]
+            spells = [r for r in mine if r["label"] != "none"]
+            print(f"- {p}: {sum(cast[r['id']] == r['label'] for r in spells)}/{len(spells)} spells correct, "
+                  f"{sum(bool(cast[r['id']]) for r in mine if r['label'] == 'none')} false spells of "
+                  f"{sum(r['label'] == 'none' for r in mine)}")
+        print()
     print(tables(records, cast, "all sessions"))
 
 

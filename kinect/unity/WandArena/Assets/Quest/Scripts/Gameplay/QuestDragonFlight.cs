@@ -229,10 +229,13 @@ namespace WandQuest
         /// </summary>
         public static Quaternion ClimbRotation(Vector3 tangent, float u, float startYaw) => ClimbRotation(tangent, u, startYaw, false);
 
-        public static Quaternion ClimbRotation(Vector3 tangent, float u, float startYaw, bool flyClip)
+        public static Quaternion ClimbRotation(Vector3 tangent, float u, float startYaw, bool flyClip) => ClimbRotation(tangent, u, u, startYaw, flyClip);
+
+        /// <summary>The climb's rotation with the yaw's turn on its own clock ('yawU'; the pitch follows 'u').</summary>
+        private static Quaternion ClimbRotation(Vector3 tangent, float u, float yawU, float startYaw, bool flyClip)
         {
             Quaternion flying = Facing(tangent, 0f, 30f, startYaw);
-            float yaw = Mathf.LerpAngle(startYaw, flying.eulerAngles.y, Ease((u - 0.05f) / 0.4f));
+            float yaw = Mathf.LerpAngle(startYaw, flying.eulerAngles.y, Ease((yawU - 0.05f) / 0.4f));
             float pitch = Mathf.LerpAngle(flyClip ? 5f : -5f, flying.eulerAngles.x, Ease(u / 0.6f));
             return Quaternion.Euler(pitch, yaw, 0f);
         }
@@ -394,8 +397,9 @@ namespace WandQuest
         /// plunge nearly straight down at the player, pulling up right of the middle; C low on the near right, flying away
         /// from the camera, then wheeling back left and sweeping low and nearly level across the yard to pull up left of the
         /// middle, its wings spread (D and C are the rage's two dives, back to back: one stoops and falls, the other sweeps
-        /// across). A run's dives: A (the
-        /// first dive), B (after the flare), D and C (the rage). B, D and C start off the circle: they are reached by a
+        /// across). The run's order is the fight plan's (QuestFightPlan's variants, the table's diveOrder: Order): the
+        /// classic plan's dives are A (the first dive), B (after the flare), D and C (the rage), DiveVariants' own order;
+        /// the demo's A in the dive phase (B on a retry) and C as the rage's leap. B, D and C start off the circle: they are reached by a
         /// climb back or a leap; from the circle A takes its turn instead. Every bank stays under the rage's prompt banner
         /// (the self test checks it), so the head is never behind the HUD while it asks for the aim.
         /// </summary>
@@ -410,8 +414,41 @@ namespace WandQuest
                               aim = 0.35f, swing = 0.5f, tip = 0.4f, lineUp = 5f, lineUpRise = 0.8f, roll = 30f, pullRight = -1.8f, glide = true },
         };
 
-        /// <summary>The n-th dive's variant (0 = a run's first dive).</summary>
+        /// <summary>The n-th dive's variant (0 = a run's first dive) in DiveVariants' own order (the classic plan's).</summary>
         public static DiveVariant Variant(int n) => DiveVariants[((n % DiveVariants.Length) + DiveVariants.Length) % DiveVariants.Length];
+
+        /// <summary>The n-th dive's variant in 'order' (a fight plan's: Order); DiveVariants' own order when it is empty.</summary>
+        public static DiveVariant Variant(int n, DiveVariant[] order)
+        {
+            if (order == null || order.Length == 0) return Variant(n);
+            return order[((n % order.Length) + order.Length) % order.Length];
+        }
+
+        /// <summary>
+        /// A phase's dives in turn from the table's diveOrder (QuestFightPlan.DiveOrder; 25 Nov 2026, the run's order comes
+        /// from the fight plan): one list "A,B,D,C" for both dive phases (one run-long counter: the classic plan, which is
+        /// DiveVariants' own order), or two "A,B|C,D,A", the dive phase's and the rage's ('rage'). "" or an unknown name
+        /// gives DiveVariants.
+        /// </summary>
+        public static DiveVariant[] Order(string names, bool rage)
+        {
+            if (string.IsNullOrEmpty(names)) return DiveVariants;
+            string[] lists = names.Split('|');
+            string list = rage && lists.Length > 1 ? lists[1] : lists[0];
+            var order = new List<DiveVariant>();
+            foreach (string part in list.Split(','))
+            {
+                string name = part.Trim();
+                if (name.Length == 0) continue;
+                int at = System.Array.FindIndex(DiveVariants, v => string.Equals(v.name, name, System.StringComparison.OrdinalIgnoreCase));
+                if (at < 0) return DiveVariants;
+                order.Add(DiveVariants[at]);
+            }
+            return order.Count > 0 ? order.ToArray() : DiveVariants;
+        }
+
+        /// <summary>The diveOrder gives each dive phase its own list ("A,B|C,D,A"): the rage counts its dives from its own start.</summary>
+        public static bool PerPhase(string names) => !string.IsNullOrEmpty(names) && names.IndexOf('|') >= 0;
 
         /// <summary>The camera's left over the ground, seen from 'eye' toward 'pullUp' (unit).</summary>
         private static Vector3 LeftOf(Vector3 pullUp, Vector3 eye)
@@ -543,6 +580,48 @@ namespace WandQuest
         public static float VeerSeconds(Vector3 from, Vector3 impact)
         {
             return Mathf.Clamp(Vector3.Distance(from, impact) / 15f, 0.9f, 1.6f);
+        }
+
+        /// <summary>
+        /// The rise before a veer from the ground (25 Nov 2026, the fight plan: a phase that ends on the ground right before
+        /// the portcullis; QuestDragon.Exit.cs): from its lift-off point straight up RiseHeight (the pull-up's height above
+        /// the yard: DragonPullUp 10.5 less DragonLand 6.0) and RiseToward metres toward the impact point, in RiseSeconds;
+        /// then the blinded veer from there with RiseEndVelocity, so the yard is crossed in a dive down from about the
+        /// pull-up's height (where the dives' veers have always started), not in a skim. A cubic Hermite with monotone
+        /// handles on each axis (alpha^2 + beta^2 &lt;= 9: vertical 1.47 / 0.49, toward 0.59 / 2.2), so it never dips back
+        /// nor turns away from the gatehouse (the self test samples this path: the 7 m rule, the castle's clearance).
+        /// </summary>
+        public const float RiseHeight = 4.5f, RiseToward = 1.5f, RiseSeconds = 1.1f;
+
+        /// <summary>The unit direction over the ground from 'from' toward 'to' (forward when they stand on one spot).</summary>
+        public static Vector3 FlatToward(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            d.y = 0f;
+            return d.sqrMagnitude > 1e-6f ? d.normalized : Vector3.forward;
+        }
+
+        /// <summary>The rise's end: RiseHeight above 'from' and RiseToward metres toward the impact.</summary>
+        public static Vector3 RisePoint(Vector3 from, Vector3 impact) => from + Vector3.up * RiseHeight + FlatToward(from, impact) * RiseToward;
+
+        /// <summary>The rise's start velocity: straight up at 6 m/s as TakeOff pushes off, a little toward the impact.</summary>
+        public static Vector3 RiseStartVelocity(Vector3 from, Vector3 impact) => Vector3.up * 6f + FlatToward(from, impact) * 0.8f;
+
+        /// <summary>The rise's end velocity (the veer leaves with it): 3 m/s toward the impact, still 2 m/s up.</summary>
+        public static Vector3 RiseEndVelocity(Vector3 from, Vector3 impact) => Vector3.up * 2f + FlatToward(from, impact) * 3f;
+
+        /// <summary>The rise's share (u) before it starts turning from its mark's yaw toward the gatehouse (RiseRotation).</summary>
+        public const float RiseTurnFrom = 0.3f;
+
+        /// <summary>
+        /// Its rotation on the rise (u 0..1; QuestDragon.UpdateRise, and the self test samples the same): the climb's
+        /// (ClimbRotation: the pitch from u), but it keeps facing the way it stood while TakeOff's wings are spread and turns
+        /// toward the gatehouse only over the rise's second half (u about 0.33 to 0.62). Turned earlier, a spread wing comes
+        /// inside the 7 m rule from the nearest stand mark.
+        /// </summary>
+        public static Quaternion RiseRotation(Vector3 tangent, float u, float markYaw, bool flyClip)
+        {
+            return ClimbRotation(tangent, u, Mathf.Clamp01((u - RiseTurnFrom) / (1f - RiseTurnFrom)), markYaw, flyClip);
         }
 
         /// <summary>The velocity it arrives at the impact point with: along its crash facing, falling.</summary>

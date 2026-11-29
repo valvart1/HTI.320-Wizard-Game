@@ -2,11 +2,18 @@
 the agreed evaluation protocol (ml/data/README.md, "Training and evaluating with it").
 
     kinect/ml/.venv/bin/python kinect/ml/templates/protocol.py [--strategy NAME ...] [--quick]
+        [--dataset FILE] [--folds session|person] [--no-loro] [--jobs N]
 
 Folds:
   - leave-one-session-out ("cross-session"): train on all other sessions, test on one, for every session
-    (with sessions 1 and 2 only: train 1 / test 2 and train 2 / test 1)
-  - leave-one-repetition-out (LORO) on the pooled data: one rep_group held out at a time
+    (with sessions 1 and 2 only: train 1 / test 2 and train 2 / test 1). Each class person is one session
+    (labeling/class_common.py), so with class recordings this is also leave one person out for them.
+    --folds person: the first student's three sessions are one fold ("old"), each class person one fold:
+    leave one PERSON out, nobody is ever tested with their own other sessions in training.
+  - leave-one-repetition-out (LORO) on the pooled data: one rep_group held out at a time (slow with the class
+    recordings: thousands of folds; --no-loro)
+With class people the summary also gives the old sessions and the class people separately ("old sessions vs
+class people").
 
 In each fold, only the training strokes are used, for everything:
   1. Templates: the labeled spell strokes of the training fold (whole, or cut to the spell, see
@@ -36,6 +43,7 @@ outcome and the chosen options in ml/work/templates/<strategy>.json.
 import argparse
 import itertools
 import json
+import os
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -110,6 +118,30 @@ STRATEGIES = {
 
 # ---------------------------------------------------------------- data and the template bank
 
+# --folds: "session" = one fold per session (every class person is a session), "person" = the first student's
+# three sessions together in one fold, every class person in one fold.
+FOLDS = "session"
+JOBS = int(os.environ.get("WAND_JOBS", "-1"))  # processes for building the template bank (--jobs)
+
+
+def fold_key(s, by=None):
+    """The fold a stroke belongs to in the cross-session folds (see FOLDS)."""
+    by = by or FOLDS
+    if by == "session":
+        return s["session"]
+    return s["session_id"] if s.get("class_session") else "old"
+
+
+def fold_name(key, by=None):
+    """The fold's name, the same in protocol.py, model/evaluate.py and compare.py."""
+    return f"test session {key}" if (by or FOLDS) == "session" else f"test person {key}"
+
+
+def group_of(s):
+    """'old' for the first student's sessions, 'class' for the class people (the two halves of the report)."""
+    return "class" if s.get("class_session") else "old"
+
+
 def load_strokes():
     strokes = [json.loads(line) for line in open(DATASET, encoding="utf-8")]
     for s in strokes:
@@ -169,10 +201,20 @@ def choose_cuts(strokes, options):
     return chosen
 
 
-def build_bank(strokes, options):
+def kinds_for(strategies):
+    """The spell template kinds the strategies use ("whole", "cut"): the bank only needs those."""
+    return sorted({STRATEGIES[name][1] for name in strategies})
+
+
+def _match_chunk(bank, paths, options):
+    return [matcher.match_stroke(bank, p, options) if p is not None else None for p in paths]
+
+
+def build_bank(strokes, options, kinds=("cut", "whole")):
     """One template bank with every candidate template; a fold uses a subset (a mask).
-    Returns the templates' info and the distance cache of every stroke to every template."""
-    cut_of = choose_cuts(strokes, options)
+    Returns the templates' info and the distance cache of every stroke to every template.
+    kinds: the spell template kinds to make (a strategy with "whole" templates never needs the "cut" ones)."""
+    cut_of = choose_cuts(strokes, options) if "cut" in kinds else {}
     info = []      # per template: kind, gesture, group (rep_group of its stroke, None for built-in), session
     templates = []
     for g, t in matcher.default_templates():
@@ -182,12 +224,12 @@ def build_bank(strokes, options):
         if not s["classified"] or s["uncertain"]:
             continue
         if s["label"] == NONE:
-            kinds = [("neg", (0.0, 0.0))]
+            made = [("neg", (0.0, 0.0))]
         else:
-            kinds = [("whole", (0.0, 0.0)), ("cut", cut_of[s["id"]])]
-        for kind, (a, b) in kinds:
+            made = [(k, c) for k, c in (("whole", (0.0, 0.0)), ("cut", cut_of.get(s["id"]))) if k in kinds]
+        for kind, (a, b) in made:
             info.append({"kind": kind, "gesture": s["label"], "group": s["rep_group"], "session": s["session"],
-                         "id": s["id"], "cut": (a, b), "piece": s["parts"] == "zigzag_piece"})
+                         "id": s["id"], "cut": (a, b), "piece": s["parts"].endswith("_piece")})
             templates.append((s["label"], matcher.make_template(s["path"], a, b)))
 
     bank = matcher.TemplateBank(templates, options)
@@ -196,30 +238,40 @@ def build_bank(strokes, options):
     untilted = np.full_like(elastic, np.inf)
     valid = np.zeros((len(strokes), n_cuts), dtype=bool)
     size = np.zeros(len(strokes))
-    for i, s in enumerate(strokes):
-        if not s["classified"]:
-            continue
-        elastic[i], untilted[i], valid[i] = matcher.match_stroke(bank, s["path"], options)
-        size[i] = matcher.size_of(s["path"])
+    todo = [i for i, s in enumerate(strokes) if s["classified"]]
+    if JOBS == 1 or len(todo) < 200:
+        matches = [matcher.match_stroke(bank, strokes[i]["path"], options) for i in todo]
+    else:
+        # The same arithmetic in several processes (the class recordings make the bank 10-50 times bigger).
+        from joblib import Parallel, delayed
+        jobs = JOBS if JOBS > 0 else (os.cpu_count() or 1)
+        chunks = [todo[k::jobs * 4] for k in range(jobs * 4)]
+        done = Parallel(n_jobs=jobs)(delayed(_match_chunk)(bank, [strokes[i]["path"] for i in c], options) for c in chunks)
+        by_index = {i: m for c, ms in zip(chunks, done) for i, m in zip(c, ms)}
+        matches = [by_index[i] for i in todo]
+    for i, m in zip(todo, matches):
+        elastic[i], untilted[i], valid[i] = m
+        size[i] = matcher.size_of(strokes[i]["path"])
     return info, templates, elastic, untilted, valid, size, cut_of
 
 
-def cached_bank(strokes, options):
-    """build_bank, kept in ml/work/templates/bank.pkl until the dataset or matcher.py changes."""
+def cached_bank(strokes, options, kinds=("cut", "whole")):
+    """build_bank, kept in ml/work/templates/bank.pkl (bank.<dataset>.pkl for another dataset) until the dataset
+    or matcher.py changes. A saved bank with more template kinds than needed is used as it is."""
     import hashlib
     import pickle
     key = hashlib.sha1(b"bank v2" + DATASET.read_bytes() + (Path(__file__).parent / "matcher.py").read_bytes()
                        + repr(sorted(options.__dict__.items())).encode()).hexdigest()
-    path = WORK / "bank.pkl"
+    path = WORK / ("bank.pkl" if DATASET.name == "strokes.jsonl" else f"bank.{DATASET.stem}.pkl")
     if path.exists():
         with open(path, "rb") as f:
             saved = pickle.load(f)
-        if saved["key"] == key:
+        if saved["key"] == key and set(kinds) <= set(saved.get("kinds", ("cut", "whole"))):
             return saved["bank"]
-    bank = build_bank(strokes, options)
+    bank = build_bank(strokes, options, kinds)
     WORK.mkdir(parents=True, exist_ok=True)
     with open(path, "wb") as f:
-        pickle.dump({"key": key, "bank": bank}, f)
+        pickle.dump({"key": key, "bank": bank, "kinds": tuple(sorted(kinds))}, f)
     return bank
 
 
@@ -410,18 +462,19 @@ def final_options(strokes, info, decider, strategy):
 
 
 def sessions_of(strokes):
-    return sorted({s["session"] for s in strokes})
+    """The cross-session folds' keys (sessions; with --folds person: 'old' and the class people), in order."""
+    return sorted({fold_key(s) for s in strokes}, key=lambda k: (isinstance(k, str) and k != "old", str(k).zfill(9)))
 
 
 def cross_session(strokes, info, decider, strategy):
-    """Leave one session out: for every session, train on all the others and test on it."""
+    """Leave one session (--folds person: one person) out: for every one, train on all the others and test on it."""
     outcome, choices = {}, {}
     for test in sessions_of(strokes):
-        train_groups = {s["rep_group"] for s in strokes if s["session"] != test}
-        test_idx = [i for i, s in enumerate(strokes) if s["session"] == test]
+        train_groups = {s["rep_group"] for s in strokes if fold_key(s) != test}
+        test_idx = [i for i, s in enumerate(strokes) if fold_key(s) == test]
         o, choice = run_fold(strokes, info, decider, strategy, train_groups, test_idx)
         outcome.update(o)
-        choices[f"test session {test}"] = choice
+        choices[fold_name(test)] = choice
     return outcome, choices
 
 
@@ -439,13 +492,16 @@ def loro(strokes, info, decider, strategy):
 
 # ---------------------------------------------------------------- tables
 
-def tally(strokes, outcome, sessions=None):
-    """Per gesture: correct / wrong / missed; per none category: false spells / strokes (sessions: None = all)."""
+def tally(strokes, outcome, sessions=None, group=None):
+    """Per gesture: correct / wrong / missed; per none category: false spells / strokes (sessions: fold keys, None
+    = all; group: 'old' or 'class', None = both)."""
     spells = {g: Counter() for g in SPELLS}
     false = defaultdict(lambda: {"n": 0, "false": 0, "ids": []})
     uncertain = []
     for i, s in enumerate(strokes):
-        if sessions is not None and s["session"] not in sessions:
+        if sessions is not None and fold_key(s) not in sessions:
+            continue
+        if group is not None and group_of(s) != group:
             continue
         got = outcome.get(i, "")
         if s["uncertain"]:
@@ -488,8 +544,8 @@ def format_tally(spells, false, uncertain):
     return "\n".join(lines)
 
 
-def summary_row(strokes, outcome, sessions=None):
-    spells, false, _ = tally(strokes, outcome, sessions)
+def summary_row(strokes, outcome, sessions=None, group=None):
+    spells, false, _ = tally(strokes, outcome, sessions, group)
     n = sum(spells[g]["n"] for g in SPELLS)
     correct = sum(spells[g]["correct"] for g in SPELLS)
     wrong = sum(spells[g]["wrong"] for g in SPELLS)
@@ -506,10 +562,13 @@ def swipe_from_rest_flags(strokes, on):
 def result_name(strategy, swipe_from_rest=False):
     """The file name (without .json / .md) of a strategy's results in ml/work/templates."""
     return (strategy.replace("/", "_") + (".all-spell-templates" if ALL_SPELL_TEMPLATES else "")
-            + (".swipe-from-rest" if swipe_from_rest else ""))
+            + (".swipe-from-rest" if swipe_from_rest else "")
+            + (f".{DATASET.stem}" if DATASET.name != "strokes.jsonl" else "")   # e.g. .strokes.irtip
+            + (".person" if FOLDS == "person" else ""))
 
 
 def main():
+    global ALL_SPELL_TEMPLATES, DATASET, FOLDS, JOBS
     parser = argparse.ArgumentParser()
     parser.add_argument("--strategy", nargs="*", default=list(STRATEGIES))
     parser.add_argument("--no-loro", action="store_true", help="only the cross-session folds")
@@ -517,14 +576,21 @@ def main():
     parser.add_argument("--swipe-from-rest", action="store_true", help="as the bridge with --swipe-from-rest")
     parser.add_argument("--all-spell-templates", action="store_true",
                         help="every spell stroke may be a template (ignore make_templates.NO_SPELL_TEMPLATES)")
+    parser.add_argument("--dataset", default=str(DATASET), help="the labeled strokes (default: data/strokes.jsonl)")
+    parser.add_argument("--folds", choices=["session", "person"], default="session",
+                        help="cross-session folds: one per session (default) or one per person (the first student = 'old')")
+    parser.add_argument("--jobs", type=int, default=JOBS, help="processes for building the template bank")
     args = parser.parse_args()
-    global ALL_SPELL_TEMPLATES
     ALL_SPELL_TEMPLATES = args.all_spell_templates
+    DATASET, FOLDS, JOBS = Path(args.dataset), args.folds, args.jobs
+    unknown = [name for name in args.strategy if name not in STRATEGIES]
+    if unknown:
+        parser.error(f"unknown strategy {unknown}; choose from: {', '.join(STRATEGIES)}")
 
     t0 = time.time()
     options = matcher.Options()
     strokes = load_strokes()
-    info, templates, elastic, untilted, valid, size, cut_of = cached_bank(strokes, options)
+    info, templates, elastic, untilted, valid, size, cut_of = cached_bank(strokes, options, kinds_for(args.strategy))
     print(f"template bank: {len(templates)} templates ({time.time() - t0:.0f} s)")
     decider = Decider(info, elastic, untilted, valid, size, options, swipe_from_rest_flags(strokes, args.swipe_from_rest))
     WORK.mkdir(parents=True, exist_ok=True)
@@ -534,13 +600,21 @@ def main():
             print(f"{strategy}: tuned on all strokes: {json.dumps(final_options(strokes, info, decider, strategy))}")
         return
 
+    has_class = any(group_of(s) == "class" for s in strokes)
+    n_groups = len({s["rep_group"] for s in strokes})
+    if not args.no_loro and n_groups > 400:
+        print(f"note: LORO has {n_groups} folds here (slow, especially with a tuned strategy); --no-loro skips it")
+    what = "session" if FOLDS == "session" else "person"
     for strategy in args.strategy:
         t1 = time.time()
         xs, xs_choices = cross_session(strokes, info, decider, strategy)
         print(f"\n=== {strategy}   ({STRATEGIES[strategy]})")
         for k in sessions_of(strokes):
-            print(f"leave out session {k} (train on the others): {summary_row(strokes, xs, (k,))}")
-        print(f"all sessions held out in turn:    {summary_row(strokes, xs)}")
+            print(f"leave out {what} {k} (train on the others): {summary_row(strokes, xs, (k,))}")
+        print(f"all {what}s held out in turn:    {summary_row(strokes, xs)}")
+        if has_class:
+            print(f"   old sessions (first student):  {summary_row(strokes, xs, group='old')}")
+            print(f"   class people:                  {summary_row(strokes, xs, group='class')}")
         for name, c in xs_choices.items():
             print(f"   options {name}: {json.dumps(c)}")
         result = {"strategy": strategy, "cross_session": {strokes[i]["id"]: g for i, g in xs.items()},
@@ -557,11 +631,18 @@ def main():
         with open(WORK / (name + ".json"), "w", encoding="utf-8") as f:
             json.dump(result, f, indent=1)
         tables = [f"# {strategy} {STRATEGIES[strategy]}" + (", --swipe-from-rest" if args.swipe_from_rest else "")
-                  + (", --all-spell-templates" if ALL_SPELL_TEMPLATES else ""), ""]
+                  + (", --all-spell-templates" if ALL_SPELL_TEMPLATES else "")
+                  + (f", {DATASET.name}" if DATASET.name != "strokes.jsonl" else "")
+                  + (", --folds person" if FOLDS == "person" else ""), ""]
         for k in sessions_of(strokes):
-            tables += [f"## Leave session {k} out: train on the other sessions, test on session {k}", "",
+            tables += [f"## Leave {what} {k} out: train on the other {what}s, test on {what} {k}", "",
                        format_tally(*tally(strokes, xs, (k,))), ""]
-        tables += ["## Leave one session out, all sessions together", "", format_tally(*tally(strokes, xs)), ""]
+        if has_class:
+            tables += [f"## Leave one {what} out: the old sessions (first student) together", "",
+                       format_tally(*tally(strokes, xs, group="old")), ""]
+            tables += [f"## Leave one {what} out: the class people together", "",
+                       format_tally(*tally(strokes, xs, group="class")), ""]
+        tables += [f"## Leave one {what} out, all {what}s together", "", format_tally(*tally(strokes, xs)), ""]
         if not args.no_loro:
             folds = len({s["rep_group"] for s in strokes})
             tables += [f"## Leave-one-repetition-out, pooled ({folds} folds)", "", format_tally(*tally(strokes, lo)), ""]

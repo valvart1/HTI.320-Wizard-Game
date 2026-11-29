@@ -1,13 +1,14 @@
-# fake-quest.ps1 - plays the start of the Wizard Quest in FAKE MODE (no WandBridge, no autopilot) the way a
+# fake-quest.ps1 - plays the start of the quest (The Spell of the Crystals) in FAKE MODE (no WandBridge, no autopilot) the way a
 # tester at the keyboard would, to check the fizzles, the hints and the keys. It must run inside the desktop
 # session (it presses keys and moves the mouse), so start it through run-in-desktop.ps1 or Tools/capture-quest.sh --fake.
 # The script: starts WandArena.exe in a 1280x720 window, points the mouse (= the wand) at the lantern, casts
-# the wrong spell (2 = the circle, Shield: the hint says "That was Shield."), two unrecognized gestures (0), the
-# right spell beside the lantern (1 = the thrust, Ignite, off target), then the right spell on it (1); at the code
+# the wrong spell (2 = the circle, Fendoz: the hint says "That was Fendoz."), two unrecognized gestures (0), the
+# right spell beside the lantern (1 = the thrust, Ignira, off target), then the right spell on it (1); at the code
 # door it types the code the log shows on the keyboard's top row (-quest-keypad off: no box keypad); at the chasm
 # it skips the obstacle with the operator's Enter (THE PLAYER DOES IT, 21 Nov 2026: Enter is the operator's skip, N
 # its alias); then F2 to the practice arena and back, and R. Keys since decision 48 (23 Nov 2026, one gesture, one
-# spell): 1 thrust = Ignite, 2 circle = Shield, 3 zigzag = Disintegration, 4 swipe up = Levitation, 0 = no gesture.
+# spell): 1 thrust = Ignira, 2 circle = Fendoz, 3 zigzag = Dissolvo, 4 swipe up = Elevoza, 0 = no gesture (the log
+# keeps the code names: "[Quest] spell Ignite on Lantern").
 # It plays the medium length (-quest-length medium; short is a hidden test mode now, full the default) without the
 # title (-quest-no-title: the title waits for a circle or Enter, and every reload after F2 and R would show it again;
 # the switch holds for the whole process, so each reload starts at the lantern). It saves a window capture after
@@ -142,10 +143,10 @@ try {
     Start-Sleep -Seconds 2
     Shot 'lantern-aimed'
 
-    Press 0x32 '2 (circle = Shield: the wrong spell)'
+    Press 0x32 '2 (circle = Fendoz: the wrong spell)'
     Wait-Log '\[Quest\] fizzle WrongSpell \(circle\) at Lantern' 5 | Out-Null
     Start-Sleep -Milliseconds 700
-    Shot 'wrong-spell-hint'                             # the hint reads "That was Shield."
+    Shot 'wrong-spell-hint'                             # the hint reads "That was Fendoz."
     Start-Sleep -Seconds 4
 
     Press 0x30 '0 (not recognized)'

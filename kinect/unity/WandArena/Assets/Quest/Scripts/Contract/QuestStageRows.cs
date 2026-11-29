@@ -5,7 +5,8 @@ namespace WandQuest
     /// <summary>
     /// The code defaults of the stage table (QUEST-SPEC-ACTS-2-3.md 8.1): the four story spells (one gesture each,
     /// decision 48), every stage row, the enemy rows, the lengths' stage lists, the table-level values, the two
-    /// carries' timing and the Shield's gesture. The scene build writes all of it into
+    /// carries' timing and the Shield's gesture. The dragon fight's five rows are built from the fight plan
+    /// (QuestFightPlan.cs: the one place to change the fight; FightRows). The scene build writes all of it into
     /// Assets/Quest/Settings/QuestSpells.asset on every build, and the self test fails when the asset differs from it. After step 0 this is the one contract file the INTEGRATOR may change:
     /// tuning after a live test is an edit here and a rebuild, with no logic change.
     ///
@@ -59,7 +60,7 @@ namespace WandQuest
         /// </summary>
         public const float WardPerHit = 0.25f, KnockbackSeconds = 2.0f;
 
-        /// <summary>The rage (phase 3): each attack comes this much faster than the one before (times its phase row's timing), never faster than RageMinPace.</summary>
+        /// <summary>The rage (phase 3): each attack comes this much faster than the one before (times its phase row's timing), never faster than RageMinPace (the presets' rage pace: QuestFightPlan).</summary>
         public const float RagePace = 0.88f, RageMinPace = 0.65f;
 
         /// <summary>The keypad's ## (restart): the second key within 2 s (decision 12). The keypad no longer skips (** removed: players touch the box).</summary>
@@ -133,6 +134,9 @@ namespace WandQuest
         /// The four story spells, one gesture each (decision 48, 23 Nov 2026), in their order: Ignite (thrust),
         /// Levitation (swipe up), Disintegration (zigzag), Shield (ShieldGesture). Restoration is retired (no entry).
         /// Levitation sends SHIELD on the basic box; on the wizard box its rune is the rising arrow (SHOW HEAL).
+        /// The names the player sees and hears are the displayName (29 Nov 2026, "The Spell of the Crystals"): Ignira,
+        /// Elevoza, Dissolvo, Fendoz. The QuestSpell values, the log lines ("[Quest] spell Ignite on ...", QuestEvents)
+        /// and the box's commands keep the old names.
         /// </summary>
         public static QuestSpellEntry[] Spells()
         {
@@ -140,23 +144,23 @@ namespace WandQuest
             {
                 new QuestSpellEntry
                 {
-                    spell = QuestSpell.Ignite, gesture = "thrust", displayName = "Ignite", gestureLabel = "thrust the wand forward",
+                    spell = QuestSpell.Ignite, gesture = "thrust", displayName = "Ignira", gestureLabel = "thrust the wand forward",
                     arduinoCommand = "FIRE", showCommand = "SHOW FIRE", tint = new Tint(0xFF, 0x8A, 0x2A, 5f),
                 },
                 new QuestSpellEntry
                 {
-                    spell = QuestSpell.Levitation, gesture = "swipe_up", displayName = "Levitation", gestureLabel = "sweep the wand upward",
+                    spell = QuestSpell.Levitation, gesture = "swipe_up", displayName = "Elevoza", gestureLabel = "sweep the wand upward",
                     arduinoCommand = "SHIELD", showCommand = "SHOW HEAL", tint = new Tint(0x4F, 0xB8, 0xFF, 3.5f),
                 },
                 new QuestSpellEntry
                 {
-                    spell = QuestSpell.Disintegration, gesture = "zigzag", displayName = "Disintegration", gestureLabel = "draw a zigzag downward",
+                    spell = QuestSpell.Disintegration, gesture = "zigzag", displayName = "Dissolvo", gestureLabel = "draw a zigzag downward",
                     arduinoCommand = "LIGHT", showCommand = "SHOW LIGHT", tint = new Tint(0xB9, 0x8C, 0xFF, 5f),
                 },
                 new QuestSpellEntry
                 {
                     // Silver-white: apart from Levitation's blue and the ward's gold.
-                    spell = QuestSpell.Shield, gesture = ShieldGesture, displayName = "Shield",
+                    spell = QuestSpell.Shield, gesture = ShieldGesture, displayName = "Fendoz",
                     gestureLabel = ShieldGesture == "swipe_side" ? "sweep the wand sideways" : "draw a circle",
                     arduinoCommand = "SHIELD", showCommand = "SHOW SHIELD", tint = new Tint(0xEE, 0xF0, 0xF4, 3f),
                 },
@@ -170,7 +174,14 @@ namespace WandQuest
             return new[] { QuestStage.Lantern, QuestStage.Chasm, QuestStage.Barrier, QuestStage.Crystal };
         }
 
-        public static QuestStage[] MediumStages()
+        /// <summary>Medium's stages: the story's, without the fight phases the default plan switches off (QuestFightPlan.Played).</summary>
+        public static QuestStage[] MediumStages() => QuestFightPlan.Default.Played(StoryMedium());
+
+        /// <summary>Full's stages: the story's, without the fight phases the default plan switches off.</summary>
+        public static QuestStage[] FullStages() => QuestFightPlan.Default.Played(StoryFull());
+
+        /// <summary>Medium's whole story (every fight phase); a fight plan takes out the phases it switches off.</summary>
+        private static QuestStage[] StoryMedium()
         {
             return new[]
             {
@@ -180,7 +191,8 @@ namespace WandQuest
             };
         }
 
-        public static QuestStage[] FullStages()
+        /// <summary>Full's whole story (every fight phase).</summary>
+        private static QuestStage[] StoryFull()
         {
             return new[]
             {
@@ -331,76 +343,9 @@ namespace WandQuest
                 Step(QuestSpell.Levitation, "key", "Lift the key off its hook and unlock the gate")).NewHelp(LightHelps);
             gateKey.placedSeconds = KeyPlacedSeconds;   // then ActStarted(3) and the walk into the yard
 
-            // ---- Act III, The Dragon. Phase 3 (the long fight, 22 Nov 2026): every hit is a step, so the fight is about
-            // 16 spells and 2-3 minutes: the fire (3 breaths turned back), the armour (3 plates shattered between 2 fire
-            // slashes), the dive (2 dives blinded), the rage (5 mixed attacks, faster each time) at Station8_Yard, the
-            // portcullis at Station9_Gatehouse. Between the yard's phases the dragon reacts 3.5 s (a breather for the arm;
-            // the next phase's card shows). Its health is the steps' damage (they sum to 1 over the fight); an attack that
-            // lands costs the player's ward WardPerHit; at 0 the ward breaks and the phase restarts (never game over).
-            // Nothing ends a phase but the player's spells or the operator's Enter (it skips the whole phase).
-
-            // Three breaths. Each turned back chokes it (the recoil, GetHit), then it breathes again rest (2.5 s) later;
-            // after the third it is stunned. Unanswered, it breathes again rest after the fire stops.
-            QuestStageEntry dragonFire = Row(QuestStage.DragonFire, 3, QuestStageKind.Attack, 8, 1.0f, 28f,
-                Hit(QuestSpell.Shield, "fire", "Turn its fire back", QuestAttackKind.Breath, 0.06f),
-                Hit(QuestSpell.Shield, "fire", "Turn its fire back", QuestAttackKind.Breath, 0.06f),
-                Hit(QuestSpell.Shield, "fire", "Turn its fire back", QuestAttackKind.Breath, 0.06f))
-                .NewHelp(LightHelps).Attack(1.2f, 2.4f, 2.0f, 2.0f, 2.5f, 7f).Boss();
-            dragonFire.reactSeconds = 3.5f;     // stunned, it shakes it off
-            dragonFire.landsBeforeFireEnds = 0.6f;
-
-            // The armour, now an attack stage: three plates (each Disintegration on its chest shatters a group of the
-            // model's plates), and between them a fire slash each (Swipe: a wing raised, then a crescent of fire flies at
-            // the ward; the Shield throws it back, and it splashes off the armour: no damage). The swipe's wind-up 1.0 s
-            // (1.8 s at the Hint speed), its flight 1.2 s (2.0 s); the rest before a slash 2.0 s. After the last plate it
-            // shrieks and takes to the air (the reaction).
-            QuestStageEntry dragonArmour = Row(QuestStage.DragonArmour, 3, QuestStageKind.Attack, 8, 2.0f, 30f,
-                Hit(QuestSpell.Disintegration, "armour", "Shatter its armour", QuestAttackKind.None, 0.07f),
-                Hit(QuestSpell.Shield, "fire", "Throw its fire slash back", QuestAttackKind.Swipe, 0f),
-                Hit(QuestSpell.Disintegration, "armour", "Shatter its armour", QuestAttackKind.None, 0.07f),
-                Hit(QuestSpell.Shield, "fire", "Throw its fire slash back", QuestAttackKind.Swipe, 0f),
-                Hit(QuestSpell.Disintegration, "armour", "Shatter its last plates", QuestAttackKind.None, 0.07f))
-                .NewHelp(LightHelps).Attack(1.0f, 1.8f, 1.2f, 2.0f, 2.0f, 7f).Boss();
-            dragonArmour.reactSeconds = 3.5f;   // it shrieks and takes to the air
-            dragonArmour.reboundSeconds = 0.5f; // a slash thrown back reaches its chest in this time
-
-            // Two dives. It circles 4 s (a cast in its first 2.5 s is Busy), banks (the wind-up, 1.0 s), dives 3.0 s
-            // (4.5 s); unanswered, it rakes the ward as it pulls up (a ward hit) and dives again after 4 s. The first
-            // flare blinds it: it veers off and climbs back to dive again. After the second it crash-lands in the yard,
-            // wounded (it limps from now on), and the rage follows its reaction.
-            QuestStageEntry dragonDive = Row(QuestStage.DragonDive, 3, QuestStageKind.Attack, 8, 1.0f, 26f,
-                Hit(QuestSpell.Ignite, "dragon", "Blind it as it dives", QuestAttackKind.Dive, 0.09f),
-                Hit(QuestSpell.Ignite, "dragon", "Blind it as it dives", QuestAttackKind.Dive, 0.09f))
-                .NewHelp(LightHelps).Attack(1.0f, 1.0f, 3.0f, 4.5f, 4.0f, 7f).Boss();
-            dragonDive.reactSeconds = 3.5f;     // the hard landing, then it rises in fury
-            dragonDive.circleSeconds = 4f;
-            dragonDive.busyCircleSeconds = 2.5f;
-
-            // The rage: five attacks, the breath, the fire slash and the dive (a leap from the ground) shuffled per run
-            // (QuestDragon.Fight.cs; -quest-rage-order picks one), the last always a dive. Each takes its timing from its
-            // own phase's row, faster each time (RagePace per step, at least RageMinPace; after a miss at the Hint speed).
-            // This row's own rest is the rage's rest between attacks (1.8 s, also faster each time). The last dive's
-            // flare: blinded, it veers into the gatehouse and crashes; the walk to the gatehouse (path 10, 5 s) starts
-            // with Crash (5.0), so its success is 0.1 s and it has no reaction (the next stage is at another station).
-            QuestStageEntry dragonRage = Row(QuestStage.DragonRage, 3, QuestStageKind.Attack, 8, 0.1f, 36f,
-                Hit(QuestSpell.Shield, "fire", "Turn its fire back", QuestAttackKind.Breath, 0.06f),
-                Hit(QuestSpell.Shield, "fire", "Throw its fire slash back", QuestAttackKind.Swipe, 0.06f),
-                Hit(QuestSpell.Ignite, "dragon", "Blind it as it leaps", QuestAttackKind.Dive, 0.06f),
-                Hit(QuestSpell.Shield, "fire", "Turn its fire back", QuestAttackKind.Breath, 0.06f),
-                Hit(QuestSpell.Ignite, "dragon", "Blind it as it leaps", QuestAttackKind.Dive, 0.06f))
-                .NewHelp(LightHelps).Attack(1.2f, 2.4f, 2.0f, 2.0f, 1.8f, 7f).Boss();
-            dragonRage.reactSeconds = 0f;
-            dragonRage.reboundSeconds = 0.5f;
-            dragonRage.circleSeconds = 1.5f;    // a leap: from the top of its climb to the bank
-            dragonRage.busyCircleSeconds = 0f;
-
-            // Disintegration (decision 48): the chain breaks (1.2 s), the portcullis falls (0.5 s), the dragon dies
-            // (Death, 3.6 s): the last of its health. The ring goes on the chain itself ("Put the ring on the chain"): LEVEL's
-            // one holding chain beside the arch, which carries the Portcullis target's aim point.
-            QuestStageEntry portcullis = Row(QuestStage.DragonPortcullis, 3, QuestStageKind.Single, 9, 5.3f, 27f,
-                Hit(QuestSpell.Disintegration, "chain", "Break the chain that holds the portcullis", QuestAttackKind.None, 0.13f)).NewHelp(LightHelps).Boss();
-            portcullis.portcullisRestHeight = 2.2f;
-            portcullis.heaveSeconds = 6f;
+            // ---- Act III, The Dragon: the fight's five rows come from the fight plan (QuestFightPlan: the one place to
+            // change the fight; FightRows below builds them, the attacks' timing and the texts are there).
+            QuestStageEntry[] fight = FightRows(QuestFightPlan.Default);
 
             QuestStageEntry caveShades = Row(QuestStage.CaveShades, 3, QuestStageKind.Steps, 10, 1.2f, 30f,
                 Step(QuestSpell.Ignite, "Shade", "Burn the Shades", QuestAttackKind.None, QuestEnemyKind.Shade, 18f),
@@ -429,8 +374,175 @@ namespace WandQuest
             return new[]
             {
                 lantern, chasm, barrier, crystal, codeDoor, corridorDragon, gateShades, gateKey,
-                dragonFire, dragonArmour, dragonDive, dragonRage, portcullis, caveShades, finalCrystal,
+                fight[0], fight[1], fight[2], fight[3], fight[4], caveShades, finalCrystal,
             };
+        }
+
+        // ------------------------------------------------------------------ the fight's rows (from QuestFightPlan)
+
+        /// <summary>
+        /// The fight's five rows from a plan (always five, also for a phase that is off: the rage borrows the breath's,
+        /// the slash's and the dive's timing from the Fire, Armour and Dive rows (QuestDragon.AttackRow), FX caches the
+        /// rows by stage, and the level checks the dive's anchors). Each step is one of the plan's letters, its damage
+        /// the plan's share (the played phases' steps sum to 1). Every hit is a step; an attack that lands costs the
+        /// player's ward WardPerHit, at 0 the ward breaks and the phase restarts (never game over). Nothing ends a phase
+        /// but the player's spells or the operator's Enter (it skips the whole phase). The phases' end moves follow the
+        /// next phase played (QuestFightPlan.ExitBefore; QuestDragon.Exit.cs).
+        /// </summary>
+        public static QuestStageEntry[] FightRows(QuestFightPlan plan)
+        {
+            if (plan == null) plan = QuestFightPlan.Default;
+            var rows = new QuestStageEntry[QuestFightPlan.Stages.Length];
+            for (int i = 0; i < rows.Length; i++) rows[i] = FightRow(plan, QuestFightPlan.Stages[i]);
+            return rows;
+        }
+
+        private static QuestStageEntry FightRow(QuestFightPlan plan, QuestStage stage)
+        {
+            QuestFightPhase phase = plan.Phase(stage) ?? new QuestFightPhase { stage = stage, on = false };
+            var steps = new QuestStepEntry[phase.Count];
+            int plates = phase.Plates, plate = 0;
+            for (int i = 0; i < steps.Length; i++)
+            {
+                float damage = plan.Share(stage, i);
+                switch (phase.Move(i))
+                {
+                    case QuestFightMove.Breath:
+                        steps[i] = Hit(QuestSpell.Shield, "fire", "Turn its fire back", QuestAttackKind.Breath, damage);
+                        break;
+                    case QuestFightMove.Slash:
+                        // A wing raised, then a crescent of fire flies at the ward; the Shield throws it back (on the
+                        // armour it splashes off: its weight there is 0).
+                        steps[i] = Hit(QuestSpell.Shield, "fire", "Throw its fire slash back", QuestAttackKind.Swipe, damage);
+                        break;
+                    case QuestFightMove.Plate:
+                        // Disintegration on its chest shatters the next group of the model's plates (FX: groups = plate steps).
+                        plate++;
+                        steps[i] = Hit(QuestSpell.Disintegration, "armour", plates >= 2 && plate == plates ? "Shatter its last plates" : "Shatter its armour",
+                                       QuestAttackKind.None, damage);
+                        break;
+                    case QuestFightMove.Dive:
+                        steps[i] = Hit(QuestSpell.Ignite, "dragon", stage == QuestStage.DragonRage ? "Blind it as it leaps" : "Blind it as it dives",
+                                       QuestAttackKind.Dive, damage);
+                        break;
+                    default:
+                        steps[i] = Hit(QuestSpell.Disintegration, "chain", "Break the chain that holds the portcullis", QuestAttackKind.None, damage);
+                        break;
+                }
+            }
+            QuestStageEntry row;
+            switch (stage)
+            {
+                case QuestStage.DragonFire:
+                    // The breaths. Each turned back chokes it (the recoil, GetHit), then it breathes again rest (2.5 s)
+                    // later. Unanswered, it breathes again rest after the fire stops; its flames reach the ward 0.6 s
+                    // before the fire stops.
+                    row = Row(stage, 3, QuestStageKind.Attack, 8, 1.0f, phase.liveSeconds, steps)
+                        .NewHelp(LightHelps).Attack(1.2f, 2.4f, 2.0f, 2.0f, phase.rest, 7f).Boss();
+                    row.landsBeforeFireEnds = 0.6f;
+                    break;
+                case QuestStage.DragonArmour:
+                    // The plates (each Disintegration on its chest shatters a group of the model's plates), and between
+                    // them its fire slashes (Swipe): the swipe's wind-up 1.0 s (1.8 s at the Hint speed), its flight
+                    // 1.2 s (2.0 s), thrown back to its chest in reboundSeconds. Its last plates shatter and it shrieks.
+                    row = Row(stage, 3, QuestStageKind.Attack, 8, 2.0f, phase.liveSeconds, steps)
+                        .NewHelp(LightHelps).Attack(1.0f, 1.8f, 1.2f, 2.0f, phase.rest, 7f).Boss();
+                    row.reboundSeconds = 0.5f; // a slash thrown back reaches its chest in this time
+                    break;
+                case QuestStage.DragonDive:
+                    // The dives. It circles 4 s (a cast in its first 2.5 s is Busy), banks (the wind-up, 1.0 s), dives
+                    // 3.0 s (4.5 s); unanswered, it rakes the ward as it pulls up (a ward hit) and dives again rest (4 s)
+                    // after. A flare that does not end the phase blinds it: it veers off and climbs back to dive again.
+                    row = Row(stage, 3, QuestStageKind.Attack, 8, 1.0f, phase.liveSeconds, steps)
+                        .NewHelp(LightHelps).Attack(1.0f, 1.0f, 3.0f, 4.5f, phase.rest, 7f).Boss();
+                    row.circleSeconds = 4f;
+                    row.busyCircleSeconds = 2.5f;
+                    break;
+                case QuestStage.DragonRage:
+                    // The rage: the breath, the fire slash and the dive (a leap from the ground) in the plan's order,
+                    // shuffled once per run when the plan says so (QuestDragon.Fight.cs; -quest-rage-order picks one).
+                    // Each takes its timing from its own phase's row, faster each time (the plan's pace: perStep per
+                    // step, at least paceMin; after a miss at the Hint speed). This row's own rest is the rage's rest
+                    // between attacks (also faster each time). A leap: from the top of its climb to the bank 1.5 s.
+                    row = Row(stage, 3, QuestStageKind.Attack, 8, 1.0f, phase.liveSeconds, steps)
+                        .NewHelp(LightHelps).Attack(1.2f, 2.4f, 2.0f, 2.0f, phase.rest, 7f).Boss();
+                    row.reboundSeconds = 0.5f;
+                    row.circleSeconds = 1.5f;
+                    row.busyCircleSeconds = 0f;
+                    break;
+                default:
+                    // Disintegration (decision 48): the chain breaks (1.2 s), the portcullis falls (0.5 s), the dragon dies
+                    // (Death, 3.6 s): the last of its health. The ring goes on the chain itself ("Put the ring on the
+                    // chain"): LEVEL's one holding chain beside the arch, which carries the Portcullis target's aim point.
+                    row = Row(QuestStage.DragonPortcullis, 3, QuestStageKind.Single, 9, 5.3f, phase.liveSeconds, steps).NewHelp(LightHelps).Boss();
+                    row.portcullisRestHeight = 2.2f;
+                    row.heaveSeconds = 6f;
+                    break;
+            }
+            if (stage != QuestStage.DragonPortcullis)
+            {
+                // Between two yard phases the dragon reacts (stunned, shrieking, taking off, crash-landing: the next
+                // phase's card shows). Before the portcullis there is no reaction: the walk to the gatehouse (path 10,
+                // 5 s) starts with its crash (5.0), so the success is 0.1 s.
+                if (plan.NextPlayed(stage) == QuestStage.DragonPortcullis)
+                {
+                    row.successSeconds = 0.1f;
+                    row.reactSeconds = 0f;
+                }
+                else row.reactSeconds = plan.reactSeconds;
+            }
+            row.pacePerStep = phase.pacePerStep;
+            row.paceMin = phase.paceMin;
+            row.shuffle = phase.shuffle;
+            return row;
+        }
+
+        /// <summary>
+        /// Puts a plan's fight into a table (the director, on the run's own copy, for -quest-fight or an asset built from
+        /// another plan): its five rows replace the table's by stage, medium's and full's lists lose the phases it switches
+        /// off (short is untouched), and the table's fightPlan and diveOrder say which plan it is.
+        /// </summary>
+        public static void ApplyFight(QuestSpellTable table, QuestFightPlan plan)
+        {
+            if (table == null || plan == null) return;
+            var list = new System.Collections.Generic.List<QuestStageEntry>(table.stages ?? new QuestStageEntry[0]);
+            foreach (QuestStageEntry row in FightRows(plan))
+            {
+                int at = list.FindIndex(r => r != null && r.stage == row.stage);
+                if (at >= 0) list[at] = row;
+                else list.Add(row);
+            }
+            table.stages = list.ToArray();
+            table.mediumStages = plan.Played(StoryMedium());
+            table.fullStages = plan.Played(StoryFull());
+            table.diveOrder = plan.DiveOrder;
+            table.fightPlan = plan.ToSpec();
+        }
+
+        /// <summary>
+        /// The table already holds the plan's fight (the director skips ApplyFight then): its spec and dive order, medium's
+        /// and full's lists, and its five rows field by field (JsonUtility, as the self test compares the asset with the
+        /// code). So a preset edit the spec does not show (a weight, a rest, a planned time, a text) is caught at boot too,
+        /// and a player built from an older asset still plays the plan in force.
+        /// </summary>
+        public static bool HoldsFight(QuestSpellTable table, QuestFightPlan plan)
+        {
+            if (table == null || plan == null) return false;
+            if (table.fightPlan != plan.ToSpec() || table.diveOrder != plan.DiveOrder) return false;
+            if (!SameStages(table.mediumStages, plan.Played(StoryMedium())) || !SameStages(table.fullStages, plan.Played(StoryFull()))) return false;
+            foreach (QuestStageEntry row in FightRows(plan))
+            {
+                QuestStageEntry held = table.Stage(row.stage);
+                if (held == null || UnityEngine.JsonUtility.ToJson(held) != UnityEngine.JsonUtility.ToJson(row)) return false;
+            }
+            return true;
+        }
+
+        private static bool SameStages(QuestStage[] a, QuestStage[] b)
+        {
+            if (a == null || b == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
         }
 
         // ------------------------------------------------------------------ the enemies (5.7)
@@ -450,8 +562,9 @@ namespace WandQuest
 
         /// <summary>
         /// Writes the spells, the stage rows, the enemy rows, the lists and the table-level values into a table (the
-        /// scene build, every time). The spells are code-owned since 23 Nov (decision 48): an asset with the old
-        /// spells (Levitation on the circle, Restoration) is rewritten, never kept.
+        /// scene build, every time), the fight from the default plan (QuestFightPlan.Default; its spec and dive order
+        /// too, so the director knows the asset's plan). The spells are code-owned since 23 Nov (decision 48): an asset
+        /// with the old spells (Levitation on the circle, Restoration) is rewritten, never kept.
         /// </summary>
         public static void ApplyTo(QuestSpellTable table)
         {
@@ -461,6 +574,9 @@ namespace WandQuest
             table.shortStages = ShortStages();
             table.mediumStages = MediumStages();
             table.fullStages = FullStages();
+            QuestFightPlan plan = QuestFightPlan.Default;
+            table.fightPlan = plan.ToSpec();
+            table.diveOrder = plan.DiveOrder;
             table.budgetBehindSeconds = BudgetBehindSeconds;
             table.budgetMisses = BudgetMisses;
             table.budgetHelpFactor = BudgetHelpFactor;

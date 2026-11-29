@@ -3,10 +3,31 @@ recording's strokes as PNGs: front view (x-y, as the player draws on the screen)
 top view (x-z). Used to label the strokes by looking at them.
 
     ml/.venv/bin/python ml/labeling/inspect_strokes.py [--plot] [--file circle_162804.rec] [--input FILE]
+        [--proposal PROPOSAL.tsv] [--out DIR]
+
+Class recordings (file names like class-20261127/p01/circle.rec): --file also takes the end of the name
+(p01/circle.rec, or p01/ for one person); --proposal shows propose_labels.py's proposal in the table and in
+the plot titles ('?' = to look at); the plots go next to the export (plots/) unless --out says otherwise.
 """
 import argparse
+import csv
+from pathlib import Path
 
 from strokes_common import RAW_EXPORT, ML_DIR, read_jsonl, summary, tracked_points
+
+PROPOSAL = {}  # (file, stroke) -> proposal row, from --proposal
+
+
+def proposal_text(s, short=False):
+    row = PROPOSAL.get((s["file"], s["stroke"]))
+    if row is None:
+        return ""
+    text = f"{row['parts']}{' ?' if row['check'] == '?' else ''}"
+    if row["split"]:
+        text += f" [{row['split']}]"
+    if row["why"] and not short:
+        text += f"  ({row['why']})"
+    return text
 
 
 def number(s):
@@ -32,6 +53,8 @@ def print_table(strokes):
         if s["bridge_reason"]:
             bridge += " " + s["bridge_reason"]
         label = f"  [{s['label']}{'?' if s.get('uncertain') else ''}]" if "label" in s else ""
+        if PROPOSAL:
+            label += "  " + proposal_text(s)
         if m is None:
             print(f"{number(s):>3s} {s['start']:6.2f} {s['end']:6.2f} {s['end'] - s['start']:4.2f} {gap:4.1f}  {seg:18s} {bridge:21s} (no tracked frames){label}")
             continue
@@ -45,8 +68,9 @@ def print_table(strokes):
 def stroke_title(s):
     label = f" label={s['label']}{'?' if s.get('uncertain') else ''}" if "label" in s else ""
     quiet = f"/{s['quiet']}" if s["quiet"] else ""
+    proposal = f"\nproposed: {proposal_text(s, short=True)}" if PROPOSAL else ""
     return (f"#{number(s)} {s['start']:.1f}-{s['end']:.1f}s {s['segmenter']}{quiet}\n"
-            f"{s['bridge']}:{s['bridge_gesture']} {s['bridge_confidence']:.2f}{label}")
+            f"{s['bridge']}:{s['bridge_gesture']} {s['bridge_confidence']:.2f}{label}{proposal}")
 
 
 def plot_file(strokes, out_dir, per_image=6):
@@ -56,7 +80,7 @@ def plot_file(strokes, out_dir, per_image=6):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    name = strokes[0]["file"].rsplit(".", 1)[0]
+    name = strokes[0]["file"].rsplit(".", 1)[0].replace("/", "_")  # class-20261127/p01/circle -> class-20261127_p01_circle
     paths = []
 
     # Overview: the tip over time, stroke by stroke (the wand is still between strokes).
@@ -121,15 +145,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--input", default=str(RAW_EXPORT), help="segments export or labeled dataset (JSON lines)")
     parser.add_argument("--file", help="only this recording, e.g. circle_162804.rec")
-    parser.add_argument("--plot", action="store_true", help="also write PNGs to ml/work/plots/")
+    parser.add_argument("--plot", action="store_true", help="also write PNGs to ml/work/plots/ (class: plots/ next to the export)")
+    parser.add_argument("--proposal", help="propose_labels.py's proposal (TSV): shown in the table and the plot titles")
+    parser.add_argument("--out", help="folder for the PNGs")
     args = parser.parse_args()
 
     strokes = read_jsonl(args.input)
     if args.file:
-        strokes = [s for s in strokes if s["file"] == args.file]
+        strokes = [s for s in strokes if s["file"] == args.file or (s["file"].endswith(args.file) and "/" in s["file"]
+                   and s["file"][len(s["file"]) - len(args.file) - 1] == "/")
+                   or (args.file.endswith("/") and "/" + args.file in "/" + s["file"])]
+    if args.proposal:
+        with open(args.proposal, encoding="utf-8") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                PROPOSAL[(row["file"], int(row["stroke"]))] = row
     print_table(strokes)
     if args.plot:
-        out_dir = ML_DIR / "work" / "plots"
+        if args.out:
+            out_dir = Path(args.out)
+        elif any("/" in s["file"] for s in strokes):
+            out_dir = Path(args.input).resolve().parent / "plots"
+        else:
+            out_dir = ML_DIR / "work" / "plots"
         out_dir.mkdir(parents=True, exist_ok=True)
         for file in dict.fromkeys(s["file"] for s in strokes):
             for path in plot_file([s for s in strokes if s["file"] == file], out_dir):

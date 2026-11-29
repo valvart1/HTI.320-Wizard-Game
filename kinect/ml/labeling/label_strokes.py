@@ -20,12 +20,29 @@ The script also checks every reviewed label against simple shape rules (proposed
 the stroke's start time, so a re-export with different stroke boundaries cannot silently get the old
 labels: it stops and names the strokes to review again.
 
-    ml/.venv/bin/python ml/labeling/label_strokes.py [INPUT]   (default INPUT: ml/work/segments_raw.jsonl)
+    ml/.venv/bin/python ml/labeling/label_strokes.py [INPUT ...] [--variant irtip] [--skip-unreviewed] [--out FILE]
+    (default INPUT: ml/work/segments_raw.jsonl and the class exports that have a reviewed table, see below)
+
+The class recordings (27 Nov 2026 and later, class_common.py): their strokes come from
+export_class_segments.sh (ml/work/class/class-YYYYMMDD/segments.jsonl), are proposed by propose_labels.py and
+reviewed into data/reviewed/class-YYYYMMDD.tsv (one row per stroke: file, stroke, start, end, parts, uncertain,
+split, note; pieces of one spell share a split tag). That table is the class sessions' REVIEWED + SPLIT_SPELLS.
+Each class person is one session (class_common.session_number: class-20261127/p01 -> 112701); their records also
+get person, class_session, take, variant, hand, wand, ir_mode and export. Without class tables the output is exactly
+the dataset of the first three sessions.
+  --variant irtip    the class strokes of the --ir-tip export (segments.irtip.jsonl, reviewed tables
+                     *.irtip.tsv) with the first three sessions as usual -> data/strokes.irtip.jsonl
+  --skip-unreviewed  leave out class recordings that have no reviewed rows yet (default: stop)
 """
+import argparse
+import csv
 import json
 import sys
 from collections import Counter, defaultdict
+from pathlib import Path
 
+from class_common import LABELED_GESTURES, is_class_file, person_of_file
+from class_common import session_number as class_session_number
 from strokes_common import ML_DIR, RAW_EXPORT, read_jsonl, session_of, summary, tracked_points
 
 SPELLS = ("thrust", "circle", "zigzag", "swipe_up")
@@ -40,8 +57,15 @@ SESSIONS = {
 }
 
 
+REVIEWED_DIR = ML_DIR / "data" / "reviewed"   # the class sessions' reviewed tables (propose_labels.py --accept)
+CLASS_WORK = ML_DIR / "work" / "class"         # the class exports (export_class_segments.sh)
+CLASS_FIELDS = ["person", "class_session", "take", "variant", "hand", "wand", "ir_mode", "export"]
+
+
 def session_number(file):
-    """The session number of a recording, from the time stamp in its name."""
+    """The session number of a recording, from the time stamp in its name (a class person: class_common)."""
+    if is_class_file(file):
+        return class_session_number(*person_of_file(file))
     stamp = session_of(file)
     if stamp not in SESSIONS:
         raise SystemExit(f"{file}: unknown session '{stamp}'; add it to SESSIONS in label_strokes.py")
@@ -429,9 +453,10 @@ def with_joined_records(strokes, split_spells):
     after = {}
     for numbers in split_spells:
         pieces = [by_number[n] for n in numbers]
-        bad = [p["stroke"] for p in pieces if p["parts"] != "zigzag_piece" or p["segmenter"] != "completed"]
+        bad = [p["stroke"] for p in pieces if not p["parts"].endswith("_piece") or p["segmenter"] != "completed"]
         if bad:
-            raise SystemExit(f"{strokes[0]['file']}: SPLIT_SPELLS lists strokes {bad}, which are no completed zigzag pieces")
+            raise SystemExit(f"{strokes[0]['file']}: SPLIT_SPELLS lists strokes {bad}, which are no completed pieces "
+                             "(parts zigzag_piece or another <spell>_piece)")
         after[numbers[-1]] = joined_record(pieces, strokes[0]["recording_label"])
     out = []
     for s in strokes:
@@ -472,18 +497,103 @@ def rep_groups(strokes):
     return groups
 
 
+def load_class_reviewed(variant):
+    """The class sessions' reviewed tables: {file: [(start, parts, uncertain, note), ...]} in stroke order (as
+    REVIEWED), {file: [(piece stroke numbers), ...]} (as SPLIT_SPELLS) and {session: table path}."""
+    reviewed, splits, tables = {}, {}, {}
+    if not REVIEWED_DIR.is_dir():
+        return reviewed, splits, tables
+    for path in sorted(REVIEWED_DIR.glob("class-*.tsv")):
+        if path.name.endswith(".irtip.tsv") != (variant == "irtip"):
+            continue
+        rows = defaultdict(list)
+        with open(path, encoding="utf-8") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                rows[row["file"]].append(row)
+        for file, mine in rows.items():
+            mine.sort(key=lambda r: int(r["stroke"]))
+            numbers = [int(r["stroke"]) for r in mine]
+            if numbers != list(range(len(mine))):
+                raise SystemExit(f"{path}: {file} has strokes {numbers}; every stroke 0, 1, 2 ... needs one row")
+            reviewed[file] = [(float(r["start"]), r["parts"], r["uncertain"].strip() == "1", r["note"]) for r in mine]
+            groups = defaultdict(list)
+            for r in mine:
+                if r["split"].strip():
+                    groups[r["split"].strip()].append(int(r["stroke"]))
+            if groups:
+                splits[file] = sorted(tuple(g) for g in groups.values())
+            tables[file.split("/")[0]] = path
+    return reviewed, splits, tables
+
+
+def default_inputs(variant, class_tables):
+    """The real recordings' export and the export of every class session that has a reviewed table."""
+    inputs = [RAW_EXPORT]
+    name = "segments.irtip.jsonl" if variant == "irtip" else "segments.jsonl"
+    for session, table in sorted(class_tables.items()):
+        export = CLASS_WORK / session / name
+        if not export.exists():
+            raise SystemExit(f"{table} is reviewed, but its export {export} is missing: run "
+                             "labeling/export_class_segments.sh, or relabel from the dataset (label_strokes.py "
+                             "data/strokes.jsonl, which holds every exported field)")
+        inputs.append(export)
+    return inputs
+
+
+def class_fields(s):
+    """The class metadata of a stroke (from the export; from the file name where the export has none)."""
+    session, person = person_of_file(s["file"])
+    fields = {k: s.get(k, "") for k in CLASS_FIELDS}
+    fields["person"] = fields["person"] or person
+    fields["class_session"] = fields["class_session"] or session
+    return fields
+
+
 def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("inputs", nargs="*", help="exports or the dataset itself (default: see above)")
+    ap.add_argument("--variant", choices=["default", "irtip"], default="default",
+                    help="irtip: the class strokes of the --ir-tip export and its reviewed tables")
+    ap.add_argument("--skip-unreviewed", action="store_true", help="leave out class recordings without reviewed rows")
+    ap.add_argument("--out", help="default: data/strokes.jsonl (--variant irtip: data/strokes.irtip.jsonl)")
+    args = ap.parse_args()
+    output = OUTPUT if not args.out and args.variant == "default" else (
+        OUTPUT.with_name("strokes.irtip.jsonl") if not args.out else Path(args.out))
+
+    class_reviewed, class_splits, class_tables = load_class_reviewed(args.variant)
+    inputs = args.inputs or default_inputs(args.variant, class_tables)
     # The dataset holds every field of the export too, so it can be relabeled without the laptop:
     # label_strokes.py ml/data/strokes.jsonl (its joined records are made again from the pieces).
-    raw = [s for s in read_jsonl(sys.argv[1] if len(sys.argv) > 1 else RAW_EXPORT) if not s.get("joined")]
+    raw = []
+    seen = set()
+    for path in inputs:
+        for s in read_jsonl(path):
+            if s.get("joined"):
+                continue
+            key = (s["file"], s["stroke"])
+            if key in seen:
+                raise SystemExit(f"{s['file']} stroke {s['stroke']} is in two inputs; give each export once")
+            seen.add(key)
+            raw.append(s)
     by_file = defaultdict(list)
     for s in raw:
         by_file[s["file"]].append(s)
+    in_inputs = {f.split("/")[0] for f in by_file if is_class_file(f)}
+    for session in sorted(set(class_tables) - in_inputs):
+        print(f"note: {class_tables[session]} is not used: none of the inputs holds {session}")
+    class_reviewed = {f: rows for f, rows in class_reviewed.items() if f.split("/")[0] in in_inputs}
+    reviewed_all = dict(REVIEWED, **class_reviewed)
+    splits_all = dict(SPLIT_SPELLS, **class_splits)
 
-    problems = []
-    for file in sorted(set(by_file) | set(REVIEWED)):
+    problems, skipped = [], []
+    for file in sorted(set(by_file) | set(reviewed_all)):
         exported = by_file.get(file, [])
-        reviewed = REVIEWED.get(file)
+        reviewed = reviewed_all.get(file)
+        if reviewed is None and is_class_file(file) and (
+                args.skip_unreviewed or exported[0]["recording_label"] not in LABELED_GESTURES):
+            skipped.append(file)
+            del by_file[file]
+            continue
         if reviewed is None:
             problems.append(f"{file}: not reviewed yet ({len(exported)} strokes)")
             continue
@@ -494,16 +604,22 @@ def main():
             if abs(s["start"] - start) > START_TOLERANCE:
                 problems.append(f"{file} stroke {s['stroke']}: starts at {s['start']:.2f} s, reviewed one at {start:.2f} s")
             s["parts"], s["uncertain"], s["note"] = parts, uncertain, note
-            s["label"] = label_from_parts(parts, s["recording_label"])
+            try:
+                s["label"] = label_from_parts(parts, s["recording_label"])
+            except ValueError as e:
+                problems.append(f"{file} stroke {s['stroke']}: {e}")
     if problems:
         print("The export does not match the reviewed labels; look at these strokes again (inspect_strokes.py --plot):")
         for p in problems:
             print("  " + p)
         sys.exit(1)
+    if skipped:
+        print(f"left out (no reviewed rows, or a take without labels such as play): {len(skipped)} recordings: "
+              + ", ".join(skipped))
 
     records = []
-    for file in sorted(by_file):
-        strokes = with_joined_records(by_file[file], SPLIT_SPELLS.get(file, []))
+    for file in sorted(by_file, key=lambda f: (is_class_file(f), f)):
+        strokes = with_joined_records(by_file[file], splits_all.get(file, []))
         records += [(s, group) for s, group in zip(strokes, rep_groups(strokes))]
 
     for s, _ in records:
@@ -512,16 +628,17 @@ def main():
                   f"{'+'.join(map(str, s['joined'])) if s.get('joined') else s['stroke']} "
                   f"({s['start']:.2f} s, parts {s['parts']}), the review says '{s['label']}'")
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with open(OUTPUT, "w", encoding="utf-8", newline="\n") as out:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with open(output, "w", encoding="utf-8", newline="\n") as out:
         for s, group in records:
             name = s["file"].rsplit(".", 1)[0]
             joined = s.get("joined", [])
+            is_class = is_class_file(s["file"])
             record = {
                 "id": f"{name}/{'+'.join(map(str, joined))}" if joined else f"{name}/{s['stroke']}",
                 "file": s["file"],
                 "session": session_number(s["file"]),
-                "session_id": session_of(s["file"]),
+                "session_id": "/".join(p for p in person_of_file(s["file"]) if p) if is_class else session_of(s["file"]),
                 "recording_label": s["recording_label"],
                 "stroke": s["stroke"],
                 "joined": joined,
@@ -540,34 +657,50 @@ def main():
                 "bridge_confidence": s["bridge_confidence"],
                 "bridge_reason": s["bridge_reason"],
                 "bridge_joined": s.get("bridge_joined", 1),
-                "frames": s["frames"],
             }
+            if is_class:
+                record.update(class_fields(s))
+            record["frames"] = s["frames"]
             out.write(json.dumps(record, separators=(",", ":")) + "\n")
-    print(f"wrote {len(records)} records to {OUTPUT}")
-    print_counts([json.loads(line) for line in open(OUTPUT, encoding="utf-8")])
+    print(f"wrote {len(records)} records to {output}")
+    print_counts([json.loads(line) for line in open(output, encoding="utf-8")])
 
 
 def print_counts(records):
-    sessions = sorted({r["session"] for r in records})
-    columns = [(f"session {k}", k) for k in sessions] + [("total", None)]
+    sessions = sorted({r["session"] for r in records if not r.get("class_session")})
+    class_sessions = {r["session"] for r in records if r.get("class_session")}
+    columns = [(f"session {k}", {k}) for k in sessions]
+    if class_sessions:
+        people = len({r["session_id"] for r in records if r.get("class_session") and r.get("person")})
+        columns.append((f"class ({people} p.)", class_sessions))
+    columns.append(("total", None))
     labels = list(SPELLS) + ["none"]
     print("\nrecords per label and session (uncertain ones in brackets; joined records of split spells in the spells):")
     print(f"{'label':10s} " + " ".join(f"{name:>10s}" for name, _ in columns))
     for label in labels:
         row = []
         for _, session in columns:
-            chosen = [r for r in records if r["label"] == label and (session is None or r["session"] == session)]
+            chosen = [r for r in records if r["label"] == label and (session is None or r["session"] in session)]
             unsure = sum(1 for r in chosen if r["uncertain"])
             joined = sum(1 for r in chosen if r["joined"])
             row.append(f"{len(chosen)}" + (f" ({unsure})" if unsure else "") + (f" [{joined}j]" if joined else ""))
         print(f"{label:10s} " + " ".join(f"{cell:>10s}" for cell in row))
-    print(f"{'all':10s} " + " ".join(f"{sum(session is None or r['session'] == session for r in records):>10d}"
+    print(f"{'all':10s} " + " ".join(f"{sum(session is None or r['session'] in session for r in records):>10d}"
                                      for _, session in columns))
 
     print("\nnone strokes by recording and what they are:")
     for file in sorted({r["file"] for r in records}):
         parts = Counter(r["parts"] for r in records if r["file"] == file and r["label"] == "none")
         print(f"  {file:22s} " + ", ".join(f"{n}x {p}" for p, n in sorted(parts.items())))
+    if class_sessions:
+        print("\nclass people (session number = MMDD * 100 + person): spells / none strokes, uncertain")
+        for sid in sorted({r["session_id"] for r in records if r.get("class_session")}):
+            mine = [r for r in records if r.get("class_session") and r["session_id"] == sid]
+            spells = Counter(r["label"] for r in mine if r["label"] != "none")
+            print(f"  {sid:20s} session {mine[0]['session']}: {sum(spells.values())} spells ("
+                  + ", ".join(f"{g} {spells[g]}" for g in SPELLS if spells[g]) + f"), "
+                  f"{sum(r['label'] == 'none' for r in mine)} none, {sum(r['uncertain'] for r in mine)} uncertain, "
+                  f"hand {mine[0].get('hand') or '?'}")
 
 
 if __name__ == "__main__":

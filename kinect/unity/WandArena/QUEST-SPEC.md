@@ -1,4 +1,10 @@
-# Wizard Quest: build spec
+# The Spell of the Crystals (Wizard Quest until 29 Nov 2026): build spec
+
+> **Names (29 Nov 2026):** the game is now called **The Spell of the Crystals** (the title screen's letters, the window's
+> title on Windows), and the player sees the spells as **Ignira** (here and in the code: Ignite), **Elevoza**
+> (Levitation), **Dissolvo** (Disintegration) and **Fendoz** (Shield). This spec keeps the code's names: the `QuestSpell`
+> values, the log lines (`[Quest] spell Ignite on ...`) and the box's commands did not change. The quoted texts the player
+> reads (the card's spell name, the wrong-spell hint) are given with the new names.
 
 Status: **spec, ready to build** (2026-11-19). The plan this implements: [`kinect/QUEST-PLAN.md`](../../QUEST-PLAN.md).
 > **Addition (2026-11-20):** the dragon storyline (a code door and a young dragon in Act I, the stair up, the dragon in the castle's yard, the final crystal), in [`QUEST-SPEC-ACTS-2-3.md`](QUEST-SPEC-ACTS-2-3.md). Build 1 (the code door and the young dragon) is built; Build 2 (the rest of the medium length) is being built.
@@ -262,7 +268,7 @@ On `WandInput.SpellCast(spell, gesture, confidence)` in `Aiming`, with `entry = 
 |---|---|---|
 | `entry.stage` is this stage and the target is aimed at | **success**: `RaiseSpellSucceeded(cast)` with `cast.aimPoint` on the target (for the barrier: where the ray meets the wall, kept inside `barrierSize`) | none |
 | `entry.stage` is this stage, target not aimed at | `RaiseSpellFizzled(OffTarget, cast)` | the stage's `hint`, e.g. "Point the wand at the plank, then draw a circle" |
-| another spell (or a gesture not in the table) | `RaiseSpellFizzled(WrongSpell, cast)` | "That was Ignite. " + the stage's `hint` |
+| another spell (or a gesture not in the table) | `RaiseSpellFizzled(WrongSpell, cast)` | "That was Ignira. " + the stage's `hint` (the spell's `displayName`) |
 | `WandInput.CastFailed(reason, best)` | `RaiseSpellFizzled(NotRecognized, cast)` with `cast.reason` | after two in a row: "Hold the wand still in front of your chest, then " + `gestureLabel` |
 | a cast in any other phase | `RaiseSpellFizzled(Busy, cast)` | none |
 
@@ -315,7 +321,7 @@ the arena's style, and set `q.arena.hudCanvas` to its canvas (H then hides it, `
   empty `icons`, `gestureLabels` and `keyBadges` arrays, a hidden dummy `caption`, a real `toast` text and the
   fake-mode `help` text.
 - **Objective card**, bottom centre: the gesture icon (64 px, tinted with the spell's `tint`), line 1 the
-  spell and how to cast it ("IGNITE · thrust the wand forward"), line 2 the `objective`, and four progress
+  spell and how to cast it ("IGNIRA · thrust the wand forward"), line 2 the `objective`, and four progress
   pips (done, current pulsing, to do). It dims during camera moves.
 - **Hint toast** above the card (amber, 4 s) for the hints of 3.3; the tracking toast above that.
 - **Gesture icons** show the movement, not a rune: thrust = a dot inside a ring with a short arrow toward the

@@ -22,9 +22,9 @@ namespace WandQuest
         CorridorDragon = 5,     // Act I (medium, full): turn the young dragon's two fireballs back
         GateShades = 6,         // Act II (full): burn two Shades at the gate
         GateKey = 7,            // Act II: lift the key off its hook and carry it to the lock
-        DragonFire = 8,         // Act III: turn the dragon's breath back (three breaths)
-        DragonArmour = 9,       // Act III: shatter the plates on its chest, one by one, between its fire slashes
-        DragonDive = 10,        // Act III: blind it as it dives (twice)
+        DragonFire = 8,         // Act III: turn the dragon's breath back (its breaths: the fight plan's, QuestFightPlan)
+        DragonArmour = 9,       // Act III: shatter the plates on its chest, one by one, between its fire slashes (its plates)
+        DragonDive = 10,        // Act III: blind it as it dives (its dives)
         DragonPortcullis = 11,  // Act III: break the chain: the portcullis falls on it
         CaveShades = 12,        // Act III (full): burn two Shades in the cave
         FinalCrystal = 13,      // Act III: wake the final crystal; the dawn follows

@@ -250,3 +250,24 @@ strokes or a start time more than 0.05 s off), e.g. after the segmenter or the w
 then look at the named strokes again and update `REVIEWED`. Without the laptop, relabel from the
 dataset itself: `label_strokes.py kinect/ml/data/strokes.jsonl` (it holds every exported field).
 The export is deterministic (two runs gave byte-identical files).
+
+## The class recordings (27 Nov 2026 and later)
+
+Once reviewed (`ml/README.md`, "Retraining with the class recordings"), the class recordings join this file after
+the first three sessions; without reviewed tables it is exactly the dataset described above. A class record has the
+same fields, with:
+
+| field | class record |
+|---|---|
+| `file`, `id`, `rep_group` | the path below the class folder: `class-20261127/p01/circle.rec`, `class-20261127/p01/circle/3`, `class-20261127/p01/circle/r2` |
+| `session`, `session_id` | one session per person: `MMDD * 100 + person` (`112701`) and `class-20261127/p01`; the session-level empty room is person 00 (`112700`, `class-20261127`) |
+| `recording_label` | the take's gesture (`# gesture=`): `thrust` for both thrust-chest and thrust-hip, `raise`, `idle`, `empty` ... |
+| `person`, `class_session`, `take`, `variant`, `hand`, `ir_mode`, `export` | from the recording's metadata: `p01`, `class-20261127`, `thrust-hip`, `hip` (chest, hip, mixed or empty), `right` / `left`, `record` / `steer` / empty (no tip recorded), `default` / `irtip` (which export the frames come from) |
+
+The labels come from `data/reviewed/class-YYYYMMDD.tsv` (one row per stroke: `file`, `stroke`, `start`, `end`, `parts`,
+`uncertain`, `split`, `note`; the pieces of one spell drawn with stops share a `split` tag and get a joined record, as
+`SPLIT_SPELLS`; any spell may be in pieces: `circle_piece` ...), written by `labeling/propose_labels.py --accept` after
+a person checked the proposal. `data/strokes.irtip.jsonl` (`label_strokes.py --variant irtip`) is the same with the
+class strokes of the `--ir-tip` export and its tables `class-YYYYMMDD.irtip.tsv`. The class recordings themselves
+are in `kinect/recordings/class/YYYYMMDD/` on the Mac (not in git).
+

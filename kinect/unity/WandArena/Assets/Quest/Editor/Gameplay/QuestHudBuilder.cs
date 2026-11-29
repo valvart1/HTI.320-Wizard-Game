@@ -147,7 +147,7 @@ public static class QuestHudBuilder
         hud.subtitleText = text;
     }
 
-    /// <summary>The objective card, top centre: the gesture icon, "IGNITE · thrust the wand forward", the objective, four pips.</summary>
+    /// <summary>The objective card, top centre: the gesture icon, "IGNIRA · thrust the wand forward", the objective, four pips.</summary>
     private static void ObjectiveCard(QuestHud hud, Transform root, Font font, Texture2D atlas)
     {
         RectTransform card = ArenaSceneBuilder.UiRect("ObjectiveCard", root, Top, Top, new Vector2(0f, -Margin), new Vector2(CardWidth, CardHeight));

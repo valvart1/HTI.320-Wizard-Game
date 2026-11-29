@@ -1,4 +1,4 @@
-# Wizard Quest: gameplay plan
+# The Spell of the Crystals (Wizard Quest until 29 Nov 2026): gameplay plan
 
 Status: **built and tested** (2026-11-19): the launcher opens the quest. How to play, change and test it:
 `unity/WandArena/QUEST-README.md`. Detailed technical spec: `unity/WandArena/QUEST-SPEC.md`.
@@ -8,13 +8,17 @@ Status: **built and tested** (2026-11-19): the launcher opens the quest. How to 
 >
 > | Gesture | Story spell | Used for | Arduino (basic box / wizard box) |
 > |---|---|---|---|
-> | thrust | **Ignite** | the lantern, both crystals ("Wake the crystal with light"), the diving dragon | `FIRE` (the crystals pulse it six times) / `FIRE` |
-> | circle | **Shield** | the dragons' fireballs, breaths and fire slashes | `SHIELD` / `SHIELD` |
-> | zigzag | **Disintegration** | the barrier, the dragon's armour, the chain that holds the portcullis | `LIGHT` / `LIGHT` |
-> | swipe up | **Levitation** | the plank over the gap, the gate key | `SHIELD` / `HEAL` (the rising arrow) |
+> | thrust | **Ignira** (code: Ignite) | the lantern, both crystals ("Wake the crystal with light"), the diving dragon | `FIRE` (the crystals pulse it six times) / `FIRE` |
+> | circle | **Fendoz** (code: Shield) | the dragons' fireballs, breaths and fire slashes | `SHIELD` / `SHIELD` |
+> | zigzag | **Dissolvo** (code: Disintegration) | the barrier, the dragon's armour, the chain that holds the portcullis | `LIGHT` / `LIGHT` |
+> | swipe up | **Elevoza** (code: Levitation) | the plank over the gap, the gate key | `SHIELD` / `HEAL` (the rising arrow) |
 >
-> **Restoration is retired**: the crystal below is woken with Ignite, and the plank is lifted with the swipe up, not
-> the circle. The tables and the flow below are the first plan of 19 Nov.
+> **Restoration is retired**: the crystal below is woken with Ignira, and the plank is lifted with the swipe up, not
+> the circle. The tables and the flow below are the first plan of 19 Nov, with the spells' first names.
+>
+> **Renamed (2026-11-29):** the game is **The Spell of the Crystals**, and the player sees the spells as Ignira,
+> Elevoza, Dissolvo and Fendoz; the code, the logs and the box's commands keep Ignite, Levitation, Disintegration and
+> Shield.
 
 ## Story
 

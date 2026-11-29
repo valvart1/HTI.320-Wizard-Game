@@ -1,7 +1,7 @@
-# The title screen's carved letters (Wizard Quest's title, TITLE FX): run headless in Blender 4/5,
+# The title screen's carved letters (the game's title, TITLE FX): run headless in Blender 4/5,
 #   blender -b --python TitleLetters.blender.py -- <IMFeENsc28P.ttf> <IMFeENit28P.ttf> <output folder>
 # It writes two OBJ meshes into the output folder:
-#   TitleLetters.obj    "Wizard Quest" in IM Fell English SC: extruded, bevelled, front faces flat (no backs)
+#   TitleLetters.obj    "The Spell of the Crystals" in IM Fell English SC: extruded, bevelled, front faces flat (no backs)
 #   TitleSubtitle.obj   "The Light of the Castle" in IM Fell English Italic: thin, no bevel
 # Both are centred on the origin, metres, the text reading along +x and its face toward -z in Unity (the OBJ
 # importer mirrors x, so the mesh is turned half round y here and written without axis conversion).
@@ -107,9 +107,9 @@ def export(obj, path):
                           export_materials=False, export_triangulated_mesh=True, export_smooth_groups=False)
 
 
-# The title: about 1 m cap height, the bevel a rounded chamfer of 3 cm, 8 cm deep (the back half is dropped).
+# The title (one line; "Wizard Quest" until 29 Nov 2026): about 1 m cap height, the bevel a rounded chamfer of 3 cm, 8 cm deep (the back half is dropped).
 # The subtitle: thin, a small bevel. Curve points kept 35 % and 40 %, curve resolution 3 and 2.
-title = text_mesh("TitleLetters", "Wizard Quest", font_sc, 1.35, 0.05, 0.03, 2, 1.04, 3, 0.35, False)
+title = text_mesh("TitleLetters", "The Spell of the Crystals", font_sc, 1.35, 0.05, 0.03, 2, 1.04, 3, 0.35, False)
 export(title, out_dir + "/TitleLetters.obj")
 subtitle = text_mesh("TitleSubtitle", "The Light of the Castle", font_it, 0.5, 0.015, 0.0, 0, 1.06, 2, 0.35, False)
 export(subtitle, out_dir + "/TitleSubtitle.obj")

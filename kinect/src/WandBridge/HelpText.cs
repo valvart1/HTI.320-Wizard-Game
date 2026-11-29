@@ -31,12 +31,19 @@ COMMANDS
         --ir-tip            take the wand's direction from the reflective tape at the tip of the
                             real wand, seen by the Kinect's infrared camera; back to the arm's
                             direction while the tape is not seen (see INFRARED TIP below)
-        --wand-length M     with --ir-tip: the wand's length from the hand to the tape, in meters
-                            (0.2-0.8; default: measured while playing, starting at 0.37); over 0.40
-                            it also widens the search for the tape around the hand
+        --ir-record         look for the tape and record each frame's tip exactly as --ir-tip does,
+                            but let the wand follow the arm as without infrared (poses and spells
+                            are those without infrared); for collecting data. Not with --ir-tip.
+        --wand-length M     with --ir-tip or --ir-record: the wand's length from the hand to the
+                            tape, in meters (0.2-0.8; default: measured while playing, starting at
+                            0.37); over 0.40 it also widens the search for the tape around the hand
         --record FILE       also save the raw session as a recording (FILE must not exist yet);
-                            with --ir-tip each frame's tip is saved too
-        --seconds N         stop by itself after N seconds (default: run until Ctrl+C)
+                            with --ir-tip or --ir-record each frame's tip is saved too. Ends with
+                            the [summary] line (see SUMMARY LINE)
+        --meta ""k=v;k=v""    with --record: extra ""# k=v"" metadata lines in the recording, e.g.
+                            --meta ""person=p01;take=circle;gesture=circle;hand=right"" (see below)
+        --seconds N         stop by itself after N seconds, counted once the Kinect is open (and the
+                            infrared check passed), not from the program start (default: until Ctrl+C)
         --verbose           print every message sent, except the 30-per-second wand messages
         --verbose-wand      like --verbose, and print the wand messages too
         --skip-mic-check    do not check the Kinect microphone's audio enhancements (see below)
@@ -48,10 +55,16 @@ COMMANDS
       At the end it says in how many frames a player was tracked, and warns if nobody was.
       A recording that got no frames at all is deleted again.
         --label NAME        the gesture you perform (one word, e.g. circle or swipe_up). Default:
-                            from the file name: circle_01.rec -> circle, swipe_up_2.rec -> swipe_up
+                            the --meta gesture= value, else from the file name: circle_01.rec ->
+                            circle, swipe_up_2.rec -> swipe_up
+        --meta ""k=v;k=v""    extra ""# k=v"" metadata lines: items split at ';', each at its first
+                            '=', trimmed; keys of letters, digits, _ - . (not label, created,
+                            source, tool, ir_tip, ir_mode, wand_length); a hand= item must agree
+                            with --left-handed; no line breaks or tabs
         --seconds N, --left-handed, --templates FILE, --classifier C, --model FILE,
         --swipe-from-rest, --verbose, --verbose-wand, --skip-mic-check    as for run
-        --ir-tip, --wand-length M   as for run; the tips are saved with the frames
+        --ir-tip, --ir-record, --wand-length M   as for run; the tips are saved with the frames
+      Its last line is the [summary] line (see SUMMARY LINE).
       Tip: stand in front of the sensor before it starts (finding the player takes 0.5 s),
       perform the gesture 5-10 times and keep the wand still for a moment before and after
       each one. For a new gesture, bring the arm back slowly (see train).
@@ -64,7 +77,7 @@ COMMANDS
                             same at any speed.
         --loop              start again at the end (until Ctrl+C or --seconds)
         --ir-tip            the wand's direction from the tips recorded with the frames (a
-                            recording made with run --ir-tip --record; an error for one without)
+                            recording made with --ir-tip or --ir-record; an error for one without)
         --host, --port, --left-handed, --templates, --classifier, --model, --seconds,
         --swipe-from-rest, --verbose, --verbose-wand   as for run
       Long sensor stalls in the recording are shortened to 2 s (of recorded time).
@@ -145,6 +158,23 @@ INFRARED TIP (--ir-tip)
   run --ir-tip --record saves each frame's tip, so replay, eval and segments with --ir-tip give the
   same wand as the live run. Wrap the tape all round the last 5-10 cm of the wand and over its end.
   Without --ir-tip nothing changes.
+  --ir-record (run, record) looks for the tape and saves the tips the same way, but the tips do not
+  steer the wand: poses and spells are exactly those without infrared. The recording says
+  ""# ir_mode=record"" (--ir-tip: ""# ir_mode=steer""); replay, eval and segments with --ir-tip let
+  the recorded tips steer in both cases, so one take gives both versions.
+  Before anything is recorded, run and record check that the infrared image arrives. If it cannot
+  be opened, or frames come without it (45 in a row), they stop with exit code 4 and write nothing,
+  so a script can repeat the take without infrared. No frame at all in the first 10 s is not blamed
+  on the infrared image (the command goes on as usual).
+
+SUMMARY LINE (record, run --record)
+  The last line, on every way out (also after Ctrl+C, --seconds, exit code 4 or no frames):
+    [summary] frames=1032 player_frames=1001 tape_seen=702 tape_looked=954 wand_length=0.37 spells=5 fizzles=1 file=C:\rec\circle.rec
+  frames = frames saved in the file; player_frames = frames with the player's body; tape_looked =
+  player frames in which the infrared detector looked for the tape, tape_seen = of those, the ones
+  where it found it (both 0 without infrared); wand_length = the wand length in meters at the end
+  (0 if unknown); spells = spell events, fizzles = cast_fail events; file = the recording as given,
+  or - when no file was kept. file is always last: everything after ""file="" is the path.
 
 KINECT MICROPHONE CHECK (run and record)
   On Windows 11 the Kinect stalls and resets every 10-15 s while Windows' audio enhancements are
@@ -181,6 +211,8 @@ EXAMPLES
   WandBridge run --ir-tip --record recordings\session_ir.rec
   WandBridge replay recordings\session_ir.rec --ir-tip
   WandBridge record recordings\circle_01.rec --seconds 30
+  WandBridge record p01\thrust-hip.rec --seconds 35 --ir-record --skip-mic-check --label thrust
+             --meta ""person=p01;take=thrust-hip;gesture=thrust;variant=hip;hand=right;session=class-20261127""
   WandBridge synth recordings\synth_circle.rec circle --seed 7 --repeat 5
   WandBridge replay recordings\synth_circle.rec --loop --verbose
   WandBridge train templates.txt recordings\circle_01.rec recordings\zigzag_01.rec
@@ -191,7 +223,9 @@ EXAMPLES
   WandBridge listen --seconds 10                      (in a 2nd window, then replay something)
 
 EXIT CODES
-  0 ok, 1 error (file, sensor, network), 2 bad command line, 3 eval found a mismatch.
+  0 ok, 1 error (file, sensor, network), 2 bad command line, 3 eval found a mismatch,
+  4 run/record with --ir-tip or --ir-record: the infrared image could not be opened or does not
+  arrive; nothing was recorded (repeat without infrared).
 ";
     }
 }

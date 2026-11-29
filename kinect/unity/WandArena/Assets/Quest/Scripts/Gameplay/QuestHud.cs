@@ -28,8 +28,10 @@ namespace WandQuest
     ///  - the hint below the card: what to do after a miss, a wrong spell or two unrecognized gestures in a row;
     ///    while the player seems stuck the hints take turns and pulse (QuestDirector.Help; at the highest help
     ///    "Point anywhere and ..."); an attack's cue ("Fire! Draw a circle", at the dive "Now: point and thrust")
-    ///    from its wind-up until it ends; the dive's warning from the take-off; the portcullis' "Break the chain
-    ///    before it rises" while the dragon heaves
+    ///    from its wind-up until it ends; the dive's warning from the take-off (not at the dive phase's end: its
+    ///    crash-landing, or a take-off into the gatehouse veer); the portcullis' "Break the chain before it rises"
+    ///    while the dragon heaves. The fight's words follow its rows (the fight plan, QuestFightPlan: any count, a
+    ///    phase that is off never shows); whether a fight step needs aiming follows its kind, not the yard's targets
     ///  - captions, lower middle, in italics: the story's lines (the code found, the young dragon, its flight, the
     ///    first ward hit, the crystal waking and the vision, the acts' names, the dragon's death, the dawn) and the
     ///    operator's choice of the next run's length
@@ -496,7 +498,8 @@ namespace WandQuest
         }
 
         /// <summary>
-        /// What a wrong spell's hint calls the cast (2.3): the spell's name ("That was Ignite.", "That was Shield.").
+        /// What a wrong spell's hint calls the cast (2.3): the spell's name as the player sees it ("That was Ignira.",
+        /// "That was Fendoz.": the entry's displayName).
         /// One gesture, one spell (decision 48), so the hint always names the spell. Only a table where two spells
         /// share the gesture (a stale QuestSpells.asset: QuestDirector says so at the start of the run) falls back to
         /// the gesture ("That was a circle.").
@@ -540,7 +543,15 @@ namespace WandQuest
         private StepTexts BuildTexts(int stage, int step)
         {
             bool noAim = false;
-            if (level != null && stage >= 0 && stage < Stages)
+            if (BossAttackRow(stage))
+            {
+                // A step of the dragon fight aims by its kind (QuestDragon.TargetIdFor: the noAim mouth for a breath or a
+                // slash, the chest for a plate, the head for a dive). Its targets are routed only when the step goes live
+                // (QuestDragon.RouteTargets), which can come after its card (the walk, StepChanged's order), and the
+                // fight plan puts any kind at any step (a custom rage may open with its dive).
+                noAim = QuestDragon.TargetIdFor(AttackOf(stage, step)) == QuestNames.DragonBreath;
+            }
+            else if (level != null && stage >= 0 && stage < Stages)
             {
                 QuestTarget t = level.TargetFor((QuestStage)stage, Mathf.Max(0, step));
                 noAim = t != null && t.noAim;
@@ -552,10 +563,17 @@ namespace WandQuest
             return texts;
         }
 
+        /// <summary>A stage of the big dragon's fight whose steps answer its attacks (not the portcullis, a Single).</summary>
+        private bool BossAttackRow(int stage)
+        {
+            QuestStageEntry row = stage >= 0 && stage < Stages && events.spells != null ? events.spells.Stage((QuestStage)stage) : null;
+            return row != null && row.usesDragon && row.act >= 3 && row.kind == QuestStageKind.Attack;
+        }
+
         /// <summary>What a step answers (none for a stage without attacks).</summary>
         private QuestAttackKind AttackOf(int stage, int step)
         {
-            QuestStageEntry row = stage >= 0 && stage < Stages ? events.spells.Stage((QuestStage)stage) : null;
+            QuestStageEntry row = stage >= 0 && stage < Stages && events.spells != null ? events.spells.Stage((QuestStage)stage) : null;
             QuestStepEntry s = row != null ? row.Step(Mathf.Max(0, step)) : null;
             return s != null ? s.attack : QuestAttackKind.None;
         }
@@ -859,7 +877,9 @@ namespace WandQuest
                 case QuestDragonState.TakingOff:
                 case QuestDragonState.Circling:
                     // The dive's card comes up as it takes off (5.3): "When it dives, thrust light into its eyes", until the dive.
-                    if (coming == QuestStage.DragonDive || stage == QuestStage.DragonDive)
+                    // Not while the dive phase's own end plays (its last dive's crash-landing fall, or its take-off into the
+                    // gatehouse veer, whatever the fight plan's count): no dive of the phase is coming.
+                    if ((coming == QuestStage.DragonDive || stage == QuestStage.DragonDive) && !DivePhaseEnding)
                     {
                         diveWarned = true;
                         attackCue = false;
@@ -886,6 +906,9 @@ namespace WandQuest
                     break;
             }
         }
+
+        /// <summary>The dive phase's last dive is answered (or the phase skipped): its end move plays (QuestDragon.Exit.cs).</summary>
+        private bool DivePhaseEnding => dragon != null && dragon.DivePhaseEnding;
 
         private void OnAttackStarted(QuestAttackKind kind, float seconds) { }
 

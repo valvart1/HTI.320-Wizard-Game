@@ -201,8 +201,10 @@ namespace WandQuest
 
         public void RaiseSpellSucceeded(QuestCast cast)
         {
+            // The spell's QuestSpell value (Ignite, Levitation, Disintegration, Shield), not its displayName (Ignira, ...):
+            // Tools/b2-check.py, b1-check.py, the reference logs of gate step 6 and fake-quest.ps1 parse this line.
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "[Quest] spell {0} on {1} ({2}, {3:0.00})",
-                cast.spell != null ? cast.spell.displayName : "?", cast.target != null ? cast.target.id : "nothing",
+                cast.spell != null ? cast.spell.spell.ToString() : "?", cast.target != null ? cast.target.id : "nothing",
                 cast.gesture, cast.confidence));
             Invoke(SpellSucceeded, cast);
         }

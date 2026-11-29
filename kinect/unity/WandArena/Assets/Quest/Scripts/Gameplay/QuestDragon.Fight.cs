@@ -16,10 +16,11 @@ namespace WandQuest
     ///    begins for KnockbackSeconds, then the CURRENT PHASE starts again (QuestDirector.RestartBossPhase: step 0, the
     ///    phase's stats as they were) with the dragon's health of the phase's start and the ward whole. Never game over;
     ///    the attack after it comes at the Hint speed. The ward is whole again at each phase's start.
-    ///  - the RAGE's order: its five attacks (breath, slash, dive) are shuffled once per run in Awake (before anything
-    ///    reads the row), the last always a dive and no attack twice in a row; -quest-rage-order b,s,d,b,d picks one
-    ///    (testing). Its pace: each attack PacePerStep faster than the one before (QuestStageRows.RagePace, at least
-    ///    RageMinPace), its timing borrowed from its own phase's row (AttackRow), at the Hint speed after a miss.
+    ///  - the RAGE's order: its attacks (the fight plan's: breath, slash, dive; QuestFightPlan) are shuffled once per run
+    ///    in Awake (before anything reads the row) when its row says so, the last always kept last (a dive when it has
+    ///    one) and no attack twice in a row; -quest-rage-order b,s,d,b,d picks one (testing). Its pace: from its row
+    ///    (pacePerStep, at least paceMin: the plan's), its timing borrowed from its own phase's row (AttackRow), at the
+    ///    Hint speed after a miss.
     ///  - which TARGET a step aims at: a stage has one target per kind (the noAim DragonBreath for a breath or a slash,
     ///    DragonChest for a plate, DragonHead for a dive); at each StageChanged and StepChanged the dragon sets their
     ///    QuestTarget.step so that level.TargetFor(stage, step) gives the live step's kind, and points the aim at it.
@@ -78,11 +79,18 @@ namespace WandQuest
         public static float HealthBefore(QuestSpellTable table, IList<QuestStage> run, QuestStage stage)
         {
             if (table == null || run == null) return 1f;
+            return HealthBefore(table.Stage, run, stage);
+        }
+
+        /// <summary>The same with the rows from 'rowOf' (QuestFightPlan.PhaseStarts: the boot line's numbers are this arithmetic).</summary>
+        public static float HealthBefore(Func<QuestStage, QuestStageEntry> rowOf, IList<QuestStage> run, QuestStage stage)
+        {
+            if (rowOf == null || run == null) return 1f;
             float spent = 0f;
             foreach (QuestStage s in run)
             {
                 if (s == stage) break;
-                QuestStageEntry r = table.Stage(s);
+                QuestStageEntry r = rowOf(s);
                 if (r == null || !r.usesDragon || r.act < 3) continue;
                 spent += DamageThrough(r, r.steps.Length - 1);
             }
@@ -98,7 +106,8 @@ namespace WandQuest
         /// <summary>
         /// The rage's order (a plain function): the attacks of 'pool' with the last one (a dive) kept last and the rest
         /// shuffled by 'random' so that no attack comes twice in a row (and the one before the last is not a dive). The
-        /// first attack is never a dive either (it has just landed).
+        /// first attack is never a dive either (it has just landed). After 64 random tries that all break a rule (a pool
+        /// with few valid orders), one of the valid orders (ValidRageHeads) at random; the last try if there is none.
         /// </summary>
         public static QuestAttackKind[] RageOrder(IList<QuestAttackKind> pool, System.Random random)
         {
@@ -110,16 +119,63 @@ namespace WandQuest
             // The last stays; shuffle the first n-1 until the rules hold (a few tries at most for five).
             var head = new List<QuestAttackKind>();
             for (int i = 0; i < n - 1; i++) head.Add(pool[i]);
-            for (int attempt = 0; attempt < 64; attempt++)
+            bool ok = false;
+            for (int attempt = 0; attempt < 64 && !ok; attempt++)
             {
                 for (int i = head.Count - 1; i > 0; i--)
                 {
                     int j = random.Next(i + 1);
                     (head[i], head[j]) = (head[j], head[i]);
                 }
-                if (RageOrderOk(head, pool[n - 1])) break;
+                ok = RageOrderOk(head, pool[n - 1]);
+            }
+            if (!ok)
+            {
+                List<QuestAttackKind[]> valid = ValidRageHeads(head, pool[n - 1]);
+                if (valid.Count > 0)
+                {
+                    QuestAttackKind[] pick = valid[random.Next(valid.Count)];
+                    for (int i = 0; i < head.Count; i++) head[i] = pick[i];
+                }
             }
             for (int i = 0; i < head.Count; i++) result[i] = head[i];
+            return result;
+        }
+
+        /// <summary>
+        /// Every distinct order of the head's attacks (its multiset) that keeps the rage's rules against 'last'
+        /// (RageOrderOk), in a fixed order (breath, slash, dive first). The fight plan refuses a shuffled rage with none
+        /// (QuestFightPlan.HasValidRageOrder); RageOrder falls back on it. At most 7 attacks (QuestFightPlan.MaxSteps - 1).
+        /// </summary>
+        public static List<QuestAttackKind[]> ValidRageHeads(IList<QuestAttackKind> head, QuestAttackKind last)
+        {
+            var result = new List<QuestAttackKind[]>();
+            if (head == null) return result;
+            var kinds = new List<QuestAttackKind> { QuestAttackKind.Breath, QuestAttackKind.Swipe, QuestAttackKind.Dive };
+            foreach (QuestAttackKind k in head) if (!kinds.Contains(k)) kinds.Add(k);
+            var counts = new int[kinds.Count];
+            foreach (QuestAttackKind k in head) counts[kinds.IndexOf(k)]++;
+            var current = new QuestAttackKind[head.Count];
+            void Fill(int at)
+            {
+                if (at == current.Length)
+                {
+                    if (RageOrderOk(current, last)) result.Add((QuestAttackKind[])current.Clone());
+                    return;
+                }
+                for (int k = 0; k < kinds.Count; k++)
+                {
+                    if (counts[k] == 0) continue;
+                    QuestAttackKind kind = kinds[k];
+                    if (at == 0 && kind == QuestAttackKind.Dive) continue;              // never a dive first
+                    if (at > 0 && current[at - 1] == kind) continue;                    // never twice in a row
+                    counts[k]--;
+                    current[at] = kind;
+                    Fill(at + 1);
+                    counts[k]++;
+                }
+            }
+            Fill(0);
             return result;
         }
 
@@ -165,44 +221,55 @@ namespace WandQuest
             ShuffleRage();
         }
 
-        /// <summary>The rage's steps in this run's order (Awake: before the HUD, the autopilot or the Arduino read the row).</summary>
+        /// <summary>
+        /// The rage's steps in this run's order (Awake: before the HUD, the autopilot or the Arduino read the row; after
+        /// the director applied the fight plan, -20): shuffled when its row says so (QuestFightPlan), any count. Only when
+        /// this run plays the rage (a short run, or a plan with the rage off: no order, no line).
+        /// </summary>
         private void ShuffleRage()
         {
             QuestSpellTable table = events != null ? events.spells : (QuestEvents.Instance != null ? QuestEvents.Instance.spells : null);
             QuestStageEntry rage = table != null ? table.Stage(QuestStage.DragonRage) : null;
-            if (rage == null || rage.steps == null || rage.steps.Length < 3) return;
+            if (rage == null || rage.steps == null || rage.steps.Length == 0) return;
 #if UNITY_EDITOR
             // Never in the editor's asset: the editor keeps the row's order (a player's table is its own copy in memory).
             if (UnityEditor.AssetDatabase.Contains(table)) { Debug.Log("[Quest] rage order (editor): " + OrderLine(rage)); return; }
 #endif
-            // One step entry per kind (the row's), so each kind keeps its texts and damage.
-            var byKind = new Dictionary<QuestAttackKind, QuestStepEntry>();
+            // Logged only when this run plays the rage: a short run has no dragon, and its gate allows no extra [Quest] lines.
+            if (Array.IndexOf(table.StagesOf(QuestRun.Next), QuestStage.DragonRage) < 0) return;
             var pool = new List<QuestAttackKind>();
-            foreach (QuestStepEntry e in rage.steps)
-            {
-                if (e == null) continue;
-                if (!byKind.ContainsKey(e.attack)) byKind[e.attack] = e;
-                pool.Add(e.attack);
-            }
-            QuestAttackKind[] order = ForcedRageOrder(pool.Count) ?? RageOrder(pool, new System.Random(Environment.TickCount));
-            var steps = new QuestStepEntry[order.Length];
+            foreach (QuestStepEntry e in rage.steps) if (e != null) pool.Add(e.attack);
+            QuestAttackKind[] order = ForcedRageOrder(pool) ?? (rage.shuffle ? RageOrder(pool, new System.Random(Environment.TickCount)) : pool.ToArray());
+            // Whole entries are permuted (each keeps its texts and its damage): for each kind in the order, the next unused
+            // entry of that kind, else the first of that kind, else the entry at that place.
+            var used = new bool[rage.steps.Length];
+            var steps = new List<QuestStepEntry>();
             for (int i = 0; i < order.Length; i++)
             {
-                QuestStepEntry src = byKind.TryGetValue(order[i], out QuestStepEntry e) ? e : rage.steps[i];
-                steps[i] = new QuestStepEntry
+                QuestStepEntry src = null;
+                for (int j = 0; j < rage.steps.Length && src == null; j++)
+                    if (!used[j] && rage.steps[j] != null && rage.steps[j].attack == order[i]) { used[j] = true; src = rage.steps[j]; }
+                for (int j = 0; j < rage.steps.Length && src == null; j++)
+                    if (rage.steps[j] != null && rage.steps[j].attack == order[i]) src = rage.steps[j];
+                if (src == null && i < rage.steps.Length) src = rage.steps[i];
+                if (src == null) continue;
+                steps.Add(new QuestStepEntry
                 {
                     spell = src.spell, targetName = src.targetName, objective = src.objective, enemy = src.enemy, attack = src.attack,
                     secondsToHalt = src.secondsToHalt, damage = src.damage,
-                };
+                });
             }
-            rage.steps = steps;
-            // Logged only when this run plays the rage: a short run has no dragon, and its gate allows no extra [Quest] lines.
-            if (Array.IndexOf(table.StagesOf(QuestRun.Length), QuestStage.DragonRage) >= 0) Debug.Log("[Quest] rage order: " + OrderLine(rage));
+            rage.steps = steps.ToArray();
+            Debug.Log("[Quest] rage order: " + OrderLine(rage));
         }
 
-        /// <summary>-quest-rage-order b,s,d,b,d (breath, swipe/slash, dive; testing): this order for the rage, if it has the row's length.</summary>
-        private static QuestAttackKind[] ForcedRageOrder(int count)
+        /// <summary>
+        /// -quest-rage-order b,s,d,b,d (breath, swipe/slash, dive; testing): this order for the rage, if it has as many
+        /// attacks as the plan's rage (-quest-fight demo,rage=sbd.fixed is the general way to fix an order).
+        /// </summary>
+        private static QuestAttackKind[] ForcedRageOrder(IList<QuestAttackKind> pool)
         {
+            int count = pool != null ? pool.Count : 0;
             string[] args = Environment.GetCommandLineArgs();
             int at = Array.IndexOf(args, "-quest-rage-order");
             if (at < 0 || at + 1 >= args.Length) return null;
@@ -219,7 +286,8 @@ namespace WandQuest
                     default: Debug.LogWarning("[Quest] -quest-rage-order: unknown attack '" + parts[i] + "': ignored"); return null;
                 }
             }
-            if (order[count - 1] != QuestAttackKind.Dive) Debug.LogWarning("[Quest] -quest-rage-order: the last attack is not a dive (it will still crash into the gatehouse)");
+            if (order[count - 1] != QuestAttackKind.Dive && pool.Contains(QuestAttackKind.Dive))
+                Debug.LogWarning("[Quest] -quest-rage-order: the last attack is not a dive (it will still crash into the gatehouse)");
             return order;
         }
 
@@ -306,8 +374,13 @@ namespace WandQuest
             return r ?? row;
         }
 
-        /// <summary>The rage's pace at the live step (1 in the other phases).</summary>
-        private float Pace => bossStage == QuestStage.DragonRage ? RagePaceAt(fightStep, QuestStageRows.RagePace, QuestStageRows.RageMinPace) : 1f;
+        /// <summary>The pace at the live step, from its row (the fight plan's: the rage's pacePerStep and paceMin; 1 in the other phases).</summary>
+        private float Pace => row != null && row.pacePerStep > 0f ? RagePaceAt(fightStep, row.pacePerStep, row.paceMin) : 1f;
+
+        /// <summary>What the step after the live one answers (None after the last): after a dive's flare it drops back to
+        /// the ground for a ground attack, else it veers off and climbs to dive again.</summary>
+        private QuestAttackKind NextStepAttack => row != null && fightStep + 1 < row.StepCount && row.steps[fightStep + 1] != null
+            ? row.steps[fightStep + 1].attack : QuestAttackKind.None;
 
         /// <summary>An attack's wind-up: at the Hint speed the row's slow one, else the row's times the pace.</summary>
         private float AttackWindUp(QuestStageEntry t, bool slow) => slow ? QuestAttackTiming.WindUpSeconds(t, true) : QuestAttackTiming.WindUpSeconds(t, false) * Pace;

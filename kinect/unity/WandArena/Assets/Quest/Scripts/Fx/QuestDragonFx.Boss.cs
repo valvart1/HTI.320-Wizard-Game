@@ -40,6 +40,9 @@ namespace WandQuest
     ///                       gate passage) and it sags back with a cough of fire and smoke out of the arch. Dying: its
     ///                       fire goes out, the eyes first, then the Mouth light, then the body's fissures, while
     ///                       smoke and the last embers rise off it. Dead: dark.
+    /// The fight plan (QuestFightPlan) sets each phase's steps and which of the armour, the dive and the rage play: nothing
+    /// here counts steps (the plate groups are the armour's plate steps); with the armour off the plates stay on, at
+    /// rest; any phase's shriek before a take-off from the ground (QuestDragon.Exit.cs) screeches as the armour's does.
     /// FX lights: at most two at a time (FireLight, and one of the arena's flash lights). Nothing is allocated
     /// while playing: every renderer, light and particle system is built by QuestFxBuilder (Dragon.cs).
     /// </summary>
@@ -952,6 +955,10 @@ namespace WandQuest
             plateCount = 0;
         }
 
+        /// <summary>A fight phase after the armour in story order (QuestFightPlan.Stages: the dive, the rage, the portcullis).</summary>
+        public static bool AfterArmour(QuestStage stage) =>
+            System.Array.IndexOf(QuestFightPlan.Stages, stage) > System.Array.IndexOf(QuestFightPlan.Stages, QuestStage.DragonArmour);
+
         private bool AnyPlateOn(Renderer[] p)
         {
             for (int i = 0; i < p.Length && i < plateGone.Length; i++) if (p[i] != null && !plateGone[i]) return true;
@@ -974,12 +981,12 @@ namespace WandQuest
                 bool phaseEnds = fight != null && fight.FightStage == QuestStage.DragonArmour && fight.PhaseOver;
                 if (now - shatterAt > 0.3f) BeginShatter(Vector3.zero, phaseEnds ? -1 : PlateGroupOfStep(armourRow, events.Step));
             }
-            // Safety: the armour is over (its end played, or the dive or the rage began without it because the operator's
+            // Safety: the armour is over (its end played, or a later fight phase began without it because the operator's
             // Enter in the reaction cancelled a pending last answer, or a skip's shatter came while a plate's own still ran)
             // but plates are still on and no shatter runs: every plate left falls. Never fires in a normal run (platesHidden).
+            // A later phase is any the fight plan plays after the armour (the portcullis too, when the dive and the rage are off).
             bool armourOver = fight != null && platesFlared &&
-                ((fight.FightStage == QuestStage.DragonArmour && fight.PhaseOver) ||
-                 fight.FightStage == QuestStage.DragonDive || fight.FightStage == QuestStage.DragonRage);
+                ((fight.FightStage == QuestStage.DragonArmour && fight.PhaseOver) || AfterArmour(fight.FightStage));
             if (armourOver && plateCount == 0 && shatterFallbackAt < 0f && now - shatterAt >= 0.62f && AnyPlateOn(plates))
                 BeginShatter(Vector3.zero, -1);
             if (phase && !platesFlared && state != QuestDragonState.Stunned && state != QuestDragonState.Hidden) PlatesFlare();
@@ -1243,7 +1250,10 @@ namespace WandQuest
                 QuestAudio.Play(QuestSfx.Screech, head, 0.55f, 0.5f);
                 return;
             }
-            bool shriek = events != null && events.Stage == QuestStage.DragonArmour && shatterAt > 0f;     // the rage after the plates
+            // The shriek: the rage after the last plates, or the hit before any phase's take-off from the ground (the next
+            // phase the fight plan plays needs it in the air: QuestDragon.Exit.cs, Raging after its phase is over).
+            bool shriek = (events != null && events.Stage == QuestStage.DragonArmour && shatterAt > 0f) ||
+                          (fight != null && fight.PhaseOver && state == QuestDragonState.Raging);
             QuestAudio.Play(QuestSfx.BossRoar, head, 1f, shriek ? 1.18f : 1f);
             if (shriek) QuestAudio.Play(QuestSfx.Screech, head, 0.7f, 0.6f);
             if (CameraFeedback.Instance != null) CameraFeedback.Instance.Rumble(0.3f, 1.7f);

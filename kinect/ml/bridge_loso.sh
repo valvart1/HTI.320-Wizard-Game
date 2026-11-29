@@ -21,12 +21,16 @@ remote="C:/kinect/build/$ws"
 exe="$remote/src/WandBridge/bin/Release/net48/WandBridge.exe"
 out="$ml_dir/work/loso"
 
-# The sessions and the time stamps of their recordings ("1 162804"), from the dataset.
+# The sessions and the time stamps of their recordings ("1 162804"), from the dataset. Only the first student's
+# sessions (kinect/recordings/real): the class people are not run through the bridge here (their folds' files
+# would have to be exported per person); each fold's files are still made from ALL other sessions, class included.
 sessions="$("$py" -c "
 import json
 seen = {}
 for line in open('$ml_dir/data/strokes.jsonl', encoding='utf-8'):
     r = json.loads(line)
+    if r.get('class_session'):
+        continue
     seen[r['session']] = r['session_id']
 for k in sorted(seen):
     print(k, seen[k])

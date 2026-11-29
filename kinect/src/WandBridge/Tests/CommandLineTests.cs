@@ -138,7 +138,7 @@ namespace WandBridge.Tests
             Assert.Null(CommandLine.Parse(new[] { "run" }).GetWandLength());
 
             var ex = Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "run", "--wand-length", "0.4" }).GetWandLength());
-            Assert.Equal("--wand-length only works together with --ir-tip", ex.Message);
+            Assert.Equal("--wand-length only works together with --ir-tip or --ir-record", ex.Message);
             Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "record", "x.rec", "--wand-length", "0.4" }).GetWandLength());
 
             ex = Assert.Throws<UsageException>(() => CommandLine.Parse(new[] { "run", "--ir-tip", "--wand-length" }));

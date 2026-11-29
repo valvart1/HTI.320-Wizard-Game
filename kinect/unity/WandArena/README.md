@@ -1,6 +1,6 @@
 # Wand Arena
 
-> **The game itself is now the Wizard Quest**, the first scene of the same `WandArena.exe`: in its default length a
+> **The game itself is now The Spell of the Crystals** (Wizard Quest until 29 Nov 2026), the first scene of the same `WandArena.exe`: in its default length a
 > dragon storyline of twelve stages (the temple, the stair and gate, the night yard's dragon, the cave and the dawn),
 > in its short length the first temple's four obstacles. See [`QUEST-README.md`](QUEST-README.md). This arena is its
 > practice room (F2 switches).

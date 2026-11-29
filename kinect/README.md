@@ -21,9 +21,10 @@ messages:  wand        30 per second: wand tip position, direction, screen point
 
 Everything runs on the Kinect laptop. The bridge can also send to Unity on another PC (`--host`).
 
-The game is the **Wizard Quest** (`unity/WandArena`, started by **Start Wizard Game**): it gives the four gestures
-story names, one spell per gesture everywhere (decision 48, 23 Nov 2026): thrust = Ignite, circle = Shield, zigzag =
-Disintegration, swipe up = Levitation (Restoration is retired). How to play:
+The game is **The Spell of the Crystals** (Wizard Quest until 29 Nov 2026; `unity/WandArena`, started by **Start
+Wizard Game**): it gives the four gestures story names, one spell per gesture everywhere (decision 48, 23 Nov 2026):
+thrust = Ignira, circle = Fendoz, zigzag = Dissolvo, swipe up = Elevoza (in the code and the logs still Ignite, Shield,
+Disintegration and Levitation; Restoration is retired). How to play:
 [`unity/WandArena/QUEST-README.md`](unity/WandArena/QUEST-README.md). The bridge's own spell names stay as below.
 
 | Gesture | Spell (the bridge's name) | Fake key |
@@ -187,6 +188,7 @@ the projects, so change the receiver scripts only there.
 
 - [PROTOCOL.md](PROTOCOL.md): every message, its fields, the coordinates, when a player counts as present
 - [RECORDING.md](RECORDING.md): the recording format
+- [CLASS-TRAINING.md](CLASS-TRAINING.md): the class wand-training session (guided takes from many people, desktop icon "Wand Training")
 - [KINECT-WIN11-NOTES.md](KINECT-WIN11-NOTES.md): the Windows 11 microphone fix
 - [LAPTOP.md](LAPTOP.md): the laptop's folders, `sync-laptop.sh`, settings tied to the exe paths
 - [SPELL-ACTIVATION.md](SPELL-ACTIVATION.md): proposal for a game mechanic to activate spell detection (not implemented yet)
