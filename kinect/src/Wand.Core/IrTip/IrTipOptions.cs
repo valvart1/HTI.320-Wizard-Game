@@ -35,6 +35,14 @@ namespace Wand.Core.IrTip
         public float EyeGlintMaxArea { get; set; } = 0.0003f;
 
         /// <summary>
+        /// A spot of fewer saturated pixels than this is never the tape: the sensor's stuck pixel at (235, 179) while the
+        /// learner has not caught it yet, and 1 px glints (29 Nov evening: in the rounds where it was taken for the tip,
+        /// leaving 1 px spots out took the 3 m round from 39 to 12 cm and the frames more than 30 cm off from 50 % to 0;
+        /// 98.8 % of the found tape spots had 10 px or more). 1 = every spot (the old rule).
+        /// </summary>
+        public int MinSpotPixels { get; set; } = 2;
+
+        /// <summary>
         /// The tape's far end (the tip pixel, see <see cref="FarEndBand"/>) is at least this far from the hand in the image
         /// (m); nearer is the hand or the wrist.
         /// </summary>

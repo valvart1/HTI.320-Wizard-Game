@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Wand;
@@ -27,6 +28,7 @@ namespace WandBridge
         private string _lastEvent = "-";
         private double _lastEventAt;
         private int _errors;
+        private int _stepErrors;
 
         /// <param name="clock">Started when the bridge started: its seconds are the protocol's "t".</param>
         public BridgeLoop(IBodySource source, BridgePipeline pipeline, ConsoleOutput console, Stopwatch clock)
@@ -53,10 +55,19 @@ namespace WandBridge
         /// <summary>Stop when the recorder fails (record command) instead of just ending the recording (run --record).</summary>
         public bool StopOnRecorderError { get; set; }
 
+        /// <summary>
+        /// Called once per loop step after the pipeline's tick, with the bridge time (run --aim pointing: the attunement).
+        /// An exception is printed (the first few) and does not stop the loop or touch the player.
+        /// </summary>
+        public Action<double> EachStep { get; set; }
+
         /// <summary>Stop after this many seconds of bridge time (null = until Ctrl+C or the end of a replay).</summary>
         public double? StopAfter { get; set; }
 
-        /// <summary>Why the loop ended: "Ctrl+C", "--seconds", "end of recording" or "recording failed".</summary>
+        /// <summary>run --stop-file: the loop ends (as with Ctrl+C) once the file is made or touched after the start.</summary>
+        public StopFile StopFile { get; set; }
+
+        /// <summary>Why the loop ended: "Ctrl+C", "--seconds", "--stop-file", "end of recording" or "recording failed".</summary>
         public string StopReason { get; private set; } = "";
 
         public bool RecorderFailed { get; private set; }
@@ -71,6 +82,7 @@ namespace WandBridge
             double nextConsoleAt = now;
             double irTipLogFrom = now;
             double aimLogFrom = now;
+            double stopFileAt = now;
             try
             {
                 while (true)
@@ -78,6 +90,11 @@ namespace WandBridge
                     now = _clock.Elapsed.TotalSeconds;
                     if (token.IsCancellationRequested) { StopReason = "Ctrl+C"; break; }
                     if (StopAfter.HasValue && now >= StopAfter.Value) { StopReason = "--seconds"; break; }
+                    if (StopFile != null && now >= stopFileAt)
+                    {
+                        stopFileAt = now + 0.25;
+                        if (StopFile.Requested()) { StopReason = "--stop-file"; break; }
+                    }
 
                     // A replay can have several frames due at once; the Kinect gives at most the latest one.
                     // With --ir-tip each frame is recorded after the pipeline has seen it, so its tip can go with
@@ -94,6 +111,19 @@ namespace WandBridge
 
                     bool available = _source.IsAvailable;
                     Safely(() => _pipeline.Tick(now, available), now);
+                    if (EachStep != null)
+                    {
+                        try
+                        {
+                            EachStep(now);
+                        }
+                        catch (Exception ex)
+                        {
+                            _stepErrors++;
+                            if (_stepErrors <= MaxReportedErrors)
+                                _console.Error("Error in the bridge (continuing): " + ex);
+                        }
+                    }
 
                     if (now >= nextConsoleAt)
                     {
@@ -216,6 +246,43 @@ namespace WandBridge
                 return; // timeBeginPeriod did not succeed, nothing to undo
             try { timeEndPeriod(1); }
             catch (Exception) { }
+        }
+    }
+
+    /// <summary>
+    /// run --stop-file FILE: a clean end for scripts, as with Ctrl+C (the attunement says done, the summary is printed).
+    /// Under Mono on the Mac SIGTERM kills the bridge without its end and a background job ignores SIGINT, so a script
+    /// touches the file instead. Only a file made or touched after the start counts (an old one does not stop it at once).
+    /// </summary>
+    internal sealed class StopFile
+    {
+        private readonly DateTime? _atStart;
+
+        public StopFile(string path)
+        {
+            Path = path;
+            _atStart = Stamp();
+        }
+
+        public string Path { get; }
+
+        /// <summary>The file has been made or touched since the start.</summary>
+        public bool Requested()
+        {
+            DateTime? now = Stamp();
+            return now.HasValue && (!_atStart.HasValue || now.Value != _atStart.Value);
+        }
+
+        private DateTime? Stamp()
+        {
+            try
+            {
+                return File.Exists(Path) ? File.GetLastWriteTimeUtc(Path) : (DateTime?)null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+            {
+                return null;
+            }
         }
     }
 }

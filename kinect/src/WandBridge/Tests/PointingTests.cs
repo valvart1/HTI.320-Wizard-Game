@@ -425,6 +425,12 @@ namespace WandBridge.Tests
             Captured.Run(() => LiveCommands.Run(CommandLine.Parse(new[] { "run", "--port", "59999", "--skip-mic-check" }.Concat(args).ToArray()),
                 CancellationToken.None, Stopwatch.StartNew(), sensor));
 
+        private static string FreeUdpPort()
+        {
+            using (var probe = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0)))
+                return ((System.Net.IPEndPoint)probe.Client.LocalEndPoint).Port.ToString(CultureInfo.InvariantCulture);
+        }
+
         [Fact]
         public void RunAimPointing_OpensTheInfraredRecordOnly_AndSaysWhichPointer()
         {
@@ -453,22 +459,29 @@ namespace WandBridge.Tests
         }
 
         [Fact]
-        public void RunAimPointing_WithoutTheFile_IsTheBoxPointerAsBefore_WithoutInfrared()
+        public void RunAimPointing_WithoutTheFile_IsTheBoxPointer_ButKeepsTheInfraredForTheAttunement()
         {
+            // 30 Nov: the infrared stays on (record-only) without a usable file, so the game's attunement can make one.
             List<SensorFrame> frames = Bridge.SaveAndLoad(SynthCommand.MakeFrames(SpellBook.Circle, Seed, 1)).Frames;
             string folder = PointingTestData.TempFolder();
             try
             {
-                var sensor = new FakeSensor { Bodies = () => new FakeInfraredSource(frames, speed: 4) };
-                Captured.Result result = Run(sensor, "--aim", "pointing", "--pointing", Path.Combine(folder, "missing.txt"));
+                var sensor = new FakeSensor { Infrared = _ => new FakeInfraredSource(frames, speed: 4) };
+                // Free ports: on the laptop the game's own bridge holds the usual attunement port while the tests run.
+                Captured.Result result = Run(sensor, "--aim", "pointing", "--pointing", Path.Combine(folder, "missing.txt"), "--attune-dir", folder,
+                                             "--attune-port", FreeUdpPort(), "--attune-reply-port", FreeUdpPort());
+                Assert.True(result.Thrown == null, result.Thrown?.ToString());
                 Assert.Equal(0, result.Code);
-                Assert.Equal(0, sensor.InfraredOpens);
-                Assert.Equal(1, sensor.BodyOpens);
+                Assert.Equal(1, sensor.InfraredOpens);
+                Assert.Equal(0, sensor.BodyOpens);
                 Assert.Single(result.Error.Split('\n'), l => l.Contains("--aim pointing"));
                 Assert.Contains("missing.txt", result.Error);
                 Assert.Contains("(--aim box), because the pointing calibration cannot be used", result.Out);
+                Assert.Contains("--ir-record", result.Out);
+                Assert.Contains("Attunement: the game can start one from its title", result.Out);
                 Assert.DoesNotContain("aim: tape", result.Out);
                 Assert.Contains("spell shield (circle", result.Out);
+                Assert.Equal(IrTipSettings.PointingWandLength, sensor.LastOptions.FixedWandLength);
             }
             finally
             {
@@ -593,6 +606,79 @@ namespace WandBridge.Tests
             return t;
         }
 
+        private static readonly Vec3 QuickHead = new Vec3(0f, 0.7f, 2.3f);
+
+        /// <summary>A frame of a player 2.3 m away whose wand tip is at <paramref name="tip"/> (null: the tape unseen).</summary>
+        private static CalibrationFrame QuickFrame(double now, Vec3? tip) =>
+            new CalibrationFrame
+            {
+                Now = now, SensorTime = now + 100, HasBody = true, TapeFound = tip.HasValue, Distance = 2.3f,
+                Input = new AimInput
+                {
+                    Time = now + 100, HandTracked = true, HeadTracked = true, Hand = new Vec3(0.25f, 0.3f, 1.9f), Head = QuickHead,
+                    TapeFound = tip.HasValue, TapePoint = tip ?? Vec3.Zero, TapeRay = tip.HasValue ? tip.Value.Normalized : Vec3.Zero,
+                },
+            };
+
+        /// <summary>
+        /// Quick: the seconds from the first dot's appearance to its hold, the tip at <paramref name="tip"/>(seconds since it
+        /// appeared); checks the 9 dots and the 1.2 s hold on the way.
+        /// </summary>
+        private static double QuickMoveSeconds(Func<double, Vec3?> tip)
+        {
+            CalibrationSession s = Started(out double t, new CalibrationOptions { Person = "p05", Quick = true });
+            Assert.Equal(9, s.Queue.Count);
+            Assert.Equal(9, s.DotsPerRound);
+            for (; s.Phase == CalibrationPhase.Countdown && t < 10; t += 1 / Fps) { s.OnFrame(QuickFrame(t, tip(0))); s.Tick(t + 0.001); }
+            Assert.Equal(CalibrationPhase.Move, s.Phase);
+            double appeared = s.PhaseStart;
+            for (; s.Phase == CalibrationPhase.Move && t < appeared + 5; t += 1 / Fps) { s.OnFrame(QuickFrame(t, tip(t - appeared))); s.Tick(t + 0.001); }
+            Assert.Equal(CalibrationPhase.Hold, s.Phase);
+            double holdStart = s.PhaseStart;
+            for (; s.Phase == CalibrationPhase.Hold && t < holdStart + 3; t += 1 / Fps) { s.OnFrame(QuickFrame(t, tip(t - appeared))); s.Tick(t + 0.001); }
+            Assert.Equal(CalibrationPhase.Move, s.Phase);
+            Assert.InRange(s.PhaseStart - holdStart, 1.19, 1.21);
+            return holdStart - appeared;
+        }
+
+        [Fact]
+        public void Quick_TheHoldStartsOnceTheWandRests()
+        {
+            // The tip sweeps for 0.8 s (about 1.3 cm a frame), then rests with a 0.3 mm tremor: the hold starts once the
+            // rest window (0.3 s) has only resting frames.
+            double held = QuickMoveSeconds(a => new Vec3(0.25f + 0.4f * (float)Math.Min(a, 0.8) + 0.0003f * (float)Math.Sin(a * 40), 0.3f, 1.8f));
+            Assert.InRange(held, 1.0, 1.2);
+        }
+
+        [Fact]
+        public void Quick_NotBeforeTheShortestMove()
+        {
+            double held = QuickMoveSeconds(a => new Vec3(0.25f, 0.3f, 1.8f));   // resting there all along
+            Assert.InRange(held, 0.39, 0.5);
+        }
+
+        [Fact]
+        public void Quick_AWandThatNeverRests_GetsTheLongestMove()
+        {
+            double held = QuickMoveSeconds(a => new Vec3(0.25f + 0.1f * (float)a, 0.3f, 1.8f));   // a steady drift, 10 cm/s
+            Assert.InRange(held, 2.45, 2.55);
+        }
+
+        [Fact]
+        public void Quick_WithTheTapeUnseen_TheHoldStartsAfterTheUsualMove()
+        {
+            double held = QuickMoveSeconds(a => null);
+            Assert.InRange(held, 1.15, 1.3);
+        }
+
+        [Fact]
+        public void Quick_IsOffByDefault_ThirteenDots()
+        {
+            CalibrationSession s = Started(out double _);
+            Assert.Equal(13, s.Queue.Count);
+            Assert.Equal(13, s.DotsPerRound);
+        }
+
         [Fact]
         public void Auto_LeavesOutARoundThatMakesTheCalibrationWorse()
         {
@@ -654,24 +740,139 @@ namespace WandBridge.Tests
         }
 
         [Fact]
-        public void Auto_GoesOnWithAnotherGrip_UntilTheCalibrationIsGood()
+        public void Auto_GoesOnWithAnotherGrip_UntilThreeGripsAreIn_AndTheCalibrationIsGood()
         {
             var s = new CalibrationSession(new CalibrationOptions { Person = "p05", Auto = true });
+            Assert.Equal(3, s.Options.AutoMinRounds);
             double t = AutoRound(s, 0, 5.0);
             Assert.False(s.AutoFinished);                    // good, but one round is not enough
             t = Feed(s, t, t + 6.5);                          // the results stay up 6 s, then the next round's instructions
             Assert.Equal(CalibrationPhase.Intro, s.Phase);
             Assert.Equal(CalibrationSession.AutoPlans[1].Where, s.Plan.Where);
-            t = AutoRound(s, t, 12.0);                       // round 2: not good yet
+            t = AutoRound(s, t, 5.0);                        // round 2: good, but two grips are not enough either (30 Nov)
             Assert.False(s.AutoFinished);
             t = Feed(s, t, t + 6.5);
             Assert.Equal(CalibrationPhase.Intro, s.Phase);
+            Assert.Equal(CalibrationSession.AutoPlans[2].Where, s.Plan.Where);
             t = AutoRound(s, t, 7.5);                        // round 3: good enough
             Assert.Equal(3, s.Round);
             Assert.True(s.AutoFinished);
-            t = Feed(s, t, t + 6.5);
+            Assert.Equal(3, s.AutoSecondsLeft(t));           // the last results stay up 3 s only (the end says it again)
+            t = Feed(s, t, t + 2.7);
+            Assert.Equal(CalibrationPhase.Results, s.Phase);
+            t = Feed(s, t, t + 0.5);
             Assert.Equal(CalibrationPhase.Done, s.Phase);
             Assert.True(s.Saved);
+        }
+
+        [Fact]
+        public void Auto_ThePlans_AreTheWayYouPlay_ArmOut_AndAStepToEitherSide()
+        {
+            // 30 Nov: no "wand near the chest" round any more (it added nothing at the height people play).
+            Assert.Equal(4, CalibrationSession.AutoPlans.Length);
+            Assert.Contains("the way you do when you play", CalibrationSession.AutoPlans[0].Where);
+            Assert.Contains("no need to raise it to your eye", CalibrationSession.AutoPlans[0].Where);
+            Assert.Contains("stretch your arm out", CalibrationSession.AutoPlans[1].Where);
+            Assert.Contains("LEFT", CalibrationSession.AutoPlans[2].Where);
+            Assert.Contains("RIGHT", CalibrationSession.AutoPlans[3].Where);
+            Assert.DoesNotContain(CalibrationSession.AutoPlans, p => p.Where.Contains("chest") || p.Where.Contains("wrist"));
+            Assert.All(CalibrationSession.AutoPlans, p => Assert.Equal(2.0f, p.DistanceHint));
+            Assert.Equal(4, new CalibrationOptions().AutoMaxRounds);
+            Assert.Equal(16.0, new CalibrationOptions().AutoGoodCm);
+        }
+
+        [Fact]
+        public void Auto_EnterSkipsTheResultsWait_AfterTheLastOneItFinishes()
+        {
+            var s = new CalibrationSession(new CalibrationOptions { Person = "p05", Auto = true, AutoMinRounds = 1 });
+            s.Begin(0);
+            double t = AutoRound(s, 0, 20.0);                // not good (over 16 cm): another round follows
+            s.Press(CalibrationKey.Enter, t);
+            Assert.Equal(CalibrationPhase.Intro, s.Phase);
+            Assert.Equal(1, s.Round);
+            t = AutoRound(s, t, 4.0);                        // good: these results are the last
+            Assert.True(s.AutoFinished);
+            s.Press(CalibrationKey.Enter, t + 1);
+            Assert.Equal(CalibrationPhase.Done, s.Phase);
+
+            // A session made long after the bridge started: its first instructions are up for the full 8 s (the first
+            // round's intro is longer than the next ones' 5 s: it has more to read).
+            var late = new CalibrationSession(new CalibrationOptions { Auto = true });
+            late.Begin(100);
+            Feed(late, 100, 104);
+            Assert.Equal(CalibrationPhase.Intro, late.Phase);
+            Assert.Equal(4, late.AutoSecondsLeft(104));
+            Feed(late, 104, 107.5);
+            Assert.Equal(CalibrationPhase.Intro, late.Phase);
+            Feed(late, 107.5, 108.2);
+            Assert.Equal(CalibrationPhase.Countdown, late.Phase);
+        }
+
+        [Fact]
+        public void Auto_TheFirstIntroIs8s_TheNextOnes5s_TheLastResults3s()
+        {
+            var o = new CalibrationOptions();
+            Assert.Equal(8.0, o.AutoFirstIntroSeconds);
+            Assert.Equal(5.0, o.AutoIntroSeconds);
+            Assert.Equal(6.0, o.AutoResultSeconds);
+            Assert.Equal(3.0, o.AutoLastResultSeconds);
+            var s = new CalibrationSession(new CalibrationOptions { Person = "p05", Auto = true });
+            s.Begin(0);
+            Assert.Equal(8.0, s.IntroSeconds);
+            double t = 0;
+            while (s.Phase == CalibrationPhase.Intro && t < 20)
+                t = Feed(s, t, t + 0.1);
+            Assert.InRange(t, 7.9, 8.4);                     // round 1's intro: 8 s
+            t = AutoRound(s, t, 5.0);
+            Assert.Equal(6.0, s.ResultSeconds);              // not the last: 6 s
+            t = Feed(s, t, t + 6.2);
+            Assert.Equal(CalibrationPhase.Intro, s.Phase);
+            Assert.Equal(5.0, s.IntroSeconds);               // round 2's intro: 5 s
+            double intro = s.PhaseStart;
+            while (s.Phase == CalibrationPhase.Intro && t < intro + 10)
+                t = Feed(s, t, t + 0.1);
+            Assert.InRange(t - intro, 4.9, 5.4);
+        }
+
+        [Fact]
+        public void TheSteadyTape_IgnoresSingleMissedFrames_ButNotALongerLoss()
+        {
+            var s = new CalibrationSession(new CalibrationOptions { Person = "p05", Auto = true });
+            Assert.False(s.TapeSteady);                      // nothing seen yet
+            // Every fourth frame without the tape (a Kinect that misses it now and then): TapeNow flickers, TapeSteady not.
+            int frame = 0, nowFlips = 0, steadyFlips = 0;
+            bool lastNow = true, lastSteady = true;
+            double t = 0;
+            for (; t < 3; t += 1 / Fps, frame++)
+            {
+                s.OnFrame(Frame(t, tape: frame % 4 != 3));
+                if (frame > 0 && s.TapeNow != lastNow) nowFlips++;
+                if (frame > 0 && s.TapeSteady != lastSteady) steadyFlips++;
+                lastNow = s.TapeNow;
+                lastSteady = s.TapeSteady;
+            }
+            Assert.True(nowFlips > 30, nowFlips + " flips of TapeNow");
+            Assert.Equal(0, steadyFlips);
+            Assert.True(s.TapeSteady);
+            // The tape gone for good: TapeSteady follows within about a third of a second (fewer than 5 of 15 frames).
+            for (double end = t + 1; t < end; t += 1 / Fps)
+                s.OnFrame(Frame(t, tape: true));
+            double lost = t;
+            while (s.TapeSteady && t < lost + 2)
+            {
+                s.OnFrame(Frame(t, tape: false));
+                t += 1 / Fps;
+            }
+            Assert.False(s.TapeSteady);
+            Assert.InRange(t - lost, 0.3, 0.45);
+            // Back: true again as soon as half of the window has it (8 of 15 frames).
+            double back = t;
+            while (!s.TapeSteady && t < back + 2)
+            {
+                s.OnFrame(Frame(t, tape: true));
+                t += 1 / Fps;
+            }
+            Assert.InRange(t - back, 0.2, 0.35);
         }
 
         [Fact]

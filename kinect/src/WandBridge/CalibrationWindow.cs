@@ -295,7 +295,9 @@ namespace WandBridge
             Centered(g, next == 1 ? "Wand pointing calibration" : Invariant($"Round {next}"), _title, Accent, 0.08f);
             Centered(g, s.Plan.Where, _big, TextColor, 0.25f);
             Centered(g, "Wand in your " + _handName + " hand, the tape at its tip not covered.", _text, TextColor, 0.35f);
-            Centered(g, "Point the wand at each dot and hold it there until the dot is full (13 dots, about 45 s).", _text, Dim, 0.42f);
+            Centered(g, s.Options.Quick
+                ? Invariant($"Point the wand at each dot and hold it still there until the dot is full ({s.DotsPerRound} dots).")
+                : "Point the wand at each dot and hold it there until the dot is full (13 dots, about 45 s).", _text, Dim, 0.42f);
             if (!auto)
                 Centered(g, "Hold the wand the way you do when you play: no need to stretch your arm.", _text, Dim, 0.48f);
             else if (next == 1)

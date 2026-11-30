@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Sockets;
 using System.Threading;
 using Wand;
 using Wand.Core;
@@ -60,19 +61,42 @@ namespace WandBridge
             IrMode irMode = cmd.GetIrMode();
             IrTipOptions irTip = ReadIrTipOptions(cmd);
 
-            // --aim pointing: the calibration (a missing or bad file: one warning, then the box pointer). The infrared
-            // that is only there for the pointer (no --ir-tip / --ir-record) is then not opened at all, as before.
+            // --aim pointing: the calibration (a missing or bad file: one warning, then the box pointer until the game's
+            // attunement has made one). The infrared stays on also without a usable file, so an attunement can start.
             AimMode aim = cmd.GetAim();
             bool irOnlyForAim = cmd.IrModeFromAim;
             string pointingPath = aim == AimMode.Pointing ? cmd.GetPointingFile() : null;
+            int attunePort = cmd.GetAttunePort();
+            int attuneReplyPort = cmd.GetAttuneReplyPort();
+            string attuneDir = cmd.GetString("attune-dir", null);
+            if (attuneDir != null && string.IsNullOrWhiteSpace(attuneDir))
+                throw new UsageException("--attune-dir must be a folder");
+            string stopFile = cmd.GetString("stop-file", null);
+            if (stopFile != null && string.IsNullOrWhiteSpace(stopFile))
+                throw new UsageException("--stop-file must be a file name");
+            bool demoAimer = cmd.Has("demo-aimer");
+            double demoCornerAt = cmd.GetDouble("demo-corner-at", 6.0, 0.0, 3600.0);
+            if (cmd.HasValue("demo-corner-at") && !demoAimer)
+                throw new UsageException("--demo-corner-at only works with --demo-aimer");
+            double demoError = cmd.GetDouble("demo-error", 1.0, 0.0, 5.0);
+            if (cmd.HasValue("demo-error") && !demoAimer)
+                throw new UsageException("--demo-error only works with --demo-aimer");
             PointingCalibration pointing = pointingPath != null ? PointingAim.TryLoad(pointingPath, console.Error) : null;
-            if (pointing == null && irOnlyForAim)
-            {
-                irMode = IrMode.Off;
-                irTip = null;
-            }
-            else if (pointing != null)
+            float screenInches = cmd.GetScreenInches(pointing != null && pointing.ScreenInches >= 20f && pointing.ScreenInches <= 200f ? pointing.ScreenInches : 65f);
+            if (aim == AimMode.Pointing)
                 IrTipSettings.ForPointing(irTip);
+
+            // --demo-aimer: the synthetic player instead of the Kinect (videos and tests; works without a Kinect).
+            DemoAimerSensor demo = null;
+            if (demoAimer)
+            {
+                demo = new DemoAimerSensor(new DemoAimerOptions
+                {
+                    Screen = pointing?.Screen?.Clone() ?? DemoAimerOptions.DefaultScreen(screenInches),
+                    LeftHanded = leftHanded, CornerAfter = demoCornerAt, ErrorScale = (float)demoError,
+                }, () => clock.Elapsed.TotalSeconds);
+                sensor = demo;
+            }
 
             // run --record ends with the [summary] line, whichever way it ends from here on.
             RecordSummary summary = recordPath != null ? new RecordSummary() : null;
@@ -104,7 +128,8 @@ namespace WandBridge
                                 Pointing = pointing,
                             },
                             Sinks(udp, cmd, console));
-                        console.Line("WandBridge: live Kinect -> UDP " + udp.Target + ", " + Describe(leftHanded, templates, cmd, classifier) + ".");
+                        console.Line("WandBridge: " + (demo != null ? "the demo player (--demo-aimer, no Kinect)" : "live Kinect") + " -> UDP " + udp.Target
+                                     + ", " + Describe(leftHanded, templates, cmd, classifier) + ".");
                         console.Line(PointingAim.StartLine(aim, pointing, pointingPath, irTip != null));
                         if (irTip != null)
                             console.Line(IrTipStartLine(irTip, irMode) + (irOnlyForAim ? " (--aim pointing: the tips aim the pointer only)" : ""));
@@ -112,9 +137,43 @@ namespace WandBridge
                             console.Line("Recording the raw session to " + recordPath + (irTip != null ? ", with the infrared tips." : "."));
                         console.Line(StopHint(seconds));
 
+                        AttuneController attune = aim == AimMode.Pointing && attunePort > 0
+                            ? CreateAttunement(pipeline, cmd, console, attunePort, attuneReplyPort, new AttuneSettings
+                            {
+                                OutPath = pointingPath, Dir = attuneDir, ScreenInches = screenInches, LeftHanded = leftHanded, IrTip = irTip,
+                            })
+                            : null;
+                        if (demo?.Source != null)
+                        {
+                            demo.Source.Aimer.Attunement = () => attune?.Target ?? default(AttuneTarget);
+                            demo.Source.Aimer.Pointer = () => pipeline.PlayerPresent ? new[] { pipeline.LastScreenX, pipeline.LastScreenY } : null;
+                            console.Line(Invariant($"Demo player: points around the screen, after {demoCornerAt:0.#} s at the title's bottom-left option, then at the attunement's crystals")
+                                         + (demoError != 1.0 ? Invariant($" (aiming errors x {demoError:0.##})") : "") + ".");
+                        }
+
                         var loop = new BridgeLoop(source, pipeline, console, clock) { Recorder = recorder, RecordIrTips = irTip != null };
                         loop.StopAfter = StopAfterFromNow(clock, seconds);
-                        loop.Run(token);
+                        if (stopFile != null)
+                        {
+                            loop.StopFile = new StopFile(stopFile);
+                            console.Line("It also stops (as with Ctrl+C) once " + stopFile + " is made or touched.");
+                        }
+                        if (attune != null)
+                            loop.EachStep = attune.Step;
+                        try
+                        {
+                            loop.Run(token);
+                        }
+                        finally
+                        {
+                            if (attune != null)
+                            {
+                                try { attune.Shutdown(clock.Elapsed.TotalSeconds); }
+                                catch (Exception ex) when (!(ex is OutOfMemoryException)) { console.Error("warning: attunement: " + ex.Message); }
+                                console.Line(attune.SummaryLine());
+                                attune.Dispose();
+                            }
+                        }
                         PrintSummary(console, loop, pipeline, udp);
                         sensor.PrintErrors(console, source);
                         recordedFrames = recorder?.FrameCount ?? 0;
@@ -141,6 +200,28 @@ namespace WandBridge
                 if (summary != null)
                     console.Line(summary.Line());
             }
+        }
+
+        /// <summary>
+        /// run --aim pointing: the attunement channel (the game's commands on <paramref name="port"/>, the states to
+        /// <paramref name="replyPort"/>). A port that is taken (another bridge running) costs only the attunement: a warning.
+        /// </summary>
+        private static AttuneController CreateAttunement(BridgePipeline pipeline, CommandLine cmd, ConsoleOutput console, int port, int replyPort,
+            AttuneSettings settings)
+        {
+            UdpAttuneTransport transport;
+            try
+            {
+                transport = new UdpAttuneTransport(port, cmd.GetString("host", DefaultHost), replyPort, console.Error);
+            }
+            catch (SocketException ex)
+            {
+                console.Error(Invariant($"warning: attunement: cannot listen on UDP port {port} ({ex.Message}); the game cannot start an attunement (is another bridge running?)."));
+                return null;
+            }
+            console.Line("Attunement: the game can start one from its title (" + transport.Describe + "); the calibration is saved to "
+                         + settings.OutPath + " after every round and the pointer uses it at once.");
+            return new AttuneController(pipeline, transport, settings, console.Line, console.Error);
         }
 
         /// <summary>replay: the same pipeline as run, but the frames come from a recording in real time.</summary>
@@ -534,7 +615,8 @@ namespace WandBridge
             double fps = loop.EndTime > 0 ? pipeline.FramesProcessed / loop.EndTime : 0;
             console.Line(Invariant($"Stopped ({loop.StopReason}) at {loop.EndTime:F1} s. Frames: {pipeline.FramesProcessed} (average {fps:F1} fps)."));
             console.Line(Invariant($"Messages: {pipeline.MessagesSent} = wand {pipeline.WandMessages}, status {pipeline.StatusMessages}, player {pipeline.PlayerMessages}, ")
-                         + Invariant($"cast_start {pipeline.CastStarts}, spell {pipeline.Spells}, cast_fail {pipeline.CastFails}."));
+                         + Invariant($"cast_start {pipeline.CastStarts}, spell {pipeline.Spells}, cast_fail {pipeline.CastFails}")
+                         + (pipeline.SuppressedEvents > 0 ? Invariant($" ({pipeline.SuppressedEvents} gesture events left out while attuning).") : "."));
             if (udp != null)
                 console.Line(Invariant($"UDP: {udp.Sent} datagrams sent to {udp.Target}, {udp.Errors} send errors."));
             if (pipeline.IrTipLog != null)

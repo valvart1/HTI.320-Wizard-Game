@@ -133,7 +133,9 @@ function Get-BridgeArgs([string]$ir, [string]$file, [string]$extraMeta) {
     if ($ir -eq 'point') {
         # Wand pointing: the gestures stay the arm's (no --ir-tip, the usual spell files); the bridge detects and
         # records the tape's tips (as --ir-record) and sends the pointer where the wand points (the calibration file).
-        $list += @('--aim', 'pointing', '--pointing', $PointingFile)
+        # The in-game attunement (title menu, bottom left, or C) saves like -Calibrate: same TV size, same folder.
+        $list += @('--aim', 'pointing', '--pointing', $PointingFile, '--screen-inches', [string](Get-TvInches),
+                   '--attune-dir', (Join-Path $Root ('pointing-' + (Get-Date -Format 'yyyyMMdd'))))
     }
     if ($file -ne '') {
         $meta = "take=game;length=$($script:length);fight=$($script:fight);tracking=$($script:tracking);session=$($script:session)"
@@ -284,6 +286,9 @@ if ($SelfTest) {
     Check ($at -gt 0 -and $b[$at + 1] -eq $PointingFile -and $atAim -gt 0 -and $b[$atAim + 1] -eq 'pointing') 'point: --aim pointing --pointing <file>'
     $m = $b[$atMeta + 1]
     Check ($atMeta -gt 0 -and $m -like '*tracking=point*' -and $m -like '*fight=demo*') "point: the recording's meta ($m)"
+    $atIn = [array]::IndexOf($b, '--screen-inches')
+    $atDir = [array]::IndexOf($b, '--attune-dir')
+    Check ($atIn -gt 0 -and $b[$atIn + 1] -eq [string](Get-TvInches) -and $atDir -gt 0 -and $b[$atDir + 1] -like '*pointing-*') 'point: --screen-inches and --attune-dir for the attunement'
     $b = Get-BridgeArgs 'record' '' ''
     Check ((Has $b '--ir-record') -and -not (Has $b '--aim') -and -not (Has $b '--record')) ('arm: ' + (Join-Args $b))
     $b = Get-BridgeArgs 'tip' '' ''

@@ -16,6 +16,8 @@ namespace WandQuest
     ///   F3     testing: the length of the next run, short, medium, full in turn (shown for 2 s; R starts that run at
     ///          once). The class demo plays full, the default (22 Nov 2026); the box's keypad no longer picks lengths
     ///   M      mute or unmute the music, the title's and the quest's (QuestTitleAudio.MusicMuted; kept over restarts)
+    ///   C      the wand attunement (QuestAttuneFlow): on the title, before it starts, it begins at once (the backup of
+    ///          the bottom-left option); while it runs C stops it. Enter is then its "next"
     ///   0-9    (top row or numpad) and Backspace: at the code door (from the code showing until the door opens)
     ///          they type the code (QuestKeypad.Keyboard, in every keypad mode; Backspace clears like the box's '*');
     ///          there the digits are the code's, not fake mode's spells (the director ignores fake mode's casts)
@@ -42,6 +44,9 @@ namespace WandQuest
             wand.Receiver.Port = port;
             Debug.Log("[Quest] ignoring WandBridge: listening on UDP " + port + ", fake input");
         }
+
+        /// <summary>The attunement's key: C (start it on the title, stop it while it runs). A plain function.</summary>
+        public static bool IsAttuneKey(KeyCode key) => key == KeyCode.C;
 
         /// <summary>The operator's skip keys: Return, the numpad's Enter, and N (its alias). A plain function.</summary>
         public static bool IsSkipKey(KeyCode key) => key == KeyCode.Return || key == KeyCode.KeypadEnter || key == KeyCode.N;
@@ -74,6 +79,7 @@ namespace WandQuest
             if (Input.GetKeyDown(KeyCode.R)) director.Restart("key R");
             if (Input.GetKeyDown(KeyCode.F3)) QuestRun.CycleNext();
             if (Input.GetKeyDown(KeyCode.M)) QuestTitleAudio.ToggleMusic();
+            if (Input.GetKeyDown(KeyCode.C)) director.AttuneKey();     // the wand attunement (QuestDirector.Title.cs)
         }
 #endif
     }

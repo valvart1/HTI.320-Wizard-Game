@@ -43,9 +43,20 @@ COMMANDS
                             the calibration file. The spells are exactly the same with both.
                             Without --ir-tip/--ir-record, 'pointing' looks for the tape as --ir-record
                             does (the tips aim the pointer only, the wand follows the arm)
-        --pointing FILE     the calibration made by calibrate-pointing (default
-                            C:\kinect\pointing\pointing.txt); implies --aim pointing. A missing or
-                            bad file: one warning, then the box pointer
+        --pointing FILE     the calibration made by calibrate-pointing or the game's attunement
+                            (default C:\kinect\pointing\pointing.txt); implies --aim pointing. A
+                            missing or bad file: one warning, then the box pointer until an attunement
+        --attune-port P     with --aim pointing: the game's attunement commands arrive on UDP port P
+                            (default 5066; 0 = no attunement); see ATTUNEMENT below
+        --attune-reply-port P   where the attunement's states go (default 5067)
+        --attune-dir DIR    the attunement's files (default as calibrate-pointing's --dir)
+        --screen-inches N   the TV's diagonal for the attunement (default: the --pointing file's, else 65)
+        --demo-aimer        no Kinect: a synthetic player points around the screen, after a few
+                            seconds at the title's bottom-left option, then at the attunement's
+                            crystals (for videos and tests; also runs on a Mac under Mono)
+        --demo-corner-at S  with --demo-aimer: the seconds before it points at the option (default 6)
+        --demo-error F      with --demo-aimer: its aiming errors x F (default 1, an ideal player: about
+                            3 cm; 3: about as real players, 7-8 cm, sometimes 4-5 rounds)
         --record FILE       also save the raw session as a recording (FILE must not exist yet);
                             with --ir-tip or --ir-record each frame's tip is saved too. Ends with
                             the [summary] line (see SUMMARY LINE)
@@ -53,6 +64,8 @@ COMMANDS
                             --meta ""person=p01;take=circle;gesture=circle;hand=right"" (see below)
         --seconds N         stop by itself after N seconds, counted once the Kinect is open (and the
                             infrared check passed), not from the program start (default: until Ctrl+C)
+        --stop-file FILE    also stop (as with Ctrl+C) once FILE is made or touched: for scripts
+                            (under Mono a TERM signal kills the bridge without its clean end)
         --verbose           print every message sent, except the 30-per-second wand messages
         --verbose-wand      like --verbose, and print the wand messages too
         --skip-mic-check    do not check the Kinect microphone's audio enhancements (see below)
@@ -227,6 +240,16 @@ WAND POINTING (--aim pointing, calibrate-pointing)
   Calibrate once per setup (Kinect and TV in place) with calibrate-pointing; more rounds at
   other distances make it better for everyone.
 
+ATTUNEMENT (run --aim pointing)
+  The game can calibrate the pointing itself: the option in its title's bottom-left corner (or its C key)
+  sends ""start"" to UDP port 5066, and the bridge runs the same rounds as calibrate-pointing --auto (9
+  crystals a round, three rounds at least: the way you play, the arm stretched out, a step to the left;
+  then a step to the right if needed; finished at 16 cm or after 4 rounds) with
+  the run's own frames. After every round the calibration is saved to --pointing FILE (the file before
+  is kept as .bak) and the pointer uses it at once; the files go where calibrate-pointing puts them.
+  While it runs no spells are sent. Without a usable --pointing file the infrared stays on, so the
+  first attunement can make one. Messages: kinect/PROTOCOL.md ""Attunement"".
+
 SUMMARY LINE (record, run --record)
   The last line, on every way out (also after Ctrl+C, --seconds, exit code 4 or no frames):
     [summary] frames=1032 player_frames=1001 tape_seen=702 tape_looked=954 wand_length=0.37 spells=5 fizzles=1 file=C:\rec\circle.rec
@@ -284,6 +307,7 @@ EXAMPLES
   WandBridge calibrate-pointing                       the pointing calibration on the TV
   WandBridge run --aim pointing                       the pointer = where the wand points
   WandBridge run --aim pointing --pointing D:\cal\pointing.txt --record play.rec
+  WandBridge run --aim pointing --demo-aimer          no Kinect: the demo player (a video of the attunement)
   WandBridge pointing-fit C:\kinect\class\recordings\pointing-20261129\p*\*.samples.tsv --out pointing.txt
 
 EXIT CODES

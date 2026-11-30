@@ -123,8 +123,9 @@ namespace WandBridge
         private readonly WandEstimator _estimator;
         private readonly TemplateGestureRecognizer _recognizer;
         private readonly IrTipLog _irTipLog;
-        private readonly PointingEstimator _pointer;   // --aim pointing, else null
-        private readonly AimLog _aimLog;
+        private PointingEstimator _pointer;   // --aim pointing with a calibration, else null (SetPointing changes it)
+        private AimLog _aimLog;
+        private bool _suppressGestures;
         private float _screenX = 0.5f, _screenY = 0.5f; // --aim pointing: the pointer sent last (held while it has none)
         private int _pointingErrors;
 
@@ -169,6 +170,58 @@ namespace WandBridge
 
         /// <summary>A problem worth a line that did not stop anything (--aim pointing: the pointer failed for a frame).</summary>
         public event Action<string> Warning;
+
+        /// <summary>
+        /// Every frame after the player was picked: (frame, the player's body or null, the tip looked up for it or null,
+        /// now). The attunement feeds its calibration session from here (the same body and tip the pointer gets).
+        /// </summary>
+        public event Action<SensorFrame, BodyFrame, IrTipObservation?, double> FrameSeen;
+
+        /// <summary>The calibration the pointer uses now (null: the box pointer).</summary>
+        public PointingCalibration Pointing => _pointer?.Calibration;
+
+        /// <summary>The "screen" field of the wand message sent last (0.5, 0.5 before the first).</summary>
+        public float LastScreenX { get; private set; } = 0.5f;
+        public float LastScreenY { get; private set; } = 0.5f;
+
+        /// <summary>Gesture events (cast_start, spell, cast_fail) left out while <see cref="SuppressGestures"/> was on.</summary>
+        public long SuppressedEvents { get; private set; }
+
+        /// <summary>
+        /// The pointer switches to <paramref name="calibration"/> at once (the attunement after every saved round): a new
+        /// PointingEstimator, so nothing of the old calibration's filter or hold offset is carried over; the pointer sent
+        /// last stays until the new one has a position. Null = back to the box pointer.
+        /// </summary>
+        public void SetPointing(PointingCalibration calibration)
+        {
+            if (calibration == null)
+            {
+                _pointer = null;
+                return;
+            }
+            _pointer = new PointingEstimator(calibration);
+            if (_aimLog == null)
+                _aimLog = new AimLog();
+        }
+
+        /// <summary>
+        /// While true (the attunement), no cast_start, spell or cast_fail goes out: the recognizer still runs, its events are
+        /// dropped. A cast that is open when it turns on gets its cast_fail first (lost_tracking), so Unity is never left
+        /// waiting; the recognizer starts afresh at both ends, so a movement from the attunement is never announced later.
+        /// </summary>
+        public bool SuppressGestures
+        {
+            get => _suppressGestures;
+            set
+            {
+                if (value == _suppressGestures)
+                    return;
+                if (value && _castOpen)
+                    FailOpenCast(_lastFrameAt > double.NegativeInfinity ? _lastFrameAt : 0);
+                _suppressGestures = value;
+                try { _recognizer.Reset(); } catch (Exception) { }
+            }
+        }
 
         public TemplateGestureRecognizer Recognizer => _recognizer;
         public bool IsReplay => _settings.Replay;
@@ -242,7 +295,10 @@ namespace WandBridge
                 PlayerFrames++;
 
             if (!_playerPresent)
+            {
+                FrameSeen?.Invoke(frame, null, null, now);
                 return;
+            }
 
             // During the grace period the estimator gets null and reports Tracked = false.
             WandPose pose;
@@ -271,7 +327,10 @@ namespace WandBridge
                 AimPointer(ref pose, frame.Time, body, tip); // after the recognizer: only the message changes
             Send(_writer.Wand(pose));
             WandMessages++;
+            LastScreenX = pose.ScreenX;
+            LastScreenY = pose.ScreenY;
             SendGestureEvents(events, now);
+            FrameSeen?.Invoke(frame, body, tip, now);
         }
 
         /// <summary>
@@ -481,6 +540,11 @@ namespace WandBridge
         {
             foreach (GestureEvent e in events)
             {
+                if (_suppressGestures && !_castOpen)
+                {
+                    SuppressedEvents++;
+                    continue;       // the attunement: nothing for Unity (an open cast still gets its result)
+                }
                 if (e.Kind == GestureEventKind.CastStarted)
                 {
                     if (_castOpen)

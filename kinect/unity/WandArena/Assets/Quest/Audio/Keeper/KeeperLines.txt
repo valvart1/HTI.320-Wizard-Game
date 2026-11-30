@@ -10,3 +10,13 @@ k07-vision | the sanctum's vision (end of Act I): the far wall opens after it | 
 k08-yard | the yard, before the dragon: it lands after his last word | This is where I fell. Raise your shield, wizard, and do not falter.
 k09-final-crystal | the cave: the final crystal goes live after it | The heart of my light. Bring it home.
 k10-dawn | the dawn: the victory screen after it | The light is free. Now, at last, I can rest. Thank you, wizard.
+# The attunement's lines (29 Nov; QuestAttuneAudio plays them from Assets/Quest/Audio/Attune/Resources/QuestAttune/,
+# listed in Attune/AttuneLines.txt). Kept as comments here: QuestNarrator and its self test know only the ten above.
+# a01-attune-start | round 1's Intro | Your wand must learn the crystals, wizard. Point at the heart of each, and hold until it wakes.
+# a02-attune-round-2 | round 2's Intro | Now stretch out your arm, and point as if with a finger.
+# a03-attune-round-3 | round 3's Intro | Now keep the wand close to your chest, and aim with your wrist alone.
+# a04-attune-round-4 | round 4's Intro | Now one long step to the left. Hold your wand as you would to cast.
+# a05-attune-round-5 | round 5's Intro | Now the other side. One long step to the right of the middle.
+# a06-attune-done | the attunement saved | It is done. Your wand knows the crystals now.
+# a07-attune-paused | the player is not seen for 1.5 s | I cannot see you, wizard. Step back into my sight.
+# a08-attune-unsaved | the attunement ended unsaved | The crystals did not hold. We shall try again.

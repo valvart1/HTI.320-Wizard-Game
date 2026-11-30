@@ -191,6 +191,8 @@ namespace Wand.Core.IrTip
                 float reach = Distance(x, y, joints.HandX, joints.HandY) * metersPerPixel;
                 if (reach < _minReach || reach > _maxReach)
                     continue;
+                if (_spotSize[s] < _options.MinSpotPixels)
+                    continue; // a single stuck pixel or glint, never the tape
                 if (hasHead && _spotSize[s] < glintArea
                     && Distance(_spotCenterX[s], _spotCenterY[s], joints.HeadX, joints.HeadY) * metersPerPixel < _eyeRadius)
                     continue; // a glint on glasses (small); the tape in front of the face is much larger

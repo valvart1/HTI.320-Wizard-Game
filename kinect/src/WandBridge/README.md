@@ -582,9 +582,12 @@ TV, whose place and size the calibration found. The maths, the models and the fi
   does: the tips aim the pointer, the wand itself follows the arm as always. With `--ir-tip` the tips also
   steer the wand, as before. If the infrared image cannot be opened, run goes on without it (the pointer
   follows the arm; never exit code 4 for that), with a warning.
-- **A missing or bad calibration file** gives one warning and the old box pointer, without infrared, exactly
-  as without `--aim pointing`. `--pointing FILE` alone means `--aim pointing`; `--aim box --pointing FILE` is
-  a usage error.
+- **A missing or bad calibration file** gives one warning and the old box pointer until the game's attunement
+  has made one (the infrared stays on for it, record-only). `--pointing FILE` alone means `--aim pointing`;
+  `--aim box --pointing FILE` is a usage error.
+- **The attunement** (30 Nov): the game's title option (or its C key) runs the `--auto` rounds below with the
+  run's own frames over UDP 5066/5067 (`AttuneChannel.cs`, PROTOCOL.md "Attunement"); every saved round is in
+  use at once, no spells meanwhile. `run --aim pointing --demo-aimer` is a synthetic player for videos (no Kinect).
 - **The lines.** The start-up line says which pointer is used (and the calibration's model and error); every
   5 s `aim: tape 81% hold 7% arm 12% (5 s)` says where the pointer came from (tape = the tape model, hold =
   the tape was lost and its last offset is held, arm = the forearm alone; `lost` = frames without a pointer);
@@ -619,11 +622,11 @@ text large enough to read from 3 m. The Kinect runs with the infrared tape detec
    elsewhere once the cursor has stayed on it for 1 s. ESC goes back.
 
 **`--auto`** (what "Calibrate Wand Pointing.cmd" uses): no keys. A round starts once the instructions have been up
-for 5 s and the player has been seen for 2 s ("Starting in N s"; "Step in front of the TV" until then). Each round
-asks for another grip (as you play; arm stretched out; wand near the body, aiming with the wrist; a step closer; a
-step back), because in play the grip changes from spell to spell and a fit over several grips holds best. After a
-round the results stay up for 6 s, then the next round starts, or the session ends: once the chosen model's score
-(the mean of its leave-one-dot-out and leave-one-round-out errors) is at most 8 cm after at least 2 rounds, or after
+for 5 s (the first round's 8 s) and the player has been seen for 2 s ("Starting in N s"; "Step in front of the TV" until then). Each round
+asks for another grip (as you play; arm stretched out; wand near the chest, aiming with the wrist; a step to the
+left; a step to the right), because in play the grip changes from spell to spell and a fit over several grips holds
+best. After a round the results stay up for 6 s (the last ones 3 s), then the next round starts, or the session ends: once the chosen
+model's score (the mean of its leave-one-dot-out and leave-one-round-out errors) is at most 8 cm after at least 3 rounds, or after
 5 rounds (the best calibration so far is saved either way). No test mode. ENTER (start now) and ESC still work.
 
 ESC finishes at any time (during a round the dots so far are kept in the files but not fitted; during the
@@ -784,6 +787,8 @@ it while Unity is using the same port.
 | `CalibrationSession.cs` | its logic: dots, timing, samples, repeats, pauses, results, test mode (tested) |
 | `CalibrationRunner.cs` | its glue: the Kinect thread's loop, the fit in the background, the session files (tested) |
 | `PointingFitCommand.cs` | `pointing-fit` |
+| `AttuneChannel.cs` | run --aim pointing: the game's attunement (UDP 5066/5067, the session, the pointer switch; tested) |
+| `DemoAimer.cs` | `--demo-aimer`: the synthetic player that points at the title's option and the crystals (tested) |
 | `ReplayBodySource.cs` | a recording as `IBodySource`, in real time |
 | `OfflineRecording.cs` | loading recordings for train/eval, label rules, wildcard expansion |
 | `SyntheticSkeleton.cs` | wand pose to a whole Kinect body, for `synth` |

@@ -6,7 +6,7 @@ using System.Collections.Generic;
 public static partial class QuestSceneBuilder
 {
     static partial void FxAssets() { QuestFxAssets.Run(); QuestTitleBuilder.Assets(); }
-    static partial void FxScene(QuestBuildContext q) { QuestFxBuilder.Build(q); QuestTitleBuilder.Build(q); QuestMusicBuilder.Build(q); }    // the title screen: QuestTitleBuilder; the music: QuestMusicBuilder
+    static partial void FxScene(QuestBuildContext q) { QuestFxBuilder.Build(q); QuestTitleBuilder.Build(q); QuestAttuneFxBuilder.Build(q); QuestMusicBuilder.Build(q); }    // the title screen: QuestTitleBuilder; the attunement's visuals: QuestAttuneFxBuilder; the music: QuestMusicBuilder
     static partial void FxSceneCheck(QuestBuildContext q, List<string> problems) { QuestDragonCheck.Scene(q, problems); }
     static partial void FxDragonCheck(List<string> problems, List<string> notes) { QuestDragonCheck.SelfTest(problems, notes); QuestMusicBuilder.SelfTest(problems, notes); }    // + the music's checks
 }

@@ -152,22 +152,44 @@ namespace WandBridge
 
         /// <summary>
         /// --auto: no keys needed. A round starts by itself once the player has been seen for <see cref="AutoStartSeconds"/>
-        /// (and the instructions were up for <see cref="AutoIntroSeconds"/>); after a round the results stay up for
-        /// <see cref="AutoResultSeconds"/>, then the next round (with another grip, <see cref="CalibrationSession.AutoPlans"/>)
-        /// or, once the calibration is good enough (<see cref="AutoGoodCm"/> after at least <see cref="AutoMinRounds"/>
-        /// rounds) or after <see cref="AutoMaxRounds"/> rounds, the end. ENTER / ESC still work.
+        /// (and the instructions were up for <see cref="AutoIntroSeconds"/>, the first round's for
+        /// <see cref="AutoFirstIntroSeconds"/>); after a round the results stay up for <see cref="AutoResultSeconds"/>,
+        /// then the next round (with another grip, <see cref="CalibrationSession.AutoPlans"/>) or, once the calibration is
+        /// good enough (<see cref="AutoGoodCm"/> after at least <see cref="AutoMinRounds"/> rounds) or after
+        /// <see cref="AutoMaxRounds"/> rounds, the end (the last results stay up <see cref="AutoLastResultSeconds"/>).
+        /// ENTER / ESC still work. Good enough is 16 cm (30 Nov): a calibration at the height people play (an elbow-tape
+        /// fit, 15.6 cm) felt accurate in the game, whose targets and aim margin are generous; 8 cm was only ever reached
+        /// by aiming along the wand at eye level, which made the game want the wand that high.
         /// </summary>
         public bool Auto;
-        public int AutoMinRounds = 2;
-        public int AutoMaxRounds = 5;
-        public double AutoGoodCm = 8.0;
+        public int AutoMinRounds = 3;
+        public int AutoMaxRounds = 4;
+        public double AutoGoodCm = 16.0;
         public double AutoStartSeconds = 2.0;
         public double AutoIntroSeconds = 5.0;
+        public double AutoFirstIntroSeconds = 8.0;    // the first round's intro has more to read (and the Keeper's first line)
         public double AutoResultSeconds = 6.0;
+        public double AutoLastResultSeconds = 3.0;    // the end follows at once (it says "attuned" itself)
 
         public double CountdownSeconds = 4.0;
         public double MoveSeconds = 1.2;
         public double HoldSeconds = 2.0;
+
+        /// <summary>
+        /// The attunement and --auto (30 Nov, from the 29 Nov data): 9 dots a round (the 3 x 3 grid: the inner four added
+        /// nothing), a <see cref="QuickHoldSeconds"/> hold (a longer one added nothing), and the hold starts once the wand
+        /// rests (the tape's ray from the Kinect, i.e. its pixel, within <see cref="RestDegrees"/> for
+        /// <see cref="RestSeconds"/>: no skeleton noise in it), at the earliest
+        /// <see cref="MoveMinSeconds"/> and at the latest <see cref="MoveMaxSeconds"/> after the dot appeared; with the tape
+        /// unseen, after <see cref="MoveSeconds"/> as before. The players reached a dot 1.4 s after it appeared (median,
+        /// 2.2 s 90th), so the fixed 1.2 s move started most holds before they were there.
+        /// </summary>
+        public bool Quick;
+        public double QuickHoldSeconds = 1.2;
+        public double MoveMinSeconds = 0.4;
+        public double MoveMaxSeconds = 2.5;
+        public double RestSeconds = 0.3;
+        public double RestDegrees = 0.15;
 
         /// <summary>The first part of the hold that is not used (the wand still settling), seconds.</summary>
         public double SkipSeconds = 0.3;
@@ -197,7 +219,8 @@ namespace WandBridge
     /// Driven by the caller on ONE thread: <see cref="OnFrame"/> for every frame in arrival order, <see cref="Tick"/> often,
     /// <see cref="Press"/> for the keys, <see cref="FitFinished"/> when the requested fit is done. Times are bridge seconds.
     /// <para>
-    /// A round: 13 dots (3 x 3 at 0.1 / 0.5 / 0.9 and 4 at 0.3 / 0.7, the centre first), each MoveSeconds to get there
+    /// A round: 13 dots (3 x 3 at 0.1 / 0.5 / 0.9 and 4 at 0.3 / 0.7, the centre first; Quick: the 9 of the 3 x 3 grid and
+    /// the hold starts once the wand rests, see <see cref="CalibrationOptions.Quick"/>), each MoveSeconds to get there
     /// and HoldSeconds to hold; the hold's frames after SkipSeconds that have the player's body become samples. A dot
     /// whose sample window had the tape less than MinTapeShare of the time is repeated once at the end of the round.
     /// No player for LostSeconds pauses the round (the dot's samples so far are dropped) until they are back.
@@ -218,6 +241,12 @@ namespace WandBridge
         /// </summary>
         public static readonly int[] Order = { 0, 1, 10, 5, 12, 3, 11, 7, 9, 2, 4, 6, 8 };
 
+        /// <summary><see cref="CalibrationOptions.Quick"/>: the 3 x 3 grid, the centre first, every jump a new direction.</summary>
+        public static readonly int[] QuickOrder = { 0, 1, 6, 3, 8, 5, 2, 7, 4 };
+
+        /// <summary>The dots of a round without repeats (13, or 9 when quick).</summary>
+        public int DotsPerRound => (_options.Quick ? QuickOrder : Order).Length;
+
         /// <summary>Where to stand, round by round (the last one repeats).</summary>
         public static readonly CalibrationRoundPlan[] Plans =
         {
@@ -230,6 +259,7 @@ namespace WandBridge
         };
 
         private const int RecentFrames = 60; // the live tape share: about 2 s
+        private const int SteadyFrames = 15; // the steady tape flag: about 0.5 s
 
         private readonly CalibrationOptions _options;
         private readonly Random _random;
@@ -240,6 +270,8 @@ namespace WandBridge
         private readonly List<DotRecord> _newDots = new List<DotRecord>();
         private readonly Queue<bool> _recentTape = new Queue<bool>();
         private int _recentTapeCount;
+        private readonly Queue<bool> _steadyTape = new Queue<bool>();
+        private int _steadyTapeCount;
         private int _attemptFrames, _attemptTape;
         private double _now = double.NegativeInfinity;
         private double _lastFrameAt = double.NegativeInfinity;
@@ -250,6 +282,14 @@ namespace WandBridge
         private PointingEstimator _testPointer;
         private CalibrationPhase _testReturn;
         private readonly HashSet<int> _droppedRounds = new HashSet<int>();
+        private readonly List<RestFrame> _rest = new List<RestFrame>();   // Quick: the move's latest frames with the body
+
+        private struct RestFrame
+        {
+            public double T;
+            public bool Tape;
+            public Vec3 Dir;   // the tape's ray from the Kinect, unit (when Tape)
+        }
 
         /// <summary>--auto: the rounds left out because they made the calibration worse.</summary>
         public IReadOnlyCollection<int> DroppedRounds => _droppedRounds;
@@ -262,6 +302,16 @@ namespace WandBridge
         }
 
         public CalibrationOptions Options => _options;
+
+        /// <summary>
+        /// The session starts at <paramref name="now"/> (bridge time): the first Intro counts from here (otherwise from 0,
+        /// which is only right for a session made when the bridge starts, as calibrate-pointing's).
+        /// </summary>
+        public void Begin(double now)
+        {
+            if (Phase == CalibrationPhase.Intro && Round == 0)
+                PhaseStart = now;
+        }
 
         public CalibrationPhase Phase { get; private set; } = CalibrationPhase.Intro;
 
@@ -281,16 +331,18 @@ namespace WandBridge
         public static CalibrationRoundPlan PlanFor(int round) => Plans[Math.Min(Math.Max(round - 1, 0), Plans.Length - 1)];
 
         /// <summary>
-        /// --auto: what to do, round by round (the last one repeats). The grip changes from round to round: the calibration
-        /// has to hold when it changes in play (29 Nov: a fit over several grips held best, eye-tape 6-8 cm across rounds).
+        /// --auto and the game's attunement: what to do, round by round (the last one repeats). The way you play, the arm
+        /// stretched out, then a big step to either side (<see cref="CalibrationOptions.AutoMinRounds"/> 3). 30 Nov: at
+        /// the height people play, a round one step aside made the pointer hold far better where the player stands
+        /// (18 cm instead of 30 on a held-out round), and the old "wand near the chest, aim with the wrist" round added
+        /// nothing (it only helped an aim along the wand at eye level) and confused players.
         /// </summary>
         public static readonly CalibrationRoundPlan[] AutoPlans =
         {
-            new CalibrationRoundPlan(2.0f, "Stand about 2 m from the TV and hold the wand the way you do when you play."),
-            new CalibrationRoundPlan(2.0f, "Now stretch your arm out and point at the dots like with a finger."),
+            new CalibrationRoundPlan(2.0f, "Stand about 2 m from the TV and hold the wand the way you do when you play (no need to raise it to your eye)."),
+            new CalibrationRoundPlan(2.0f, "Now stretch your arm out and point like with a finger."),
             new CalibrationRoundPlan(2.0f, "Now one big step to the LEFT, and hold the wand the way you play."),
             new CalibrationRoundPlan(2.0f, "Now one big step to the RIGHT, and hold the wand the way you play."),
-            new CalibrationRoundPlan(1.5f, "Now take a step closer (about 1.5 m) and point as you like."),
         };
 
         private CalibrationRoundPlan PlanOf(int round)
@@ -316,14 +368,20 @@ namespace WandBridge
         {
             if (!_options.Auto) return 0;
             if (Phase == CalibrationPhase.Results)
-                return Math.Max(0, (int)Math.Ceiling(_options.AutoResultSeconds - (now - PhaseStart)));
+                return Math.Max(0, (int)Math.Ceiling(ResultSeconds - (now - PhaseStart)));
             if (Phase == CalibrationPhase.Intro && PlayerSeen && !double.IsNaN(_bodySince))
             {
-                double ready = Math.Max(PhaseStart + _options.AutoIntroSeconds, _bodySince + _options.AutoStartSeconds);
+                double ready = Math.Max(PhaseStart + IntroSeconds, _bodySince + _options.AutoStartSeconds);
                 return Math.Max(0, (int)Math.Ceiling(ready - now));
             }
             return 0;
         }
+
+        /// <summary>--auto: how long this Intro stays up at least (the first round's is longer).</summary>
+        public double IntroSeconds => Round == 0 ? _options.AutoFirstIntroSeconds : _options.AutoIntroSeconds;
+
+        /// <summary>--auto: how long these Results stay up (the last ones shorter: the end says it again).</summary>
+        public double ResultSeconds => AutoFinished ? _options.AutoLastResultSeconds : _options.AutoResultSeconds;
 
         /// <summary>The dots of the round under way, repeats included; <see cref="QueueIndex"/> is the current one.</summary>
         public IReadOnlyList<CalibrationDot> Queue => _queue;
@@ -355,6 +413,13 @@ namespace WandBridge
 
         /// <summary>The tape was seen in the latest frame with the player.</summary>
         public bool TapeNow { get; private set; }
+
+        /// <summary>
+        /// The tape as it should be shown: seen in at least half of the last ~0.5 s of frames with the player (15), and once
+        /// on, off again only when seen in fewer than a third of them (a few frames without the tape, as the Kinect has them
+        /// all the time, do not flip it; a real loss shows after about 0.35 s). False before any such frame.
+        /// </summary>
+        public bool TapeSteady { get; private set; }
 
         /// <summary>The hold so far: share of its frames with the tape (0..1; 0 before the first).</summary>
         public float AttemptTapeShare => _attemptFrames == 0 ? 0f : (float)_attemptTape / _attemptFrames;
@@ -432,6 +497,18 @@ namespace WandBridge
                     if (_recentTape.Dequeue())
                         _recentTapeCount--;
                 }
+                _steadyTape.Enqueue(frame.TapeFound);
+                if (frame.TapeFound)
+                    _steadyTapeCount++;
+                while (_steadyTape.Count > SteadyFrames)
+                {
+                    if (_steadyTape.Dequeue())
+                        _steadyTapeCount--;
+                }
+                if (!TapeSteady && 2 * _steadyTapeCount >= _steadyTape.Count)
+                    TapeSteady = true;
+                else if (TapeSteady && 3 * _steadyTapeCount < _steadyTape.Count)
+                    TapeSteady = false;
             }
             else
             {
@@ -440,6 +517,10 @@ namespace WandBridge
 
             switch (Phase)
             {
+                case CalibrationPhase.Move:
+                    if (_options.Quick && AtRest(frame))
+                        StartHold(frame.Now);
+                    break;
                 case CalibrationPhase.Hold:
                     if (frame.Now - PhaseStart >= _options.SkipSeconds)
                     {
@@ -490,7 +571,9 @@ namespace WandBridge
                         Finish(now);
                     break;
                 case CalibrationPhase.Results:
-                    if (key == CalibrationKey.Enter)
+                    if (key == CalibrationKey.Enter && _options.Auto && AutoFinished)
+                        Finish(now);   // --auto: ENTER skips the wait; after the last results that is the end
+                    else if (key == CalibrationKey.Enter)
                         Enter(CalibrationPhase.Intro, now);
                     else if (key == CalibrationKey.Test && CanTest)
                         StartTest(now);
@@ -545,8 +628,8 @@ namespace WandBridge
             switch (phase)
             {
                 case CalibrationPhase.Countdown: return _options.CountdownSeconds;
-                case CalibrationPhase.Move: return _options.MoveSeconds;
-                case CalibrationPhase.Hold: return _options.HoldSeconds;
+                case CalibrationPhase.Move: return _options.Quick ? _options.MoveMaxSeconds : _options.MoveSeconds;
+                case CalibrationPhase.Hold: return _options.Quick ? _options.QuickHoldSeconds : _options.HoldSeconds;
                 default: return 0;
             }
         }
@@ -595,7 +678,7 @@ namespace WandBridge
                         return;
                     case CalibrationPhase.Intro:
                         // --auto: start once the instructions were up long enough and the player has stood there a moment.
-                        if (_options.Auto && now - PhaseStart >= _options.AutoIntroSeconds && !double.IsNaN(_bodySince)
+                        if (_options.Auto && now - PhaseStart >= IntroSeconds && !double.IsNaN(_bodySince)
                             && _lastBodyAt - _bodySince >= _options.AutoStartSeconds && now - _lastBodyAt <= 0.25)
                         {
                             StartRound(now);
@@ -604,7 +687,7 @@ namespace WandBridge
                         return;
                     case CalibrationPhase.Results:
                         // --auto: after the results, the next round or the end.
-                        if (_options.Auto && now - PhaseStart >= _options.AutoResultSeconds)
+                        if (_options.Auto && now - PhaseStart >= ResultSeconds)
                         {
                             if (AutoFinished)
                                 Finish(now);
@@ -629,7 +712,7 @@ namespace WandBridge
         {
             Round++;
             _queue.Clear();
-            foreach (int id in Order)
+            foreach (int id in _options.Quick ? QuickOrder : Order)
                 _queue.Add(Dots[id]);
             QueueIndex = 0;
             Enter(CalibrationPhase.Countdown, now);
@@ -640,6 +723,7 @@ namespace WandBridge
             _attempt.Clear();
             _attemptFrames = 0;
             _attemptTape = 0;
+            _rest.Clear();
             Enter(CalibrationPhase.Move, now);
         }
 
@@ -648,6 +732,7 @@ namespace WandBridge
             _attempt.Clear();
             _attemptFrames = 0;
             _attemptTape = 0;
+            _rest.Clear();
             Enter(CalibrationPhase.Hold, now);
         }
 
@@ -656,7 +741,59 @@ namespace WandBridge
             _attempt.Clear();      // this dot starts again when the player is back
             _attemptFrames = 0;
             _attemptTape = 0;
+            _rest.Clear();
             Enter(CalibrationPhase.Paused, now);
+        }
+
+        /// <summary>
+        /// Quick, during a move: true when the hold should start with this frame. The wand rests: over the last RestSeconds
+        /// (a full window) the tape was seen in at least 70 % of the frames with the body, and every ray of the tape (from the
+        /// Kinect through its pixel) is within RestDegrees of their mean; not before MoveMinSeconds. On the 29 Nov moves:
+        /// the hold started 1.3 s after the dot appeared (median; 1.65 s 90th), its aim 1.3 cm from the settled one. With the tape unseen in the whole window, after
+        /// MoveSeconds as without Quick (it is pointed at the Kinect, or hidden: waiting would not help).
+        /// </summary>
+        private bool AtRest(CalibrationFrame frame)
+        {
+            double now = frame.Now;
+            if (frame.HasBody)
+            {
+                var r = new RestFrame { T = now };
+                if (frame.TapeFound)
+                {
+                    Vec3 d = frame.Input.TapeRay;
+                    float length = d.Length;
+                    if (length > 0.5f && !float.IsNaN(length) && !float.IsInfinity(length))
+                    {
+                        r.Tape = true;
+                        r.Dir = d / length;
+                    }
+                }
+                _rest.Add(r);
+            }
+            _rest.RemoveAll(x => x.T < now - _options.RestSeconds);
+            double moving = now - PhaseStart;
+            if (_rest.Count < 3 || now - _rest[0].T < 0.8 * _options.RestSeconds)
+                return false;   // not a full window yet
+            int tape = 0;
+            Vec3 sum = Vec3.Zero;
+            foreach (RestFrame x in _rest)
+            {
+                if (!x.Tape) continue;
+                tape++;
+                sum += x.Dir;
+            }
+            if (tape == 0)
+                return moving >= _options.MoveSeconds;
+            if (moving < _options.MoveMinSeconds || tape < 0.7 * _rest.Count)
+                return false;
+            Vec3 mean = sum.Normalized;
+            double cosMax = Math.Cos(_options.RestDegrees * Math.PI / 180.0);
+            foreach (RestFrame x in _rest)
+            {
+                if (x.Tape && Vec3.Dot(x.Dir, mean) < cosMax)
+                    return false;
+            }
+            return true;
         }
 
         private void FinishDot(double end)

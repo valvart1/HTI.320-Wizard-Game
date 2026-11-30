@@ -335,6 +335,47 @@ namespace Wand.Core.Tests
         }
 
         [Fact]
+        public void Estimator_smooths_a_shaking_tape_more_than_the_final_filter_alone()
+        {
+            var c = new PointingCalibration { Screen = ScreenGeometry.Prior(true), Model = AimModelKind.HandTape };
+            var hand = new Vec3(0.25f, 0.1f, 2.0f);
+            float Shake(PointingEstimatorOptions options)
+            {
+                var e = new PointingEstimator(c, options);
+                double t = 0;
+                float min = float.MaxValue, max = float.MinValue;
+                for (int i = 0; i < 90; i++, t += Frame)
+                {
+                    // the tip shaking by 2 % of the TV's width from frame to frame
+                    PointingOutput o = e.Update(Aim(c.Screen, hand, i % 2 == 0 ? 0.51f : 0.49f, 0.5f, t));
+                    Assert.Equal(PointingSource.Tape, o.Source);
+                    if (i >= 60) { min = Math.Min(min, o.U); max = Math.Max(max, o.U); }
+                }
+                return max - min;
+            }
+            float without = Shake(new PointingEstimatorOptions { TapeMinCutoff = 0f });
+            float with = Shake(new PointingEstimatorOptions());
+            Assert.True(with < 0.5f * without, $"shake {with:0.00000} with the tape filter, {without:0.00000} without");
+        }
+
+        [Fact]
+        public void Estimator_with_the_tape_filter_still_follows_a_quick_move()
+        {
+            var c = new PointingCalibration { Screen = ScreenGeometry.Prior(true), Model = AimModelKind.HandTape };
+            var e = new PointingEstimator(c);
+            var hand = new Vec3(0.25f, 0.1f, 2.0f);
+            double t = 0;
+            for (int i = 0; i < 30; i++, t += Frame) e.Update(Aim(c.Screen, hand, 0.3f, 0.5f, t));
+            double moved = t, arrived = double.NaN;
+            for (; t < moved + 1.5; t += Frame)
+            {
+                PointingOutput o = e.Update(Aim(c.Screen, hand, 0.7f, 0.5f, t));
+                if (Math.Abs(o.U - 0.7f) < 0.02f) { arrived = t - moved; break; }
+            }
+            Assert.True(arrived < 0.6, $"a jump of 40 % of the width arrived after {arrived:0.00} s");
+        }
+
+        [Fact]
         public void Estimator_ignores_a_one_frame_spike_and_reflections_behind_the_hand()
         {
             var c = new PointingCalibration { Screen = ScreenGeometry.Prior(true), Model = AimModelKind.HandTape };

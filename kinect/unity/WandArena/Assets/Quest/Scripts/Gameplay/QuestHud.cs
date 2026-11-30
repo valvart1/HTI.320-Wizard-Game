@@ -1768,10 +1768,17 @@ namespace WandQuest
 
         // ---------------------------------------------------------------- the pointer ring
 
+        /// <summary>
+        /// Whether the pointer ring may show: while aiming, steering or in an attack's window, never during the wand
+        /// attunement (QuestAttune.Active: the crystals are what to look at). A plain function.
+        /// </summary>
+        public static bool PointerPhase(QuestPhase phase, bool attuning) =>
+            !attuning && (phase == QuestPhase.Aiming || phase == QuestPhase.Steering || phase == QuestPhase.Window);
+
         private void UpdatePointer(QuestPhase phase, float dt)
         {
             if (pointer == null || pointerImage == null || aim == null) return;
-            bool active = phase == QuestPhase.Aiming || phase == QuestPhase.Steering || phase == QuestPhase.Window;
+            bool active = PointerPhase(phase, QuestAttune.Active);
             bool onTarget = (phase == QuestPhase.Aiming || DiveAiming(phase)) && aim.IsOnTarget && !aim.AssistEverywhere;
             float goal = !active || !aim.IsTracked ? 0f : onTarget ? 1f : 0.8f;
             pointerAlpha = Mathf.MoveTowards(pointerAlpha, goal, dt * 4f);

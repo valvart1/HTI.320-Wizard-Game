@@ -26,6 +26,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../AttuneChannel.cs" Link="Bridge/AttuneChannel.cs" />
     <Compile Include="../BridgeLoop.cs" Link="Bridge/BridgeLoop.cs" />
     <Compile Include="../BridgePipeline.cs" Link="Bridge/BridgePipeline.cs" />
     <Compile Include="../CalibrationRunner.cs" Link="Bridge/CalibrationRunner.cs" />
@@ -33,6 +34,7 @@
     <Compile Include="../ClassifierOption.cs" Link="Bridge/ClassifierOption.cs" />
     <Compile Include="../CommandLine.cs" Link="Bridge/CommandLine.cs" />
     <Compile Include="../ConsoleOutput.cs" Link="Bridge/ConsoleOutput.cs" />
+    <Compile Include="../DemoAimer.cs" Link="Bridge/DemoAimer.cs" />
     <Compile Include="../IrTip.cs" Link="Bridge/IrTip.cs" />
     <Compile Include="../IrStartCheck.cs" Link="Bridge/IrStartCheck.cs" />
     <Compile Include="../IrTipRecording.cs" Link="Bridge/IrTipRecording.cs" />

@@ -69,6 +69,7 @@ public static partial class QuestGameplaySelfTest
         Hud();                   // QuestGameplaySelfTest.Hud.cs (GAMEPLAY / HUD-AUTOPILOT)
         DragonBoss();            // QuestGameplaySelfTest.Dragon.cs (GAMEPLAY / DRAGON)
         Title();                 // QuestGameplaySelfTest.Title.cs (the title screen: its flow, the director's wiring, the sounds)
+        Attune();                // QuestGameplaySelfTest.Attune.cs (the wand attunement: the link, the title's option, the flow)
         Ambient();               // QuestGameplaySelfTest.Ambient.cs (the wizard box's ambient light: BG, its colour and its place in the outbox)
 
         string summary = string.Format(CultureInfo.InvariantCulture, "[QuestSelfTest] {0} check(s) passed, {1} failed", passed, Failures.Count);

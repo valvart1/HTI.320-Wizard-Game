@@ -91,7 +91,7 @@ namespace WandBridge
                 }
 
                 var loop = new CalibrationSensorLoop(source, source as IIrTipProvider, recorder, leftHanded, clock, console.Error);
-                var session = new CalibrationSession(new CalibrationOptions { Person = person, LeftHanded = leftHanded, TestMode = testMode, Auto = auto });
+                var session = new CalibrationSession(new CalibrationOptions { Person = person, LeftHanded = leftHanded, TestMode = testMode, Auto = auto, Quick = auto });
                 var fitting = new CalibrationFitting
                 {
                     KeepBest = auto,

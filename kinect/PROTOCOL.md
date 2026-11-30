@@ -59,7 +59,8 @@ the player's body is briefly lost (the bridge keeps the player for 0.5 s before 
   Clamped to 0..1 (pointing past the edge gives the edge). While the pointer has no position (the body
   missing for a moment) the last one is repeated; a new player starts at `[0.500,0.500]`. Only `screen`
   changes: `tracked`, `pos`, `dir`, `speed` and all gesture messages are exactly those of `--aim box`.
-  Without a usable calibration file the bridge falls back to the box (it says so at start-up).
+  Without a usable calibration file the bridge falls back to the box (it says so at start-up) until the
+  game's attunement (below) has made one.
 
 Before the player's first tracked frame there are no good values to repeat yet (every new player
 starts fresh): `pos` is `[0.000,0.000,0.000]` (the shoulder center), `dir` is `[0.000,0.000,1.000]`
@@ -165,3 +166,21 @@ and comes back keeps the wand.
 
 `sensor`: `ok`, `unavailable` (Kinect missing/stalled), or `replay` (playing a recording).
 Unity should treat the bridge as disconnected if no message arrives for 2 seconds.
+
+## Attunement (the in-game pointing calibration, `run --aim pointing` only)
+
+Two more localhost UDP channels, one JSON object per datagram, not part of the `seq` stream above.
+Game → bridge on port 5066 (`--attune-port`): `{"type":"attune","cmd":"ping"}` (answered with one
+`attune_state`), `"start"` (ignored while one runs), `"next"` (start the round now / skip the results'
+wait) and `"stop"` (end now; the rounds so far stay saved). Bridge → game on port 5067
+(`--attune-reply-port`, to the address the commands came from): about 30 a second while attuning, one
+per ping, and a final `done` (sent 3 times, 0.1 s apart):
+
+```json
+{"type":"attune_state","phase":"intro","round":1,"dot":-1,"u":0.500,"v":0.500,"progress":0.000,"dots_done":0,"dots_total":13,"player":true,"tape":true,"distance":2.21,"text":"Stand about 2 m from the TV and hold the wand the way you do when you play.","seconds_left":4,"quality_cm":-1,"headline":"","finished":false,"saved":false,"dropped_round":0,"error":""}
+```
+
+`phase`: `off`, `intro`, `countdown`, `move`, `hold`, `paused`, `fitting`, `results`, `done`. `u`,`v`: the
+crystal (viewport); `dot` -1 when none is up. `tape`: the tip was seen in at least half of the last
+~0.5 s (single missed frames do not flip it). `saved`: a calibration was saved and the pointer uses it
+now. While attuning no `cast_start`/`spell`/`cast_fail` is sent (an open cast gets its `cast_fail` first).

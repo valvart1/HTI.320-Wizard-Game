@@ -79,6 +79,16 @@ namespace Wand.Core.Pointing
         /// <summary>See <see cref="ArmMinCutoff"/>.</summary>
         public float ArmBeta { get; set; } = 0.7f;
 
+        /// <summary>
+        /// One Euro filter on the tape pointer before it is used: the eye -> tip line magnifies the tip's shake (a game on
+        /// 30 Nov: the tape pointer shook 2.5 times as much as the arm pointer on the same moves). Cutoff while still (Hz)
+        /// and its rise per m/s on the TV; 0 = no filter of its own (only the final one).
+        /// </summary>
+        public float TapeMinCutoff { get; set; } = 0.6f;
+
+        /// <summary>See <see cref="TapeMinCutoff"/>.</summary>
+        public float TapeBeta { get; set; } = 0.7f;
+
         /// <summary>Frames in a row (near each other) after which a jump counts as real.</summary>
         public int SpikeConfirmFrames { get; set; } = 3;
 
@@ -122,6 +132,7 @@ namespace Wand.Core.Pointing
         private readonly bool _useTape;
         private readonly Vec3OneEuroFilter _filter;     // the pointer, in meters on the TV (u W, v H, 0)
         private readonly Vec3OneEuroFilter _armFilter;  // the forearm pointer, the same units
+        private readonly Vec3OneEuroFilter _tapeFilter; // the tape pointer, the same units (null: TapeMinCutoff 0)
         private readonly float _width, _height;
 
         private bool _hasFrame;
@@ -163,6 +174,8 @@ namespace Wand.Core.Pointing
             _height = calibration.Screen.Height > 0.1f ? calibration.Screen.Height : 0.81f;
             _filter = new Vec3OneEuroFilter(_options.MinCutoff, _options.Beta, _options.DCutoff, _options.FilterResetGap);
             _armFilter = new Vec3OneEuroFilter(_options.ArmMinCutoff, _options.ArmBeta, _options.DCutoff, _options.FilterResetGap);
+            if (_options.TapeMinCutoff > 0f)
+                _tapeFilter = new Vec3OneEuroFilter(_options.TapeMinCutoff, _options.TapeBeta, _options.DCutoff, _options.FilterResetGap);
             Reset();
         }
 
@@ -190,6 +203,7 @@ namespace Wand.Core.Pointing
             _output = new PointingOutput { Tracked = false, U = 0.5f, V = 0.5f, Source = PointingSource.None };
             _filter.Reset();
             _armFilter.Reset();
+            _tapeFilter?.Reset();
         }
 
         /// <summary>One frame with the player's body (<see cref="AimInput.From"/>).</summary>
@@ -227,6 +241,14 @@ namespace Wand.Core.Pointing
                 if (tapeOk)
                     tapeOk = PassesSpikeGuard(time, tapeU, tapeV, armOk, armU, armV);
             }
+            // The spike guard keeps comparing the unfiltered tape (_lastTapeU/V); the pointer uses the filtered one.
+            float guardU = tapeU, guardV = tapeV;
+            if (tapeOk && _tapeFilter != null)
+            {
+                Vec3 t = _tapeFilter.Filter(time, new Vec3(tapeU * _width, tapeV * _height, 0f));
+                tapeU = t.X / _width;
+                tapeV = t.Y / _height;
+            }
 
             float rawU, rawV;
             PointingSource source;
@@ -242,8 +264,8 @@ namespace Wand.Core.Pointing
                 }
                 _hasTape = true;
                 _lastTapeTime = time;
-                _lastTapeU = tapeU;
-                _lastTapeV = tapeV;
+                _lastTapeU = guardU;
+                _lastTapeV = guardV;
                 _armAtTape = armOk;
                 if (armOk)
                 {

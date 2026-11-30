@@ -211,6 +211,7 @@ Being on the target in the last 0.8 s also counts.
 | **0-9**, **Backspace** | at the code door: type the code on the computer's keyboard (top row or numpad; Backspace clears), with or without the box. There the digits go to the code, not to fake mode's gestures |
 | **F3** | testing: the length of the next run, short, medium, full in turn (shown for 2 s; short is a hidden test mode). R starts that run at once. The class demo plays full, the default |
 | **M** | mute or unmute the music, the title's and the quest's (kept over restarts; the presenter's panel shows it) |
+| **C** | at the title: the wand attunement (wand pointing's calibration, with wand tracking 3) starts at once, the backup of resting the pointer on the bottom-left option; while it runs C stops it (the rounds so far stay saved) and Enter is its "next" |
 | **F2** | switch between the quest and the practice arena |
 | **H** | hide or show the HUD |
 | **F1** | the wand debug view; the status chip then also shows the render frame rate and lost messages; and the presenter's panel, top right (`QuestPresenterOverlay`): bridge, player present / tracked, box, frames per second, the phase, music on / off |
@@ -547,6 +548,7 @@ All the arena's `-arena-*` switches keep working (`-arena-mute`, `-arena-volume 
 | `-quest-title-demo [loop/operator/leave/noprologue]` | TITLE FX's look development of the title (`QuestTitleFxDemo`): it plays the title's beats by itself, the prologue included, then quits; the director does nothing (no camera, no event, no circle, no Enter, no dive). `loop` starts over instead of quitting, `operator` starts as the operator's Enter would (nobody ready), `leave` has the player step away for 3 s and come back, `noprologue` dives right after the burst. The title's music plays as in the game; `QuestMusic` stays off |
 | `-quest-title-demo-shots <dir>` | with `-quest-title-demo`: save a still of every state into that folder, at 1280x720 (with `-quest-title-demo`, `-quest-autopilot-shots <dir>` works too) |
 | `-quest-title-demo-pose x,y,z,yaw,pitch` | with `-quest-title-demo`: look development: lay the title out for this camera pose instead of the level's title pose |
+| `-quest-attune-fake [all\|quick\|round\|ends]` | the wand attunement's look without a bridge (`QuestAttuneDemoFx`): scripted states, then quits; `-quest-attune-fake-shots <dir>` saves stills. `-quest-attune-port N` / `-quest-attune-reply-port N`: the attunement's UDP ports (default 5066 / 5067) |
 | `-quest-no-music` | the quest's music (`QuestMusic`, after the title) off, for comparisons; the title's own music still plays. `-arena-mute` turns all of it off |
 | `-quest-recorded-steps` | testing: the recorded footsteps (CC0, `Audio/Steps/Resources/QuestSteps/`) instead of the synthesised ones (`QuestSynth.Steps.cs`); a missing file falls back to the synthesis |
 | `-quest-autopilot-delay <s>` | pause at each station before the autopilot aims (default 3) |

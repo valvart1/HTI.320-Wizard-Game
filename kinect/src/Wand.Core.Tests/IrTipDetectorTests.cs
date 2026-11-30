@@ -172,7 +172,8 @@ namespace Wand.Core.Tests
             int sx = (int)Math.Round(x), sy = (int)Math.Round(y);
             scene.Pixel(sx, sy);
 
-            var detector = new IrTipDetector(); // StuckWindowFrames 300, StuckShare 0.9: stuck after 270 frames
+            // MinSpotPixels 1: a single pixel may be the tip here (by default it never is), to see the learner at work.
+            var detector = new IrTipDetector(new IrTipOptions { MinSpotPixels = 1 }); // StuckWindowFrames 300, StuckShare 0.9: stuck after 270 frames
             IrJoints joints = IrTipTestScene.Joints(Hand);
             for (int frame = 1; frame <= 269; frame++)
             {

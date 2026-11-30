@@ -318,8 +318,9 @@ namespace Wand.Core.Tests
                     var scene = new IrTipTestScene();
                     foreach (var (dx, dy) in shape.Value)
                         scene.Pixel((int)Math.Round(x) + dx, (int)Math.Round(y) + dy);
-                    IrTipObservation farEnd = new IrTipDetector().Detect(0.0, scene.Image, joints, IrTipTestScene.Ray);
-                    IrTipObservation centre = CentreDetector().Detect(0.0, scene.Image, joints, IrTipTestScene.Ray);
+                    // MinSpotPixels 1: the single pixel counts here (by default a 1 px spot is never the tape).
+                    IrTipObservation farEnd = new IrTipDetector(new IrTipOptions { MinSpotPixels = 1 }).Detect(0.0, scene.Image, joints, IrTipTestScene.Ray);
+                    IrTipObservation centre = CentreDetector(new IrTipOptions { MinSpotPixels = 1 }).Detect(0.0, scene.Image, joints, IrTipTestScene.Ray);
                     Assert.True(farEnd.Found && centre.Found, shape.Key);
                     Assert.Equal(shape.Value.Length, farEnd.Size);
                     float shift = IrTipTestScene.PixelDistance((farEnd.PixelX, farEnd.PixelY), (centre.PixelX, centre.PixelY));

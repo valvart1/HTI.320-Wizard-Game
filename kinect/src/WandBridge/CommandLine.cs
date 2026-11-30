@@ -55,8 +55,10 @@ namespace WandBridge
         {
             ["run"] = new Spec
             {
-                Values = PipelineOptions.Concat(new[] { "host", "port", "record", "wand-length", "meta", "aim", "pointing" }).ToArray(),
-                Flags = PipelineFlags.Concat(new[] { "skip-mic-check", "ir-tip", "ir-record" }).ToArray(),
+                Values = PipelineOptions.Concat(new[] { "host", "port", "record", "wand-length", "meta", "aim", "pointing",
+                                                        "attune-port", "attune-reply-port", "attune-dir", "screen-inches", "demo-corner-at",
+                                                        "stop-file", "demo-error" }).ToArray(),
+                Flags = PipelineFlags.Concat(new[] { "skip-mic-check", "ir-tip", "ir-record", "demo-aimer" }).ToArray(),
             },
             ["replay"] = new Spec
             {
@@ -327,8 +329,21 @@ namespace WandBridge
             return path;
         }
 
-        /// <summary>--screen-inches N (calibrate-pointing, pointing-fit): the TV's diagonal in inches, default 65.</summary>
-        public float GetScreenInches() => (float)GetDouble("screen-inches", 65, 20, 200);
+        /// <summary>--screen-inches N (calibrate-pointing, pointing-fit, run's attunement): the TV's diagonal in inches, default 65.</summary>
+        public float GetScreenInches(float fallback = 65f) => (float)GetDouble("screen-inches", fallback, 20, 200);
+
+        /// <summary>
+        /// run: the attunement's UDP ports (--attune-port, default 5066; 0 = no attunement) and --attune-reply-port
+        /// (default 5067). Only with --aim pointing.
+        /// </summary>
+        public int GetAttunePort()
+        {
+            if ((HasValue("attune-port") || HasValue("attune-reply-port") || HasValue("attune-dir")) && GetAim() != AimMode.Pointing)
+                throw new UsageException("--attune-port, --attune-reply-port and --attune-dir only work with --aim pointing (the attunement makes the pointing calibration)");
+            return GetInt("attune-port", AttuneProtocol.DefaultPort, 0, 65535);
+        }
+
+        public int GetAttuneReplyPort() => GetInt("attune-reply-port", AttuneProtocol.DefaultReplyPort, 1, 65535);
 
         /// <summary>
         /// --meta "k=v;k=v" (run --record and record): extra "# k=v" metadata lines for the recording, in the given
