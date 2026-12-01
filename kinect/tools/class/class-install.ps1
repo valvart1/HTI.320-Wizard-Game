@@ -4,8 +4,7 @@
 #     WandBridge.exe renamed to KinectRecorder.exe and WandBridge.exe.config to KinectRecorder.exe.config, so
 #     tools that stop "WandBridge" processes cannot interrupt a take (the game's builds\WandBridge is not touched)
 #   - the guided console (class-training.ps1 and any other console scripts from -Stage) -> C:\kinect\class\
-#   - the desktop launchers from -Stage: Wand-Training.cmd -> <Desktop>\Wand Training.cmd (the window) and
-#     Wand-Training-text.cmd -> <Desktop>\Wand Training (text).cmd (the text menu); nothing else is removed
+#   - no desktop launchers (30 Nov: the Desktop has one start file, the game's)
 # A KinectRecorder that is still running is stopped first (a take in progress is lost).
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File class-install.ps1 -Build <...\bin\Release\net48>
 #            [-Stage <folder with the console files>] [-ClassDir C:\kinect\class] [-Desktop C:\Users\Magnus\Desktop]
@@ -123,21 +122,7 @@ try {
         Copy-WithRetry $f.FullName (Join-Path $ClassDir $f.Name)
         Write-Output "  console: $(Join-Path $ClassDir $f.Name)"
     }
-    $launchers = [ordered]@{ 'Wand-Training.cmd' = 'Wand Training.cmd'; 'Wand-Training-text.cmd' = 'Wand Training (text).cmd' }
-    foreach ($staged in $launchers.Keys) {
-        $launcher = Join-Path $Stage $staged
-        if (-not (Test-Path -LiteralPath $launcher)) {
-            Add-Failure "$staged (a desktop launcher) is missing in $Stage"
-        }
-        elseif (-not (Test-Path -LiteralPath $Desktop -PathType Container)) {
-            Add-Failure "no desktop folder $Desktop"
-        }
-        else {
-            $target = Join-Path $Desktop $launchers[$staged]
-            Copy-WithRetry $launcher $target
-            Write-Output "  desktop launcher: $target"
-        }
-    }
+    # (30 Nov: no desktop launchers any more: the Desktop has one start file, the game's; class-game-install.ps1)
 }
 catch {
     Add-Failure ('unexpected error: ' + $_.Exception.Message)

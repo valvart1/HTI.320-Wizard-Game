@@ -5,11 +5,11 @@
 #   2. the new bridge: C:\kinect\class\recorder\* (installed by class-deploy.sh) -> <WizardGame>\builds\WandBridge-ir\,
 #      KinectRecorder.exe(.config) renamed back to WandBridge.exe(.config). A WandBridge running from WandBridge-ir is
 #      stopped first; other WandBridge processes (the usual game's) and KinectRecorder are left alone.
-#   3. game-options.ps1, Wizard-Game-choose.cmd (as "Wizard Game (choose).cmd") and Calibrate-Wand-Pointing.cmd (as
-#      "Calibrate Wand Pointing.cmd") -> <WizardGame>\
+#   3. game-options.ps1 -> <WizardGame>\, Start-Wizard-Game-pointing.cmd -> <Desktop>\Start Wizard Game (wand pointing).cmd;
+#      every other .cmd / .bat on the Desktop and in <WizardGame> -> C:\kinect\old-launchers
 #   4. game-options.ps1 -SelfTest (the choices and the command lines, nothing started): a failure is reported (FAIL),
 #      the files stay installed. Then whether the bridge knows wand pointing, and the calibration file.
-# Never touches "Start Wizard Game.cmd", builds\WandBridge, builds\WandArena or builds\WandArena-next.
+# Never touches builds\WandBridge, builds\WandArena or builds\WandArena-next.
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File class-game-install.ps1 [-Stage <folder>]
 #            [-ClassDir C:\kinect\class] [-WizardGame C:\Users\Magnus\Desktop\wizard_game]
 # Ends with "GAMEINSTALL=OK ..." or "GAMEINSTALL=FAIL <reasons>" (exit 0 / 1; exit 3 = refused: no recorder yet).
@@ -43,8 +43,7 @@ try {
     $builds = Join-Path $WizardGame 'builds'
     $irDir = Join-Path $builds 'WandBridge-ir'
     $options = Join-Path $Stage 'game-options.ps1'
-    $cmdStaged = Join-Path $Stage 'Wizard-Game-choose.cmd'
-    $calStaged = Join-Path $Stage 'Calibrate-Wand-Pointing.cmd'
+    $cmdStaged = Join-Path $Stage 'Start-Wizard-Game-pointing.cmd'
     $pointingFile = 'C:\kinect\pointing\pointing.txt'
 
     # 0. preconditions
@@ -58,7 +57,7 @@ try {
         Add-Failure "no $builds (is the game installed in $WizardGame ?)"
         Finish
     }
-    foreach ($f in @($options, $cmdStaged, $calStaged)) {
+    foreach ($f in @($options, $cmdStaged)) {
         if (-not (Test-Path -LiteralPath $f)) { Add-Failure "not staged: $f" }
     }
     if ($failures.Count -gt 0) { Finish }
@@ -75,7 +74,7 @@ try {
         foreach ($b in $bytes) { if ($b -gt 127) { $non++ } }
         if ($non -gt 0) { Add-Failure ("{0}: {1} non-ASCII byte(s)" -f (Split-Path -Leaf $f), $non) }
     }
-    foreach ($f in @($cmdStaged, $calStaged)) {
+    foreach ($f in @($cmdStaged)) {
         $cmdText = [System.IO.File]::ReadAllText($f)
         if (($cmdText -replace "`r`n", '') -match "`n") { Add-Failure ((Split-Path -Leaf $f) + ' has LF line endings (needs CRLF)') }
         $non = 0
@@ -83,7 +82,7 @@ try {
         if ($non -gt 0) { Add-Failure ("{0}: {1} non-ASCII byte(s)" -f (Split-Path -Leaf $f), $non) }
     }
     if ($failures.Count -gt 0) { Write-Output '  nothing installed'; Finish }
-    Write-Output '  game-options.ps1 parses, ASCII only; both .cmd files have CRLF'
+    Write-Output '  game-options.ps1 parses, ASCII only; the start file has CRLF'
 
     # 2. the new bridge -> builds\WandBridge-ir
     Write-Output "== 2. the new bridge -> $irDir"
@@ -137,12 +136,35 @@ try {
     $built = (Get-Item -LiteralPath $recExe).LastWriteTime.ToString('yyyy-MM-dd HH:mm')
     Write-Output ("  WandBridge.exe (the recorder built $built), $n files" + $(if ($extras.Count) { ', with ' + ($extras -join ' and ') } else { '' }))
 
-    # 3. the chooser
-    Write-Output "== 3. the chooser -> $WizardGame"
+    # 3. game-options.ps1 next to the game and ONE start file on the Desktop (30 Nov): every other .cmd / .bat on the
+    #    Desktop and in the game folder (the chooser, the calibration and training launchers, the old start file) is
+    #    moved to C:\kinect\old-launchers, out of the way but not lost.
+    $desktop = Split-Path -Parent $WizardGame
+    $startName = 'Start Wizard Game (wand pointing).cmd'
+    Write-Output "== 3. game-options.ps1 -> $WizardGame, $startName -> $desktop"
     Copy-WithRetry $options (Join-Path $WizardGame 'game-options.ps1')
-    Copy-WithRetry $cmdStaged (Join-Path $WizardGame 'Wizard Game (choose).cmd')
-    Copy-WithRetry $calStaged (Join-Path $WizardGame 'Calibrate Wand Pointing.cmd')
-    Write-Output '  game-options.ps1, Wizard Game (choose).cmd, Calibrate Wand Pointing.cmd'
+    Copy-WithRetry $cmdStaged (Join-Path $desktop $startName)
+    $archive = 'C:\kinect\old-launchers'
+    foreach ($dir in @($desktop, $WizardGame)) {
+        $old = @(Get-ChildItem -LiteralPath $dir -File -ErrorAction SilentlyContinue |
+                 Where-Object { ($_.Extension -eq '.cmd' -or $_.Extension -eq '.bat') -and $_.Name -ne $startName })
+        foreach ($f in $old) {
+            if (-not (Test-Path -LiteralPath $archive)) { New-Item -ItemType Directory -Force -Path $archive | Out-Null }
+            Move-Item -LiteralPath $f.FullName -Destination (Join-Path $archive $f.Name) -Force
+            Write-Output ('  moved away: ' + $f.FullName)
+        }
+    }
+    # shortcuts on the Desktop to a .cmd / .bat that is gone now (the old "Start Wizard Game.lnk") go the same way
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($l in @(Get-ChildItem -LiteralPath $desktop -Filter '*.lnk' -File -ErrorAction SilentlyContinue)) {
+        $target = $shell.CreateShortcut($l.FullName).TargetPath
+        if ($target -match '\.(cmd|bat)$' -and -not (Test-Path -LiteralPath $target)) {
+            if (-not (Test-Path -LiteralPath $archive)) { New-Item -ItemType Directory -Force -Path $archive | Out-Null }
+            Move-Item -LiteralPath $l.FullName -Destination (Join-Path $archive $l.Name) -Force
+            Write-Output ('  moved away: ' + $l.FullName + ' (pointed to ' + $target + ')')
+        }
+    }
+    Write-Output "  game-options.ps1, $startName"
 
     # 4. the chooser's self test (no process is started), and what wand pointing will find
     Write-Output '== 4. game-options.ps1 -SelfTest'
@@ -182,7 +204,7 @@ try {
             if ($line) { $when = $line }
         }
         Write-Output "  builds\WandArena-next: $when"
-        $okText = 'WandBridge-ir, the chooser and Calibrate Wand Pointing.cmd installed; WandArena-next present; ' + $pointingNote
+        $okText = 'WandBridge-ir and the start file installed; WandArena-next present; ' + $pointingNote
         if (-not $knowsPointing) { $okText += '; WandBridge-ir without wand pointing (older bridge?)' }
     }
     else {

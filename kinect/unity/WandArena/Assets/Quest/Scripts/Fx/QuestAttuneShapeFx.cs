@@ -149,6 +149,12 @@ namespace WandQuest
 
         public static Texture2D Body, Lines, Star, Dot, Glow, Shade, Diamond, DiamondOpen, KeyCap, Veil, Line;
 
+        /// <summary>
+        /// The rounds' grip pictures (30 Nov): a figure in profile, facing the TV, the wand held out at the height one plays
+        /// (GripPlay), and one aiming along the wand at eye level like a rifle (GripEye); a tick and a cross for them.
+        /// </summary>
+        public static Texture2D GripPlay, GripEye, Tick, Cross;
+
         /// <summary>True when the game blends in linear colour space (it does): the design's alphas are converted.</summary>
         public static bool LinearSpace { get; private set; }
 
@@ -200,7 +206,8 @@ namespace WandQuest
         {
             LinearSpace = QualitySettings.activeColorSpace == ColorSpace.Linear;
             if (Body != null && Lines != null && Star != null && Dot != null && Glow != null && Shade != null && Diamond != null &&
-                DiamondOpen != null && KeyCap != null && Veil != null && Line != null) return;
+                DiamondOpen != null && KeyCap != null && Veil != null && Line != null && GripPlay != null && GripEye != null &&
+                Tick != null && Cross != null) return;
 
             const int gw = 256, gh = 512;
             float unit = gh / (2f * FrameHalfHeight);                 // pixels per glyph unit
@@ -270,6 +277,19 @@ namespace WandQuest
                 }
                 return Dark(VeilStops[VeilStops.Length - 1]);
             }, true, Night);
+            // the grip pictures: 160 x 200 px, strokes as distance fields (1 px soft edge), y up
+            GripPlay = Paint("QAttuneGripPlay", 160, 200, true, (x, y) => Figure(new Vector2(x, y), false));
+            GripEye = Paint("QAttuneGripEye", 160, 200, true, (x, y) => Figure(new Vector2(x, y), true));
+            Tick = Paint("QAttuneTick", 64, 64, true, (x, y) =>
+            {
+                var p = new Vector2(x, y);
+                return 0.5f - (Mathf.Min(Segment(p, new Vector2(12f, 34f), new Vector2(26f, 18f)), Segment(p, new Vector2(26f, 18f), new Vector2(52f, 48f))) - 4.5f);
+            });
+            Cross = Paint("QAttuneCross", 64, 64, true, (x, y) =>
+            {
+                var p = new Vector2(x, y);
+                return 0.5f - (Mathf.Min(Segment(p, new Vector2(16f, 16f), new Vector2(48f, 48f)), Segment(p, new Vector2(16f, 48f), new Vector2(48f, 16f))) - 4.5f);
+            });
             const int lh = 32;
             Line = Paint("QAttuneLine", 4, lh, false, (x, y) =>
             {
@@ -322,6 +342,29 @@ namespace WandQuest
             }
             texture.Apply(mips, true);
             return texture;
+        }
+
+        /// <summary>
+        /// A grip picture's alpha at p (px, 160 x 200, y up): a standing figure in profile facing right (the TV). atEye:
+        /// the arm raised, the wand at the face and level with the eye (aiming along it); else the forearm forward at
+        /// the waist and the wand pointing ahead, a little up (as one plays).
+        /// </summary>
+        private static float Figure(Vector2 p, bool atEye)
+        {
+            var shoulder = new Vector2(62f, 148f);
+            var hip = new Vector2(62f, 92f);
+            float body = Mathf.Min(Segment(p, new Vector2(62f, 154f), hip), Segment(p, hip, new Vector2(50f, 8f)));
+            body = Mathf.Min(body, Segment(p, hip, new Vector2(76f, 8f)));
+            body = Mathf.Min(body, Segment(p, shoulder, new Vector2(54f, 100f)));      // the other arm, hanging
+            Vector2 elbow = atEye ? new Vector2(86f, 150f) : new Vector2(76f, 120f);
+            Vector2 hand = atEye ? new Vector2(92f, 166f) : new Vector2(100f, 120f);
+            Vector2 tip = atEye ? new Vector2(150f, 169f) : new Vector2(146f, 140f);
+            body = Mathf.Min(body, Mathf.Min(Segment(p, shoulder, elbow), Segment(p, elbow, hand)));
+            float d = body - 3.4f;
+            d = Mathf.Min(d, (p - new Vector2(62f, 170f)).magnitude - 13f);           // the head
+            d = Mathf.Min(d, Segment(p, hand, tip) - 2f);                              // the wand
+            d = Mathf.Min(d, (p - tip).magnitude - 4.5f);                              // its tip
+            return 0.5f - d;
         }
 
         /// <summary>The distance from p to the segment a-b.</summary>

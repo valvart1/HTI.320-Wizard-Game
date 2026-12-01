@@ -4,12 +4,12 @@
 #   2. the laptop answers (--wait: keeps trying every 15 s until it does)
 #   3. --player: the fresh Windows player from the Mac-scratch copy point48 -> wizard_game\builds\WandArena-next
 #      (kinect/unity/WandArena/Tools/deploy-laptop.sh --copy point48; the old one is kept as WandArena-next.bak)
-#   4. copies kinect/tools/class/{class-game-install.ps1, game-options.ps1, Wizard Game (choose).cmd,
-#      Calibrate Wand Pointing.cmd} to C:\kinect\tmp\class-game and runs class-game-install.ps1 there (scp, then
+#   4. copies kinect/tools/class/{class-game-install.ps1, game-options.ps1, Start Wizard Game (wand pointing).cmd}
+#      to C:\kinect\tmp\class-game and runs class-game-install.ps1 there (scp, then
 #      -File; never ssh stdin), which checks game-options.ps1 with the laptop's Windows PowerShell 5.1 parser, then
 #      installs
 #        C:\kinect\class\recorder\*  -> wizard_game\builds\WandBridge-ir\  (KinectRecorder.exe -> WandBridge.exe)
-#        game-options.ps1, "Wizard Game (choose).cmd", "Calibrate Wand Pointing.cmd" -> wizard_game\
+#        game-options.ps1 -> wizard_game\, "Start Wizard Game (wand pointing).cmd" -> Desktop\ (other launchers moved away)
 #      and runs game-options.ps1 -SelfTest there (the choices and command lines; nothing starts).
 #      It refuses when class-deploy.sh has not installed the recorder yet.
 # "Start Wizard Game.cmd", builds\WandBridge and builds\WandArena are never touched.
@@ -65,23 +65,21 @@ remote() {   # one PowerShell command line on the laptop; output without CRs
 step "local files ($class_src)"
 installer="$class_src/class-game-install.ps1"
 options="$class_src/game-options.ps1"
-chooser="$class_src/Wizard Game (choose).cmd"
-calibrate="$class_src/Calibrate Wand Pointing.cmd"
-for f in "$installer" "$options" "$chooser" "$calibrate"; do
+starter="$class_src/Start Wizard Game (wand pointing).cmd"
+for f in "$installer" "$options" "$starter"; do
     [ -f "$f" ] || result FAIL "missing on the Mac: ${f#"$kinect_dir/"}"
 done
 bad=0
-for f in "$installer" "$options" "$chooser" "$calibrate"; do
+for f in "$installer" "$options" "$starter"; do
     lines="$(LC_ALL=C perl -ne 'print "$.," if /[^\x00-\x7F]/' "$f")"
     if [ -n "$lines" ]; then note "NON-ASCII $(basename "$f"), lines ${lines%,}"; bad=1; fi
 done
 [ "$bad" = 0 ] || result FAIL "non-ASCII characters in the laptop scripts"
-note "all four files are ASCII"
+note "all three files are ASCII"
 mkdir -p "$tmp/stage"
 cp "$installer" "$options" "$tmp/stage/"
-LC_ALL=C perl -pe 's/\r?\n/\r\n/' "$chooser" > "$tmp/stage/Wizard-Game-choose.cmd"   # CRLF, a name scp likes
-LC_ALL=C perl -pe 's/\r?\n/\r\n/' "$calibrate" > "$tmp/stage/Calibrate-Wand-Pointing.cmd"
-note "Wizard Game (choose).cmd and Calibrate Wand Pointing.cmd staged as Wizard-Game-choose.cmd and Calibrate-Wand-Pointing.cmd with CRLF"
+LC_ALL=C perl -pe 's/\r?\n/\r\n/' "$starter" > "$tmp/stage/Start-Wizard-Game-pointing.cmd"   # CRLF, a name scp likes
+note "Start Wizard Game (wand pointing).cmd staged as Start-Wizard-Game-pointing.cmd with CRLF"
 pwsh_bin="${PWSH:-$(command -v pwsh || true)}"
 if [ -n "$pwsh_bin" ] && [ -x "$pwsh_bin" ]; then
     cat > "$tmp/parse.ps1" <<'PS1'
@@ -143,14 +141,14 @@ mk_cmd="New-Item -ItemType Directory -Force $stage_win | Out-Null; Get-ChildItem
 run_cmd="powershell -NoProfile -ExecutionPolicy Bypass -File $stage_win\\class-game-install.ps1 -Stage $stage_win"
 if [ "$dry" = 1 ]; then
     remote "$mk_cmd"
-    printf '  [dry-run] scp class-game-install.ps1 game-options.ps1 Wizard-Game-choose.cmd Calibrate-Wand-Pointing.cmd %s:%s/\n' "$host" "$stage_scp"
+    printf '  [dry-run] scp class-game-install.ps1 game-options.ps1 Start-Wizard-Game-pointing.cmd %s:%s/\n' "$host" "$stage_scp"
     remote "$run_cmd"
-    note "-> C:\\Users\\Magnus\\Desktop\\wizard_game\\builds\\WandBridge-ir\\ (from C:\\kinect\\class\\recorder), game-options.ps1, Wizard Game (choose).cmd, Calibrate Wand Pointing.cmd"
+    note "-> C:\\Users\\Magnus\\Desktop\\wizard_game\\builds\\WandBridge-ir\\ (from C:\\kinect\\class\\recorder), game-options.ps1, Desktop\\Start Wizard Game (wand pointing).cmd (other .cmd/.bat -> C:\\kinect\\old-launchers)"
     result OK "dry run: nothing sent$player_note"
 fi
 remote "$mk_cmd" > /dev/null || result FAIL "cannot create $stage_win on the laptop"
-scp -q "${ssh_opts[@]}" "$tmp/stage/class-game-install.ps1" "$tmp/stage/game-options.ps1" "$tmp/stage/Wizard-Game-choose.cmd" \
-    "$tmp/stage/Calibrate-Wand-Pointing.cmd" "$host:$stage_scp/" \
+scp -q "${ssh_opts[@]}" "$tmp/stage/class-game-install.ps1" "$tmp/stage/game-options.ps1" \
+    "$tmp/stage/Start-Wizard-Game-pointing.cmd" "$host:$stage_scp/" \
     || result FAIL "scp to the laptop failed"
 note "copied"
 set +e
@@ -160,7 +158,7 @@ set -e
 sed 's/^/  /' "$tmp/install.txt"
 last="$(grep '^GAMEINSTALL=' "$tmp/install.txt" | tail -n 1 || true)"
 case "$code:$last" in
-    0:GAMEINSTALL=OK*) result OK "${last#GAMEINSTALL=OK }$player_note; start it with \"Wizard Game (choose).cmd\" in wizard_game (wand pointing: \"Calibrate Wand Pointing.cmd\" first)" ;;
+    0:GAMEINSTALL=OK*) result OK "${last#GAMEINSTALL=OK }$player_note; start it with \"Start Wizard Game (wand pointing).cmd\" on the Desktop" ;;
     3:*) result FAIL "refused: the recorder is not installed yet: run kinect/tools/class-deploy.sh first$player_note" ;;
     *) if [ -n "$last" ]; then why="${last#GAMEINSTALL=FAIL }"; else why="install exit $code, no GAMEINSTALL line"; fi
        result FAIL "$why$player_note" ;;

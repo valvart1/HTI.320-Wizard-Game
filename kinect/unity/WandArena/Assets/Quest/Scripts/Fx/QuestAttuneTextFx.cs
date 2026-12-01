@@ -98,6 +98,10 @@ namespace WandQuest
         private readonly string[] seeWords = { "", "" };
         private readonly bool[] seeGood = new bool[2];
         private float seeA, seeMiddle;
+        private RectTransform gripRow;          // the grip pictures beside the instruction (rounds 1, 3 and 4)
+        private CanvasGroup gripGroup;
+        private RawImage gripBackPlay, gripBackEye;
+        private float gripA;
         private bool seeLaid;
 
         private Style Sc(int size, Color color) => new Style { font = smallCaps, size = size, color = color };
@@ -190,6 +194,34 @@ namespace WandQuest
             for (int i = 0; i < 2; i++)
                 see[i] = new SeeItem { front = NewSeeFace("Item" + i + "A", i), rear = NewSeeFace("Item" + i + "B", i) };
             seeRow.gameObject.SetActive(false);
+
+            // the grip pictures (30 Nov): as you play (a tick) left of the instruction, aiming at the eye (a cross) right
+            gripRow = Node("Grip", textLayer);
+            Stretch(gripRow);
+            gripGroup = Group(gripRow);
+            gripBackPlay = Picture("GripPlayBacking", textBacks, QuestAttuneArt.Shade, With(AsPainted, 0f));
+            gripBackEye = Picture("GripEyeBacking", textBacks, QuestAttuneArt.Shade, With(AsPainted, 0f));
+            foreach (bool eye in new[] { false, true })
+            {
+                float u = eye ? 0.905f : 0.095f;
+                RawImage back = eye ? gripBackEye : gripBackPlay;
+                Place(back.rectTransform, u, 0.585f);
+                Size(back, 250f, 300f);
+                RawImage figure = Picture(eye ? "GripEye" : "GripPlay", gripRow, eye ? QuestAttuneArt.GripEye : QuestAttuneArt.GripPlay,
+                                          eye ? With(ColdWhite, 0.75f) : TealWhite);
+                Place(figure.rectTransform, u, 0.615f);
+                Size(figure, 120f, 150f);
+                RawImage mark = Picture(eye ? "Cross" : "Tick", gripRow, eye ? QuestAttuneArt.Cross : QuestAttuneArt.Tick, eye ? Amber : Teal);
+                Place(mark.rectTransform, u + 0.05f, 0.71f);
+                Size(mark, 38f, 38f);
+                RectTransform words = Node(eye ? "GripEyeWords" : "GripPlayWords", gripRow);
+                Place(words, u, 0.48f);
+                Text text = Words("Words", words, italic, 24, eye ? Dim : WarmWhite);
+                text.text = eye ? "Not up at your eye" : "As you play";
+            }
+            gripRow.gameObject.SetActive(false);
+            gripBackPlay.gameObject.SetActive(false);
+            gripBackEye.gameObject.SetActive(false);
         }
 
         private Face NewFace(string name)
@@ -235,6 +267,7 @@ namespace WandQuest
                 foreach (SeeFace face in new[] { item.front, item.rear }) { face.a = 0f; face.goal = 0f; face.wait = 0f; }
             }
             seeA = 0f;
+            gripA = 0f;
             numeralA = 0f;
             numeralShown = -1;
             warning = false;
@@ -352,7 +385,7 @@ namespace WandQuest
             // While the veil rises there are no words yet (nor while the emblem's crystal is on its way to the centre, where it dissolves).
             bool early = now - startedAt < (travelKind == TravelOut ? 0.8f : 0.5f);
             bool speaking = events != null && events.NarratorSpeaking;
-            bool wantSee = false, wantNumber = false;
+            bool wantSee = false, wantNumber = false, wantGrip = false;
             string r = Count(round);
             const float kickerV = 0.80f, statusV = 0.20f;
             if (phase != QuestAttunePhase.Move && phase != QuestAttunePhase.Hold) warning = false;
@@ -388,6 +421,7 @@ namespace WandQuest
                     // What the Keeper sees, steadily; both items are always there, so the row never moves. (The row
                     // waits a moment: the last round's verdict leaves this place first.)
                     wantSee = t >= LeaveSeconds + 0.04f;
+                    wantGrip = wantSee && (round == 1 || round == 3 || round == 4);   // the rounds that say "as you play"
                     bool here = playerSteady.On;
                     seeWords[0] = here ? SeeYou : SeeNobody;
                     seeGood[0] = here;
@@ -538,7 +572,22 @@ namespace WandQuest
             if (operA > 0.001f) operGroup.alpha = Light(0.85f * operA);
 
             UpdateSee(wantSee);
+            UpdateGrip(wantGrip);
             UpdateNumeral(wantNumber, s);
+        }
+
+        /// <summary>The grip pictures come with the Intro of the rounds that say "as you play" and leave with it.</summary>
+        private void UpdateGrip(bool wanted)
+        {
+            gripA = Toward(gripA, wanted ? 1f : 0f, wanted ? 0.4f : LeaveSeconds);
+            bool shown = gripA > 0.001f;
+            Show(gripRow, shown);
+            Show(gripBackPlay, shown);
+            Show(gripBackEye, shown);
+            if (!shown) return;
+            gripGroup.alpha = Light(Smooth(gripA));
+            Shade(gripBackPlay, AsPainted, 0.8f * Smooth(gripA));
+            Shade(gripBackEye, AsPainted, 0.8f * Smooth(gripA));
         }
 
         private int standHint;
