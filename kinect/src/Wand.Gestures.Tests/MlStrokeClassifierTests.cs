@@ -172,10 +172,11 @@ namespace Wand.Gestures.Tests
         [Fact]
         public void Recognizer_UsesTheStrokeClassifierWhenOneIsSet()
         {
-            List<WandPose> circle = GestureSynth.Recording(SpellBook.Circle, 11);
+            // A thrust: a circle would be cast by the closed-loop rule (SegmenterOptions.ClosedLoop) before any classifier.
+            List<WandPose> circle = GestureSynth.Recording(SpellBook.Thrust, 11);
 
             // Without one: the templates.
-            Assert.Equal(SpellBook.Circle, TestUtil.Outcome(TestUtil.Run(new TemplateGestureRecognizer(), circle)));
+            Assert.Equal(SpellBook.Thrust, TestUtil.Outcome(TestUtil.Run(new TemplateGestureRecognizer(), circle)));
 
             // With one: whatever it says, with the same pairing rules.
             var zigzag = new FixedClassifier(SpellBook.Zigzag, accepted: true);

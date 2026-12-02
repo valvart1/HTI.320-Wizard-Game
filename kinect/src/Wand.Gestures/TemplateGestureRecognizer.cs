@@ -199,9 +199,13 @@ namespace Wand.Gestures
             _fromRest = false;
             GestureSegment movement = null;
             GestureEvent result;
-            if (e.Kind == SegmentEventKind.Completed)
+            if (e.Kind == SegmentEventKind.Completed && e.ClosedLoop)
             {
-                result = Classify(e, fromRest, out movement);
+                result = LoopCircle(e, out movement);
+            }
+            else if (e.Kind == SegmentEventKind.Completed)
+            {
+                result = Classify(e, fromRest, !quiet, out movement);
             }
             else
             {
@@ -275,13 +279,13 @@ namespace Wand.Gestures
         /// or Failed (unrecognized / too_short, for the movement on its own). <paramref name="movement"/> is what
         /// was cast (the joined movement if a join won), else the movement itself.
         /// </summary>
-        private GestureEvent Classify(SegmentEvent e, bool fromRest, out GestureSegment movement)
+        private GestureEvent Classify(SegmentEvent e, bool fromRest, bool announced, out GestureSegment movement)
         {
             GestureSegment segment = e.Segment;
             if (_pieces.Count > 0 && segment.StartTime - _pieces[_pieces.Count - 1].EndTime > Options.JoinGap)
                 _pieces.Clear(); // too long a pause: a new gesture
 
-            Classification alone = ClassifyAlone(segment, fromRest), best = alone;
+            Classification alone = ClassifyAlone(segment, fromRest, announced), best = alone;
             movement = segment;
             int pieces = 1;
             bool spell = IsSpell(alone, segment);
@@ -341,6 +345,32 @@ namespace Wand.Gestures
             return failed;
         }
 
+        /// <summary>
+        /// The segmenter ended the movement because its path closed a loop (SegmenterOptions.ClosedLoop): that is the
+        /// circle, whatever the templates would make of the laps and the arm raise around it.
+        /// </summary>
+        private GestureEvent LoopCircle(SegmentEvent e, out GestureSegment movement)
+        {
+            movement = e.Segment;
+            _pieces.Clear();
+            var c = new Classification(SpellBook.Circle, LoopConfidence, "", 0f, true, new Dictionary<string, float> { [SpellBook.Circle] = LoopConfidence });
+            LastSegment = movement;
+            LastClassification = c;
+            LastSegmentPieces = 1;
+            return new GestureEvent
+            {
+                Kind = GestureEventKind.Recognized,
+                Time = e.Time,
+                Gesture = SpellBook.Circle,
+                Spell = SpellBook.SpellFor(SpellBook.Circle),
+                Confidence = LoopConfidence,
+                Duration = (float)movement.Duration,
+            };
+        }
+
+        /// <summary>The confidence a circle cast by the closed-loop rule reports.</summary>
+        private const float LoopConfidence = 0.75f;
+
         private Classification ClassifyMovement(GestureSegment segment) =>
             StrokeClassifier != null ? StrokeClassifier.Classify(segment) : _classifier.Classify(segment.Points);
 
@@ -350,9 +380,11 @@ namespace Wand.Gestures
         /// shape) veto it, provided the templates find it a good enough swipe up otherwise and the veto model (if
         /// any) does not object. The trained model alone (--classifier ml) has no templates and is not overridden.
         /// </summary>
-        private Classification ClassifyAlone(GestureSegment segment, bool fromRest)
+        private Classification ClassifyAlone(GestureSegment segment, bool fromRest, bool announced)
         {
             Classification c = ClassifyMovement(segment);
+            if (!c.Accepted && announced && OverrulesThrustVeto(c))
+                return c.AsAccepted();
             if (c.Accepted || !fromRest || !Options.SwipeFromRest || c.Gesture != SpellBook.SwipeUp || !IsDecisiveSwipeUp(segment))
                 return c;
             var combined = StrokeClassifier as TemplatesWithVeto;
@@ -363,6 +395,14 @@ namespace Wand.Gestures
             bool templatesWouldAccept = c.NotASpellConfidence > 0 && c.Confidence >= Options.MinConfidence && c.Margin >= Options.MinMargin;
             return templatesWouldAccept && (combined == null || !combined.Vetoes(segment)) ? c.AsAccepted() : c;
         }
+
+        /// <summary>
+        /// <see cref="RecognizerOptions.AnnouncedThrustVetoLimit"/>: the templates accepted a thrust (the veto score is only
+        /// there when they did) and only the veto model objected, and not firmly.
+        /// </summary>
+        private bool OverrulesThrustVeto(Classification c) =>
+            Options.AnnouncedThrustVetoLimit > 0 && c.Gesture == SpellBook.Thrust && c.Scores != null
+            && c.Scores.TryGetValue(TemplatesWithVeto.VetoScore, out float none) && none < Options.AnnouncedThrustVetoLimit;
 
         /// <summary>
         /// <see cref="RecognizerOptions.SwipeFromRest"/>: does the movement end clearly above the head, much higher than

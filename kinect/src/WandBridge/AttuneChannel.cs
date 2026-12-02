@@ -309,6 +309,12 @@ namespace WandBridge
         public float ScreenInches = 65f;
         public bool LeftHanded;
 
+        /// <summary>
+        /// A fit is saved (and the live pointer switched to it) only when it used the tape and its quality is at most this
+        /// (cm; CalibrationFitting.MaxSaveCm). 30 cm: the game calls up to 25 cm "attuned"; 0 = every fit is saved.
+        /// </summary>
+        public double MaxSaveCm = 30.0;
+
         /// <summary>The infrared detector's settings (the recording's metadata); null = the bridge runs without infrared.</summary>
         public IrTipOptions IrTip;
 
@@ -567,6 +573,7 @@ namespace WandBridge
             _fitting = new CalibrationFitting
             {
                 KeepBest = true,
+                MaxSaveCm = _settings.MaxSaveCm,
                 OutPath = _settings.OutPath,
                 Files = _files,
                 FitOptions = new PointingFitOptions { DiagonalInches = _settings.ScreenInches },
@@ -661,10 +668,12 @@ namespace WandBridge
             if (fit == null || ReferenceEquals(fit, _appliedFit))
                 return;
             _appliedFit = fit;
-            if (fit.QualityCm.HasValue && fit.Calibration != null)
-                _lastQuality = fit.QualityCm.Value;
+            if (fit.Refused != null)
+                _log("attunement: this fit is not used (" + fit.SaveError + ").");
             if (fit.Calibration == null || fit.SavedTo == null)
                 return;
+            if (fit.QualityCm.HasValue)
+                _lastQuality = fit.QualityCm.Value;   // only a saved fit's: the quality of the aim in use
             _pipeline.SetPointing(fit.Calibration);
             LastSaved = fit.Calibration;
             SavedFits++;
@@ -780,17 +789,30 @@ namespace WandBridge
             state.SecondsLeft = s.Phase == CalibrationPhase.Countdown ? s.CountdownLeft(now) : s.AutoSecondsLeft(now);
 
             CalibrationFitOutcome fit = s.LastFit;
-            state.QualityCm = fit?.Calibration != null && fit.QualityCm.HasValue ? fit.QualityCm.Value : s.Saved ? _lastQuality : -1;
+            // A fit too poor to keep (CalibrationFitting.MaxSaveCm): its round's results say so in the player's words and
+            // show no quality ("the light did not hold"); afterwards the quality is the one of the aim in use.
+            bool refused = fit?.Refused != null;
+            bool refusedNow = refused && s.Phase == CalibrationPhase.Results;
+            state.QualityCm = refusedNow ? -1
+                : fit?.Calibration != null && !refused && fit.QualityCm.HasValue ? fit.QualityCm.Value
+                : s.Saved ? _lastQuality : -1;
             state.Headline = fit?.Headline ?? "";
             state.DroppedRound = fit?.DroppedRound ?? 0;
             state.Saved = s.Saved;
             state.Finished = closing || (s.Phase == CalibrationPhase.Results && s.AutoFinished);
-            state.Error = fit?.Error ?? fit?.SaveError ?? (_settings.IrTip == null ? "The wand's tip cannot be seen: the bridge runs without the Kinect's infrared image." : "");
+            if (refusedNow)
+                state.Error = fit.Refused;
+            else if (fit?.Error != null)
+                state.Error = fit.Error;
+            else if (fit?.SaveError != null && !refused)
+                state.Error = fit.SaveError;
+            else
+                state.Error = _settings.IrTip == null ? "The wand's tip cannot be seen: the bridge runs without the Kinect's infrared image." : "";
 
             switch (s.Phase)
             {
                 case CalibrationPhase.Intro:
-                    state.Text = s.Plan.Where;
+                    state.Text = s.Plan.Where;      // (too far with the tape unseen: the round waits, the game says "come closer" from distance and tape)
                     break;
                 case CalibrationPhase.Countdown:
                 case CalibrationPhase.Move:

@@ -82,5 +82,81 @@ namespace Wand.Gestures
 
         /// <summary>No new movement can start this soon after a cast ended.</summary>
         public double Cooldown { get; set; } = 0.25;
+
+        /// <summary>
+        /// A cast ends as soon as its path has drawn one closed loop (<see cref="ClosedLoopOptions"/>), even while the wand
+        /// is still moving; the rest of the movement is used up (nothing new starts until the wand rests). null = off.
+        /// <para>
+        /// Why (1 Dec 2026 user study): a new player drew her circles slowly (2.7-3.9 s, against 1.3-1.8 s) and kept
+        /// circling, 1.5-2 laps, waiting for the shield. 18 of her movements ran into <see cref="MaxDuration"/> and were
+        /// dropped without a word; with a longer limit the extra laps made them zigzags. The loop closed 1.6-2.5 s in.
+        /// </para>
+        /// </summary>
+        public ClosedLoopOptions ClosedLoop { get; set; } = new ClosedLoopOptions();
+    }
+
+    /// <summary>
+    /// The closed-loop rule (<see cref="SegmenterOptions.ClosedLoop"/>, <see cref="ClosedLoopDetector"/>): the wand's path
+    /// in the screen plane (x, y) has turned one way through <see cref="TurnDegrees"/>, it is round enough and big enough,
+    /// it came back near where that turn began, and it has no more than <see cref="MaxCorners"/> sharp corner.
+    /// <para>
+    /// Tuned on the labeled strokes (kinect/ml/data/strokes.jsonl, 981 strokes, 9 people) and the study's game recording:
+    /// it fires on 71 of the 79 labeled circles and on none of the 600 non-spell movements, 142 thrusts, 88 swipes up and
+    /// 72 zigzags. A zigzag drawn straight up from the hanging arm also closes a loop
+    /// (up, across, the diagonal back): its two sharp corners keep it out; small zigzags with round corners are kept out by
+    /// <see cref="MinFullness"/> and <see cref="TurnDegrees"/>. 28 of the study player's 38 movements while the shield was
+    /// wanted fire, 0.9-3.2 s in.
+    /// </para>
+    /// </summary>
+    public sealed class ClosedLoopOptions
+    {
+        /// <summary>The path is followed at points this far apart (meters), so the turn is measured along the path, not per frame.</summary>
+        public double Step { get; set; } = 0.025;
+
+        /// <summary>
+        /// How far the path must turn one way (degrees): a full turn, less a little for where it starts and ends. 340, not
+        /// 320: a zigzag drawn with round corners (bottom, up the side, across the top) has turned 320 degrees as a clean
+        /// round "C" before its diagonal comes; at 340 no labeled zigzag fires (labeled circles 71 of 79, the study
+        /// player 28 of 38; a circle the rule misses is still judged as before when the wand rests).
+        /// </summary>
+        public double TurnDegrees { get; set; } = 340;
+
+        /// <summary>At most this much turning the other way inside the loop (degrees).</summary>
+        public double MaxReverseDegrees { get; set; } = 90;
+
+        /// <summary>The loop's smaller side (meters): a quick twirl of the wrist is no spell.</summary>
+        public double MinSize { get; set; } = 0.20;
+
+        /// <summary>The loop's smaller side over its larger: an up-and-down stroke is no circle.</summary>
+        public double MinAspect { get; set; } = 0.45;
+
+        /// <summary>The newest point is at most this fraction of the loop's larger side from the loop's first quarter.</summary>
+        public double MaxGap { get; set; } = 0.45;
+
+        /// <summary>A corner: two neighbouring path steps turn more than this together (degrees).</summary>
+        public double CornerDegrees { get; set; } = 70;
+
+        /// <summary>At most this many corners (a raise joining the loop, or one tracking kink, is one).</summary>
+        public int MaxCorners { get; set; } = 1;
+
+        /// <summary>Single path steps turning more than this (degrees) ...</summary>
+        public double SharpStepDegrees { get; set; } = 60;
+
+        /// <summary>... may hold at most this share of all the loop's turning.</summary>
+        public double MaxSharpShare { get; set; } = 0.35;
+
+        /// <summary>
+        /// Fullness: the area the loop encloses over the area of its convex hull. A circle hugs its outline (labeled
+        /// circles 0.98-0.99, at least 0.87); a small zigzag drawn with round corners closes a loop too, but its diagonal
+        /// cuts through the middle (0.82-0.86). A loop at least this full counts ...
+        /// </summary>
+        public double MinFullness { get; set; } = 0.92;
+
+        /// <summary>
+        /// ... and so does one whose smaller side is at least this big (meters), however full: those rounded zigzags were
+        /// 0.31-0.36 m, the study player's circles 0.35 m and more (90 % from 0.45 m), wobbly as they were. 0.92 / 0.42
+        /// lose no circle against 0.90 / 0.38 (labeled 74 of 79, the study player 29 of 38) and keep a margin.
+        /// </summary>
+        public double BigSize { get; set; } = 0.42;
     }
 }

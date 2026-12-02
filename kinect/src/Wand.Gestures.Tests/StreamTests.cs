@@ -241,8 +241,10 @@ namespace Wand.Gestures.Tests
         // ------------------------------------------------------------------ too long
 
         [Fact]
-        public void EndlessCircling_FailsTooLong_ThenNothingUntilTheWandRests()
+        public void EndlessCircling_CastsTheCircleAfterItsFirstLoop_ThenNothingUntilTheWandRests()
         {
+            // SegmenterOptions.ClosedLoop: the first lap is the spell, the other five are used up (1 Dec user study:
+            // slow circles drawn again and again used to run into MaxDuration and fail with too_long).
             var synth = new GestureSynth(700);
             synth.Idle(0.5);
             GestureShape shape = Circle(synth, duration: 5.0);
@@ -255,6 +257,30 @@ namespace Wand.Gestures.Tests
             synth.Perform(thrust).Idle(1.0);
 
             List<GestureEvent> events = TestUtil.Run(NewRecognizer(), synth.ToList());
+            Assert.Equal(new[] { GestureEventKind.CastStarted, GestureEventKind.Recognized, GestureEventKind.CastStarted, GestureEventKind.Recognized },
+                events.Select(e => e.Kind));
+            Assert.Equal(SpellBook.Circle, events[1].Gesture);
+            Assert.InRange(events[1].Time - events[0].Time, 0.0, 1.5); // a lap takes 5/6 s
+            Assert.Equal(SpellBook.Thrust, events[3].Gesture);
+        }
+
+        [Fact]
+        public void EndlessCircling_WithoutTheLoopRule_FailsTooLong_ThenNothingUntilTheWandRests()
+        {
+            var synth = new GestureSynth(700);
+            synth.Idle(0.5);
+            GestureShape shape = Circle(synth, duration: 5.0);
+            shape.Turns = 6;
+            shape.Ease = 0.05;
+            synth.Perform(shape).Idle(1.0);
+            GestureShape thrust = synth.RandomShape(SpellBook.Thrust);
+            thrust.Duration = 0.3;
+            thrust.RotationDegrees = 0;
+            synth.Perform(thrust).Idle(1.0);
+
+            var options = new RecognizerOptions();
+            options.Segmenter.ClosedLoop = null;
+            List<GestureEvent> events = TestUtil.Run(new TemplateGestureRecognizer(GestureTemplates.CreateDefault(), options), synth.ToList());
             Assert.Equal(new[] { GestureEventKind.CastStarted, GestureEventKind.Failed, GestureEventKind.CastStarted, GestureEventKind.Recognized },
                 events.Select(e => e.Kind));
             Assert.Equal("too_long", events[1].Reason);

@@ -61,12 +61,15 @@ namespace Wand.Gestures
         private int _fastFrames;      // Idle: consecutive frames above StartSpeed
         private int _segmentStart;    // Candidate/Active: history index of the first segment sample
         private int _quietStart;      // history index where the current slow run began, -1 while moving
+        private readonly ClosedLoopDetector _loop; // SegmenterOptions.ClosedLoop (null = off)
+        private int _loopNext;        // Active: the next history index the loop detector has not seen
 
         public Segmenter() : this(null) { }
 
         public Segmenter(SegmenterOptions options)
         {
             _options = options ?? new SegmenterOptions();
+            _loop = _options.ClosedLoop != null ? new ClosedLoopDetector(_options.ClosedLoop) : null;
             Reset();
         }
 
@@ -162,11 +165,12 @@ namespace Wand.Gestures
 
         /// <summary>
         /// Offline segmentation, e.g. for building templates from a recording: all movements that ended
-        /// normally (the same ones that would be Completed live).
+        /// normally (the same ones that would be Completed live). Without options, whole movements: the closed-loop rule
+        /// (<see cref="SegmenterOptions.ClosedLoop"/>, which ends a circle as soon as it closes) is off.
         /// </summary>
         public static List<GestureSegment> SegmentAll(IEnumerable<WandPose> poses, SegmenterOptions options = null)
         {
-            var segmenter = new Segmenter(options);
+            var segmenter = new Segmenter(options ?? new SegmenterOptions { ClosedLoop = null });
             var segments = new List<GestureSegment>();
             foreach (WandPose pose in poses)
                 Collect(segmenter.Update(pose), segments);
@@ -374,6 +378,14 @@ namespace Wand.Gestures
             {
                 _state = State.Active;
                 _events.Add(new SegmentEvent(SegmentEventKind.Started, t, 0, startPosition: _history[_segmentStart].Position));
+                _loop?.Reset();
+                _loopNext = _segmentStart;
+            }
+
+            if (_state == State.Active && ClosesALoop(i))
+            {
+                CompleteLoop(t, i);
+                return;
             }
 
             if (_quietStart >= 0 && t - _history[_quietStart].Time >= _options.EndHoldTime)
@@ -414,6 +426,38 @@ namespace Wand.Gestures
             var segment = new GestureSegment(points, times);
             _events.Add(new SegmentEvent(SegmentEventKind.Completed, t, segment.Duration, segment));
             GoIdle(t, _options.Cooldown);
+        }
+
+        /// <summary>
+        /// SegmenterOptions.ClosedLoop: feeds the detector the samples it has not seen (from the movement's start, the
+        /// averaged positions); true when the path has just closed a loop.
+        /// </summary>
+        private bool ClosesALoop(int i)
+        {
+            if (_loop == null)
+                return false;
+            bool closed = false;
+            for (; _loopNext <= i && !closed; _loopNext++)
+                closed = _loop.Add(_history[_loopNext].Averaged);
+            return closed;
+        }
+
+        /// <summary>
+        /// The movement drew a closed loop: it is completed now, up to the newest sample, even though the wand still
+        /// moves, and nothing new starts until the wand rests (the rest of the circling is used up).
+        /// </summary>
+        private void CompleteLoop(double t, int i)
+        {
+            var points = new Vec3[i - _segmentStart + 1];
+            var times = new double[points.Length];
+            for (int k = 0; k < points.Length; k++)
+            {
+                points[k] = _history[_segmentStart + k].Position;
+                times[k] = _history[_segmentStart + k].Time;
+            }
+            var segment = new GestureSegment(points, times);
+            _events.Add(new SegmentEvent(SegmentEventKind.Completed, t, segment.Duration, segment, closedLoop: true));
+            EnterWaitForRest(t);
         }
 
         /// <summary>Tracking was lost / the sensor stalled / time jumped: end the current movement.</summary>

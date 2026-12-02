@@ -138,6 +138,12 @@ namespace WandBridge
         public string SavedTo;
         public string SaveError;
 
+        /// <summary>
+        /// The fit worked but was too poor to replace the calibration in use (CalibrationFitting.MaxSaveCm): why, in the
+        /// player's words; null otherwise. Calibration is still set (for the table and the logs), SavedTo is null.
+        /// </summary>
+        public string Refused;
+
         /// <summary>Samples the fit used (all rounds so far).</summary>
         public int SampleCount;
     }
@@ -170,6 +176,14 @@ namespace WandBridge
         public double AutoFirstIntroSeconds = 8.0;    // the first round's intro has more to read (and the Keeper's first line)
         public double AutoResultSeconds = 6.0;
         public double AutoLastResultSeconds = 3.0;    // the end follows at once (it says "attuned" itself)
+
+        /// <summary>
+        /// --auto (1 Dec user study): a round does not start by itself while the player stands further than this from the
+        /// Kinect (m) with the tape unseen (the game says "come closer"), for at most <see cref="AutoFarWaitSeconds"/> past the
+        /// usual start. A player at 3.1 m had the tape unseen in a whole round; everyone whose tape was seen stood 2.1-2.3 m away.
+        /// </summary>
+        public double AutoFarMeters = 2.6;
+        public double AutoFarWaitSeconds = 20.0;
 
         public double CountdownSeconds = 4.0;
         public double MoveSeconds = 1.2;
@@ -359,7 +373,7 @@ namespace WandBridge
                 if (!_options.Auto || LastFit == null) return false;
                 if (Round >= _options.AutoMaxRounds) return true;
                 double? q = LastFit.QualityCm;
-                return Calibration != null && Round - _droppedRounds.Count >= _options.AutoMinRounds && q.HasValue && q.Value <= _options.AutoGoodCm;
+                return Calibration != null && LastFit.Refused == null && Round - _droppedRounds.Count >= _options.AutoMinRounds && q.HasValue && q.Value <= _options.AutoGoodCm;
             }
         }
 
@@ -407,6 +421,9 @@ namespace WandBridge
 
         /// <summary>How far the player stands from the Kinect (m), from the latest frame with the body.</summary>
         public float PlayerDistance { get; private set; }
+
+        /// <summary>The player is seen, further than <see cref="CalibrationOptions.AutoFarMeters"/> away, and the tape is not.</summary>
+        public bool TooFarForTape => PlayerSeen && PlayerDistance > _options.AutoFarMeters && !TapeSteady;
 
         /// <summary>Share of the last ~60 frames with the player in which the tape was seen (0..1).</summary>
         public float RecentTapeShare => _recentTape.Count == 0 ? 0f : (float)_recentTapeCount / _recentTape.Count;
@@ -679,7 +696,8 @@ namespace WandBridge
                     case CalibrationPhase.Intro:
                         // --auto: start once the instructions were up long enough and the player has stood there a moment.
                         if (_options.Auto && now - PhaseStart >= IntroSeconds && !double.IsNaN(_bodySince)
-                            && _lastBodyAt - _bodySince >= _options.AutoStartSeconds && now - _lastBodyAt <= 0.25)
+                            && _lastBodyAt - _bodySince >= _options.AutoStartSeconds && now - _lastBodyAt <= 0.25
+                            && !(TooFarForTape && now - PhaseStart < IntroSeconds + _options.AutoFarWaitSeconds))
                         {
                             StartRound(now);
                             continue;

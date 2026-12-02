@@ -60,6 +60,20 @@ namespace Wand.Gestures
         public float MinConfidenceFor(string gesture) =>
             gesture != null && GestureMinConfidence != null && GestureMinConfidence.TryGetValue(gesture, out float min) ? min : MinConfidence;
 
+        /// <summary>
+        /// A movement that was announced (it did not start with the arm hanging, nor right after a cast) and that the
+        /// templates accept as a thrust is a thrust unless the veto model (models\veto.txt) gives "none" at least this
+        /// probability. 0 = the veto decides as for every other spell ("none" its most likely class).
+        /// <para>
+        /// Why (1 Dec 2026 user study): a new player's short jabs at the lantern were accepted by the templates (thrust
+        /// 0.66-0.77) and vetoed (none 0.66-0.91), so she kept trying. On the labeled strokes (kinect/ml/data) this keeps
+        /// all 140 recognized thrusts and adds no false spell: the false thrusts the veto stops are arm raises from the
+        /// hanging arm and follow-throughs, which are never announced; the one announced non-spell the templates take
+        /// for a thrust has none = 1.00.
+        /// </para>
+        /// </summary>
+        public float AnnouncedThrustVetoLimit { get; set; } = 0.95f;
+
         /// <summary>... and it beats the best *different* gesture by at least this much confidence.</summary>
         public float MinMargin { get; set; } = 0.1f;
 

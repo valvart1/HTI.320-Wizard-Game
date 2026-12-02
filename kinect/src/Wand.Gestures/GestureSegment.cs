@@ -75,8 +75,9 @@ namespace Wand.Gestures
     public sealed class SegmentEvent
     {
         public SegmentEvent(SegmentEventKind kind, double time, double duration, GestureSegment segment = null, string reason = "",
-                            Vec3 startPosition = default)
+                            Vec3 startPosition = default, bool closedLoop = false)
         {
+            ClosedLoop = closedLoop;
             Kind = kind;
             Time = time;
             Duration = duration;
@@ -99,10 +100,17 @@ namespace Wand.Gestures
         /// <summary>Failed only: "too_long" or "lost_tracking".</summary>
         public string Reason { get; }
 
+        /// <summary>
+        /// Completed only: the movement was ended early because its path closed a loop (SegmenterOptions.ClosedLoop):
+        /// the wand may still be moving. The recognizer casts the circle.
+        /// </summary>
+        public bool ClosedLoop { get; }
+
         /// <summary>Started only: where the wand tip was when the movement began (game space).</summary>
         public Vec3 StartPosition { get; }
 
         public override string ToString() =>
-            Kind + "@" + Time.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + (Reason.Length > 0 ? " " + Reason : "");
+            Kind + "@" + Time.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + (Reason.Length > 0 ? " " + Reason : "")
+            + (ClosedLoop ? " closed_loop" : "");
     }
 }

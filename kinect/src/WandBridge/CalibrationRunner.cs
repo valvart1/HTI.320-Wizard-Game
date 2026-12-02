@@ -287,6 +287,27 @@ namespace WandBridge
         /// <summary>Rounds left out so far (KeepBest).</summary>
         public IReadOnlyCollection<int> ExcludedRounds => _excluded;
 
+        /// <summary>
+        /// The attunement (1 Dec user study): a fit is only saved, and so only replaces the live calibration, when it used
+        /// the tape (not the <see cref="AimModelKind.Forearm"/> fallback) and its quality is at most this (cm); 0 = every fit
+        /// is saved (calibrate-pointing). A player standing 3.1 m away whose tape was never seen got a forearm fit of 54 cm,
+        /// saved over a 12 cm one. A refused fit still goes into the session's files (its copy, the samples), not to
+        /// <see cref="OutPath"/>.
+        /// </summary>
+        public double MaxSaveCm { get; set; }
+
+        /// <summary>Why a fit is not saved (<see cref="MaxSaveCm"/>), in the player's words, or null when it may be saved.</summary>
+        public string Refusal(PointingCalibration best, double? qualityCm)
+        {
+            if (!(MaxSaveCm > 0) || best == null)
+                return null;
+            if (best.Model == AimModelKind.Forearm)
+                return "I could not see the tip of your wand. Your old aim stays.";
+            if (qualityCm.HasValue && qualityCm.Value > MaxSaveCm)
+                return "Your aim wavered too much to keep. Your old aim stays.";
+            return null;
+        }
+
         private static double? Quality(PointingFitResult r)
         {
             if (r?.Best == null) return null;
@@ -371,18 +392,27 @@ namespace WandBridge
                 if (r != null && r.Ok && r.Model == result.Best.Model && r.Score > 0f)
                     outcome.QualityCm = r.Score;
             outcome.Headline = Headline(result.Best, outcome.ErrorCm);
-            try
+            outcome.Refused = Refusal(result.Best, outcome.QualityCm);
+            if (outcome.Refused != null)
             {
-                lock (_lock)
-                {
-                    PointingAim.SaveWithBackup(result.Best, OutPath, keepBackup: !_backedUp);
-                    _backedUp = true;
-                }
-                outcome.SavedTo = OutPath;
+                outcome.SaveError = "NOT saved to " + OutPath + " (" + Invariant($"{outcome.QualityCm ?? -1:0.0} cm, ")
+                                    + Safe(() => AimModels.Name(result.Best.Model), "?") + "): the calibration in use stays";
             }
-            catch (Exception ex) when (!(ex is OutOfMemoryException))
+            else
             {
-                outcome.SaveError = "NOT saved to " + OutPath + ": " + ex.Message;
+                try
+                {
+                    lock (_lock)
+                    {
+                        PointingAim.SaveWithBackup(result.Best, OutPath, keepBackup: !_backedUp);
+                        _backedUp = true;
+                    }
+                    outcome.SavedTo = OutPath;
+                }
+                catch (Exception ex) when (!(ex is OutOfMemoryException))
+                {
+                    outcome.SaveError = "NOT saved to " + OutPath + ": " + ex.Message;
+                }
             }
             if (Files != null)
             {

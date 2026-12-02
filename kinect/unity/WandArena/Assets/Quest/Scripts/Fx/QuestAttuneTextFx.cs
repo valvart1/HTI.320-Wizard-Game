@@ -430,6 +430,8 @@ namespace WandQuest
                     // The start line carries no number (the countdown that follows has the only one). Where to stand goes here too.
                     if (!here)
                         Want(Block + 3, "stepin", "Step in front of the screen and it begins", Sc(30, Amber), 0.295f);
+                    else if (FarForTape(s))     // the bridge holds the round meanwhile (1 Dec: a player at 3.1 m, the tip never seen)
+                        Want(Block + 3, "comecloser", "Come closer  ·  about 2 m from the screen", Sc(30, Amber), 0.295f);
                     else if (StandHint(s) < 0)
                         Want(Block + 3, "stepback", "Step back a little  ·  it begins in a moment", Sc(30, TealWhite), 0.295f);
                     else if (StandHint(s) > 0)
@@ -475,7 +477,9 @@ namespace WandQuest
                     }
                     else if (!lost && warning && now - warnAt >= WarnAtLeast) warning = false;
                     // the status line: the grip's reminder; a warning takes its place
-                    if (warning)
+                    if (warning && FarForTape(s))
+                        Want(Status, "notapefar", "Come closer: from there I cannot see the tip of your wand", It(26, Amber), statusV);
+                    else if (warning)
                         Want(Status, "notape", "I cannot see the tip of your wand", It(26, Amber), statusV);
                     else if (!string.IsNullOrEmpty(s.Error))
                         Want(Status, "error", OneLine(s.Error, 110), Plain(20, Amber), statusV);
@@ -510,6 +514,7 @@ namespace WandQuest
                         verdict = "The light did not hold";
                         tint = Amber;
                         if (string.IsNullOrEmpty(s.Error)) second = "Keep the tip of your wand where I can see it.";
+                        else if (s.Error.Length <= 70) second = s.Error;    // the bridge's words for the player (a round too poor to keep)
                         else { second = OneLine(s.Error, 110); secondStyle = Plain(20, Dim); }
                     }
                     else if (q <= 4) { verdict = "Attuned within " + Count(q) + " cm"; second = "A true aim."; tint = TealWhite; }
@@ -546,8 +551,9 @@ namespace WandQuest
                     }
                     else
                     {
-                        Want(Block, "unfinished", "The attunement was left unfinished", Sc(44, Amber), 0.52f, 1f, 0.4f);
-                        Want(Block + 1, "unchanged", "The wand's aim is unchanged.", It(28, ColdWhite), 0.43f, 1f, 0.4f);
+                        // stopped early, or no round good enough to keep: either way the aim from before stays in use
+                        Want(Block, "unfinished", "The wand keeps its old aim", Sc(44, Amber), 0.52f, 1f, 0.4f);
+                        Want(Block + 1, "unchanged", "Nothing from this attunement was kept.", It(28, ColdWhite), 0.43f, 1f, 0.4f);
                     }
                     break;
             }
@@ -591,6 +597,20 @@ namespace WandQuest
         }
 
         private int standHint;
+        private bool farForTape;
+
+        /// <summary>
+        /// The player stands too far for the Kinect to see the wand's tip: over 2.6 m with the tip unseen (back under 2.5 m,
+        /// or the tip seen, ends it). The bridge holds the round's start meanwhile (CalibrationOptions.AutoFarMeters). On
+        /// 1 Dec a player at 3.1 m went through a whole round with the tip never seen; everyone seen stood 2.1-2.3 m away.
+        /// </summary>
+        private bool FarForTape(QuestAttuneState s)
+        {
+            float d = s.Distance;
+            if (!s.PlayerSeen || d <= 0f || tapeSteady.On) return farForTape = false;
+            farForTape = farForTape ? d > 2.5f : d > 2.6f;
+            return farForTape;
+        }
 
         /// <summary>
         /// Too near (-1) or too far (+1) for the Kinect, else 0: under 1.5 m and over 2.8 m, with a little room before

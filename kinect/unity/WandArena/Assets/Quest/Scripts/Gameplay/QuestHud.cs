@@ -200,6 +200,11 @@ namespace WandQuest
         [Tooltip("A step with no aiming (the Shield): {0} = the gesture, capitalised (\"Draw a circle\").")]
         public string noAimHintFormat = "{0} to raise your shield";
         public string notRecognizedHint = "Hold the wand still at your chest, then ";
+        [Tooltip("1 Dec user study: a circle still being drawn after longCircleSeconds gets this hint (the spell is judged only once the wand rests; the player had circled for 4-6 s waiting for the shield).")]
+        public string longCircleHint = "One circle, then stop: the spell comes when the wand rests";
+        public float longCircleSeconds = 3f;
+        [Tooltip("1 Dec user study: a thrust step's first unrecognized gesture gets this hint (short jabs were not taken for a thrust).")]
+        public string thrustRetryHint = "One firm thrust: push the wand straight out from your chest";
         [Tooltip("The highest help (AimAnywhere): the ring counts anywhere. {0} = the gesture (\"thrust the wand forward\"). The player still casts.")]
         public string aimAnywhereHintFormat = "Point anywhere and {0}";
         public string helpedLine = "The temple lends you its magic";
@@ -323,6 +328,8 @@ namespace WandQuest
         private float hintUntil = float.NegativeInfinity;
         private Color hintShownColor;
         private int unrecognizedInRow;
+        private float gestureSince = float.NaN;  // the gesture under way began (UpdateLongGesture); NaN while none
+        private bool longGestureHinted;          // this gesture has had its "one circle" hint
         private float victoryAt = float.PositiveInfinity;
         private int countdownShown = -1;
         private Vector2 pointerShown = new Vector2(0.5f, 0.5f);
@@ -766,8 +773,11 @@ namespace WandQuest
             if (!texts.valid) return;
             if (why == QuestFizzle.NotRecognized)
             {
-                // One unrecognized gesture is normal; two in a row deserve advice.
-                if (++unrecognizedInRow >= 2) ShowHint(texts.holdHint, hintColor);
+                // One unrecognized gesture is normal; two in a row deserve advice. A thrust step gets its own at once
+                // (1 Dec: short jabs were not taken for a thrust; the player kept jabbing).
+                unrecognizedInRow++;
+                if (unrecognizedInRow == 1 && StepGestureIs("thrust")) ShowHint(thrustRetryHint, hintColor);
+                else if (unrecognizedInRow >= 2) ShowHint(unrecognizedInRow % 2 == 0 || !StepGestureIs("thrust") ? texts.holdHint : thrustRetryHint, hintColor);
                 return;
             }
             unrecognizedInRow = 0;
@@ -1011,6 +1021,7 @@ namespace WandQuest
                 dueCaptions.RemoveAt(i);
             }
             UpdateCard(phase, dt, now);
+            UpdateLongGesture(phase, now);
             UpdateHint(now);
             UpdateCode(phase, dt);
             UpdateCaption(now, dt);
@@ -1389,6 +1400,35 @@ namespace WandQuest
         /// <summary>The portcullis' step is live and the pinned dragon heaves under it (5.4).</summary>
         private bool Heaving => director != null && director.Phase == QuestPhase.Aiming && events.Stage == QuestStage.DragonPortcullis &&
                                 (dragon == null || dragon.State == QuestDragonState.Pinned);
+
+        /// <summary>The live step's spell is cast with this gesture ("circle", "thrust", ...).</summary>
+        private bool StepGestureIs(string gesture)
+        {
+            QuestSpellEntry spell = director != null ? director.StageSpell : null;
+            return spell != null && string.Equals(spell.gesture, gesture, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// A circle drawn on and on (1 Dec user study): the spell is judged only once the wand rests, and a player who
+        /// waits for the shield while still circling never gets it (her circles took 3-4 s and went round 1.5-2 times,
+        /// then were dropped as too long). When a gesture has been under way for longCircleSeconds at a step that
+        /// wants a circle, the hint says to stop; once per gesture.
+        /// </summary>
+        private void UpdateLongGesture(QuestPhase phase, float now)
+        {
+            bool live = director != null && (phase == QuestPhase.Aiming || phase == QuestPhase.Window) && director.GestureUnderWay;
+            if (!live)
+            {
+                gestureSince = float.NaN;
+                longGestureHinted = false;
+                return;
+            }
+            if (float.IsNaN(gestureSince)) gestureSince = now;
+            if (longGestureHinted || now - gestureSince < longCircleSeconds || !StepGestureIs("circle")) return;
+            longGestureHinted = true;
+            ShowHint(longCircleHint, hintColor, 6f);
+            Debug.Log("[QuestHud] a gesture under way for " + longCircleSeconds.ToString("0.#", CultureInfo.InvariantCulture) + " s at a circle step: the \"one circle\" hint");
+        }
 
         /// <summary>The live step needs no aiming (the Shield).</summary>
         private bool NoAimStep => director != null && director.StepTarget != null && director.StepTarget.noAim;
