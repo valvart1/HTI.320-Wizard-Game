@@ -43,10 +43,11 @@ corners. Stepping out of the play area for a moment does not lose the wand. Deta
 
 ## Where things are
 
-**On the Mac** (the source of truth for code and docs), in the course project folder:
+**In the repository** (`main` holds only the game; the hardware team's earlier box sketches are on the branch
+`old-main`). The Mac's course project folder is a working copy and the source of truth for code and docs:
 
 ```
-Start Wizard Game.cmd        the game launcher (sync-laptop.sh copies it to the laptop)
+README.md                    the repository's front page
 kinect/
   README.md                  this file
   PROTOCOL.md                the messages bridge -> Unity (the contract between the two sides)
@@ -62,7 +63,9 @@ kinect/
     WandBridge/ (+ Tests/)   the bridge exe; templates/gestures.txt = the spell templates,
                              models/veto.txt + gesture-mlp.txt = the trained models
   KinectCheck/               a tiny "does the Kinect deliver frames?" check
-  tools/                     scripts run from the Mac or on the laptop (see below)
+  arduino/                   the wizard box: wizard_box/wizard_box.ino (Arduino Mega) and its tests
+  tools/                     scripts run from the Mac or on the laptop (see below); the launcher is
+                             tools/class/Start Wizard Game (wand pointing).cmd with game-options.ps1
   recordings/real/           real Kinect recordings (*.rec) used for training and tests
   ml/                        labeled strokes, training and evaluation of the spell recognizer (ml/README.md)
   unity/KinectWand/          the Unity receiver scripts (one copy; push scripts copy it into the projects)
@@ -70,10 +73,14 @@ kinect/
   unity/WandDemo/            a small, simple demo scene; also a mirror
 ```
 
-**On the Kinect laptop** in `C:\Users\Magnus\Desktop\wizard_game` (same layout, plus the built programs):
+**On the Kinect laptop** in `C:\Users\Magnus\Desktop\wizard_game` (same layout, plus the built programs), and
+on the Desktop the one launcher, **`Start Wizard Game (wand pointing).cmd`** (every other launcher was moved to
+`C:\kinect\old-launchers`):
 
 ```
-Start Wizard Game.cmd        double-click to play
+game-options.ps1             what the launcher runs: the bridge with wand pointing, then the game
+builds\WandArena-next\       the game the launcher starts, WandArena.exe
+builds\WandBridge-ir\        the bridge the launcher starts (with the infrared tip and wand pointing)
 builds\WandArena\            the game, WandArena.exe
 builds\WandDemo\             the demo, WandDemo.exe
 builds\WandBridge\           WandBridge.exe + templates\ + models\ (the bridge the game uses)
@@ -89,8 +96,9 @@ Research Plan - Chill group.pdf, wizard_game.code-workspace
 
 ## Play
 
-On the Kinect laptop, double-click **`Start Wizard Game.cmd`** in `wizard_game`. It starts the bridge
-(a console window, "WandBridge - Kinect") if it is not running yet, then the game in a 1280x720 window.
+On the Kinect laptop, double-click **`Start Wizard Game (wand pointing).cmd`** on the Desktop. It starts the bridge
+with wand pointing (the wand's infrared tip aims the spells), then the whole story with the short dragon fight,
+full screen. Attune the wand once in the title menu (the bottom-left corner, or the C key), then draw a circle to start.
 Stand about 2 m in front of the Kinect (0.8-3.5 m, at most 1 m to the side). The status chip in the
 game's HUD shows whether the bridge is connected, the sensor state and the Kinect's frame rate.
 
@@ -99,7 +107,7 @@ game's HUD shows whether the bridge is connected, the sensor state and the Kinec
 - From the Mac (programs that use the Kinect or the screen must run in the laptop's desktop session):
 
   ```bash
-  ssh kinect-laptop "powershell -NoProfile -ExecutionPolicy Bypass -File C:\kinect\tools\run-in-desktop.ps1 -Exe 'C:\Users\Magnus\Desktop\wizard_game\Start Wizard Game.cmd' -TimeoutSec 30"
+  ssh kinect-laptop "powershell -NoProfile -ExecutionPolicy Bypass -File C:\kinect\tools\run-in-desktop.ps1 -Exe 'C:\Users\Magnus\Desktop\Start Wizard Game (wand pointing).cmd' -TimeoutSec 30"
   ```
 
 - The game's log: `%USERPROFILE%\AppData\LocalLow\KinectWand\Wand Arena\Player.log`.
