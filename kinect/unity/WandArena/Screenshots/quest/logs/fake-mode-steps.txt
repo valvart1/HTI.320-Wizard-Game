@@ -1,0 +1,22 @@
+06:45:05.4  WandBridge is running: the game listens to it and should take the mouse and keys when it reports no Kinect
+06:45:15.7  == DESKTOP: OK (nothing covers the WandArena)
+06:45:17.9  shot C:\kinect\tmp\quest\capture\p2final-nokinect\01-lantern-aimed.png
+06:45:18.0  pressed 2 (circle: the wrong spell)
+06:45:19.3  shot C:\kinect\tmp\quest\capture\p2final-nokinect\02-wrong-spell-hint.png
+06:45:23.5  pressed 0 (not recognized)
+06:45:25.6  pressed 0 (not recognized)
+06:45:27.2  shot C:\kinect\tmp\quest\capture\p2final-nokinect\03-not-recognized-hint.png
+06:45:33.3  shot C:\kinect\tmp\quest\capture\p2final-nokinect\04-pointer-beside.png
+06:45:33.4  pressed 1 (thrust, beside the lantern)
+06:45:34.8  shot C:\kinect\tmp\quest\capture\p2final-nokinect\05-off-target-hint.png
+06:45:37.9  pressed 1 (thrust, on the lantern)
+06:45:40.6  shot C:\kinect\tmp\quest\capture\p2final-nokinect\06-ignite.png
+06:45:48.0  pressed N (skip the chasm)
+06:46:04.8  shot C:\kinect\tmp\quest\capture\p2final-nokinect\07-barrier-after-skip.png
+06:46:04.9  pressed F2 (to the practice arena)
+06:46:11.0  shot C:\kinect\tmp\quest\capture\p2final-nokinect\08-arena.png
+06:46:11.1  pressed F2 (back to the quest)
+06:46:13.8  shot C:\kinect\tmp\quest\capture\p2final-nokinect\09-back-in-quest.png
+06:46:13.9  pressed R (restart)
+06:46:17.0  shot C:\kinect\tmp\quest\capture\p2final-nokinect\10-after-restart.png
+06:46:18.1  == RESULT: OK | 0 problem(s) | 10 screenshot(s) in C:\kinect\tmp\quest\capture\p2final-nokinect

@@ -1,0 +1,129 @@
+Mono path[0] = '<scratch>/b2w-integrator/WandArena/BuildMac/WandArena.app/Contents/Resources/Data/Managed'
+Mono config path = '<scratch>/b2w-integrator/WandArena/BuildMac/WandArena.app/Contents/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.28f1 (8f082d2fe476)
+[Subsystems] Discovering subsystems at path <scratch>/b2w-integrator/WandArena/BuildMac/WandArena.app/Contents/Resources/Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeThreaded
+ preferred device: Apple M5 (high power)
+Metal devices available: 1
+0: Apple M5 (high power)
+Using device Apple M5 (high power)
+Initializing Metal device caps: Apple M5
+Mac GPU Family: 2
+Apple GPU Family: 9
+MSL Version: 3.0
+Has Float MSAA: 1
+Has Float Filtering: 1
+ReadWrite Texture Tier: 2
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.052 seconds
+- Finished resetting the current domain, in  0.001 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+UnloadTime: 0.234667 ms
+[Quest] test run: listening on 127.0.0.1 only (no Windows Firewall prompt)
+[WandReceiver] Listening for WandBridge on UDP port 5065 (this PC only).
+[WandArena] quality level 0
+[Quest] length short (4 stage(s): Lantern, Chasm, Barrier, Crystal)
+[WandArena] Started: Unity 6000.3.28f1, GPU Apple M5 (Metal), 960x540, quality 0
+[WandReceiver] Listening for WandBridge on UDP port 5068 (this PC only).
+[Quest] AUTOPILOT on: playing by itself through 127.0.0.1:5068, as a player whose gestures fail
+[ArduinoLink] no Arduino found (no USB serial port: /dev/cu.usbmodem*, /dev/cu.usbserial*, /dev/cu.wchusbserial*; -arduino-port <name> picks one); retrying every 3 s
+[Quest] act 1
+[Quest] stage Lantern
+[Quest] step Lantern 1/1
+[WandArena] Ready
+[Quest] hint at Lantern: after 4 s: the hints stay on screen and the target pulses
+[Quest] fizzle NotRecognized (unrecognized) at Lantern
+[Quest] fizzle NotRecognized (unrecognized) at Lantern
+[Quest] 9 s at Lantern without success: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: Lantern still waits after 12.0 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip Lantern Aiming (operator)
+[Quest] spell Ignite on Lantern (thrust, 1.00)
+[Quest] done Lantern time=12.0 misses=2 helped=0 wardHits=0
+[Quest] arduino FIRE
+[Quest] camera 0 -> 1 (5.5 s)
+[Quest] arduino OFF
+[Quest] camera arrived 1
+[Quest] stage Chasm
+[Quest] step Chasm 1/1
+[Quest] hint at Chasm: after 4 s: the hints stay on screen and the target pulses
+[Quest] 9 s at Chasm without success: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: Chasm still waits after 12.0 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip Chasm Aiming (operator)
+[Quest] spell Levitation on Plank (circle, 1.00)
+[Quest] arduino SHIELD
+[Quest] plank grabbed
+[Quest] carry Plank
+[Quest] arduino OFF
+[Quest] the plank is over the slot
+[Quest] AUTOPILOT: rough steering, the plank is in the zone 3.0 s after the grab
+[Quest] plank placed
+[Quest] placed Plank
+[Quest] done Chasm time=17.9 misses=0 helped=0 wardHits=0
+[Quest] camera 1 -> 2 (6.5 s)
+[Quest] camera arrived 2
+[Quest] stage Barrier
+[Quest] step Barrier 1/1
+[Quest] hint at Barrier: after 4 s: the hints stay on screen and the target pulses
+[Quest] 9 s at Barrier without success: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: Barrier still waits after 12.0 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip Barrier Aiming (operator)
+[Quest] spell Disintegration on Barrier (zigzag, 1.00)
+[Quest] done Barrier time=12.0 misses=0 helped=0 wardHits=0
+[Quest] arduino LIGHT
+[Quest] camera 2 -> 3 (6.2 s)
+[Quest] arduino OFF
+[Quest] camera arrived 3
+[Quest] stage Crystal
+[Quest] step Crystal 1/1
+[Quest] hint at Crystal: after 4 s: the hints stay on screen and the target pulses
+[Quest] 9 s at Crystal without success: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: Crystal still waits after 12.0 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip Crystal Aiming (operator)
+[Quest] spell Restoration on Crystal (swipe_up, 1.00)
+[Quest] done Crystal time=12.0 misses=0 helped=0 wardHits=0
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] act 1 ended
+[Quest] VICTORY
+[Quest] result length=short time=74.6 steps=4 asked=4 firstTry=0 helped=0 autoSolved=0 skipped=4 wardHits=0 wardStrikes=0 notRecognized=2 wrongSpell=0 offTarget=0 code=none wrongCodes=0 keypad=none shield=circle budget=ok arduino=none
+[Quest] camera 3 -> 4 (6.0 s)
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] camera arrived 4
+[Quest] AUTOPILOT DONE
+[Quest] arduino OFF
+[WandArena] SUMMARY avg=59.7 low1=56.1 frames=5494 seconds=91.9 gpu=Apple M5
+Thread 0x16daaf000 may have been prematurely finalized
+[Quest] arduino OFF
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+Thread 0x16c627000 may have been prematurely finalized
+Thread 0x16c7cb000 may have been prematurely finalized
+Thread 0x16c8e3000 may have been prematurely finalized
+Thread 0x16c96f000 may have been prematurely finalized
+Thread 0x16c857000 may have been prematurely finalized
+Thread 0x16c73f000 may have been prematurely finalized
+Thread 0x16c6b3000 may have been prematurely finalized
+Thread 0x16c9fb000 may have been prematurely finalized
+Thread 0x16ca87000 may have been prematurely finalized

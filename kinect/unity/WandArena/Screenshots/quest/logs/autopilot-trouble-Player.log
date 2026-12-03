@@ -1,0 +1,104 @@
+Mono path[0] = 'C:/Users/Magnus/Desktop/wizard_game/builds/WandArena/WandArena_Data/Managed'
+Mono config path = 'C:/Users/Magnus/Desktop/wizard_game/builds/WandArena/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.28f1 (8f082d2fe476)
+[Subsystems] Discovering subsystems at path C:/Users/Magnus/Desktop/wizard_game/builds/WandArena/WandArena_Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeClientWorkerJobs
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce MX150 (ID=0x1d12)
+    Vendor:   NVIDIA
+    VRAM:     1983 MB
+    Driver:   26.21.14.3187
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.262 seconds
+- Finished resetting the current domain, in  0.003 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+<RI> Initializing input.
+Using Windows.Gaming.Input
+XInput1_3.dll not found. Trying XInput9_1_0.dll instead...
+<RI> Input initialized.
+UnloadTime: 0.577900 ms
+[Quest] test run: listening on 127.0.0.1 only (no Windows Firewall prompt)
+[WandReceiver] Listening for WandBridge on UDP port 5065 (this PC only).
+[WandArena] quality level 0
+[WandArena] Started: Unity 6000.3.28f1, GPU NVIDIA GeForce MX150 (Direct3D11), 1280x720, quality 0
+[WandReceiver] Listening for WandBridge on UDP port 5066 (this PC only).
+[Quest] AUTOPILOT on: playing by itself through 127.0.0.1:5066, with Kinect trouble
+[ArduinoLink] no Arduino found (no serial ports); retrying every 3 s
+[Quest] stage Lantern
+[WandArena] Ready
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\01-stage-Lantern.png
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\02-aim-Lantern.png
+[Quest] spell Ignite on Lantern (thrust, 0.92)
+[WandArena] fps avg=156.4 low1=30.8 min=10.7 frames=782 t=5.0
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\03-spell-Lantern.png
+[Quest] camera 0 -> 1 (5.5 s)
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\04-after-Lantern.png
+[WandArena] fps avg=130.7 low1=23.8 min=9.3 frames=654 t=10.0
+[Quest] camera arrived 1
+[Quest] stage Chasm
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\05-stage-Chasm.png
+[WandArena] fps avg=151.2 low1=28.0 min=10.5 frames=756 t=15.0
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\06-aim-Chasm.png
+[Quest] spell Levitation on Plank (circle, 0.92)
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\07-spell-Chasm.png
+[Quest] plank grabbed
+[WandArena] fps avg=138.1 low1=13.6 min=10.2 frames=691 t=20.0
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\08-plank-grabbed.png
+[Quest] AUTOPILOT trouble: the player is gone for 5 s
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\09-trouble-player-gone.png
+[WandArena] fps avg=140.2 low1=16.2 min=10.2 frames=702 t=25.0
+[Quest] AUTOPILOT trouble: the receiver got 6 message(s) while the player was gone
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\10-trouble-plank-left-alone.png
+[Quest] the plank is over the slot
+[WandArena] fps avg=141.8 low1=18.4 min=10.3 frames=710 t=30.0
+[Quest] plank placed
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\11-plank-placed.png
+[Quest] camera 1 -> 2 (6.5 s)
+[WandArena] fps avg=151.4 low1=47.4 min=10.5 frames=758 t=35.0
+[Quest] camera arrived 2
+[Quest] stage Barrier
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\12-stage-Barrier.png
+[WandArena] fps avg=128.2 low1=26.2 min=10.0 frames=643 t=40.0
+[Quest] AUTOPILOT trouble: a cast_start whose result never comes
+[WandArena] fps avg=120.0 low1=37.7 min=11.8 frames=600 t=45.0
+[Quest] fizzle NotRecognized (lost_tracking) at Barrier
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\13-aim-Barrier.png
+[WandArena] fps avg=118.9 low1=23.3 min=10.0 frames=598 t=50.1
+[Quest] spell Disintegration on Barrier (zigzag, 0.92)
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\14-spell-Barrier.png
+[Quest] camera 2 -> 3 (6.2 s)
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\15-after-Barrier.png
+[WandArena] fps avg=113.1 low1=12.1 min=9.2 frames=566 t=55.1
+[Quest] camera arrived 3
+[Quest] stage Crystal
+[WandArena] fps avg=169.1 low1=122.4 min=121.2 frames=846 t=60.1
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\16-stage-Crystal.png
+[Quest] AUTOPILOT trouble: the sensor stalls for 3 s
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\17-trouble-sensor-stall.png
+[WandArena] fps avg=177.3 low1=34.9 min=10.9 frames=887 t=65.1
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\18-aim-Crystal.png
+[Quest] spell Restoration on Crystal (swipe_up, 0.92)
+[WandArena] fps avg=173.9 low1=34.6 min=10.9 frames=870 t=70.1
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\19-spell-Crystal.png
+[WandArena] fps avg=166.4 low1=26.0 min=10.7 frames=833 t=75.1
+[Quest] VICTORY
+[Quest] camera 3 -> 4 (6.0 s)
+[Quest] shot C:\kinect\tmp\quest\capture\p2trouble\20-victory.png
+[WandArena] fps avg=150.3 low1=25.8 min=10.1 frames=752 t=80.1
+[Quest] camera arrived 4
+[Quest] AUTOPILOT DONE
+[WandArena] SUMMARY avg=145.8 low1=26.6 frames=11962 seconds=82.0 gpu=NVIDIA GeForce MX150
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.

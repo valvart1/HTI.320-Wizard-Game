@@ -1,0 +1,80 @@
+Mono path[0] = '~/Documents/Yliopisto/SoftwarePrototyping/project/kinect/unity/WandArena/BuildMac/WandArena.app/Contents/Resources/Data/Managed'
+Mono config path = '~/Documents/Yliopisto/SoftwarePrototyping/project/kinect/unity/WandArena/BuildMac/WandArena.app/Contents/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.28f1 (8f082d2fe476)
+[Subsystems] Discovering subsystems at path ~/Documents/Yliopisto/SoftwarePrototyping/project/kinect/unity/WandArena/BuildMac/WandArena.app/Contents/Resources/Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeThreaded
+ preferred device: Apple M5 (high power)
+Metal devices available: 1
+0: Apple M5 (high power)
+Using device Apple M5 (high power)
+Initializing Metal device caps: Apple M5
+Mac GPU Family: 2
+Apple GPU Family: 9
+MSL Version: 3.0
+Has Float MSAA: 1
+Has Float Filtering: 1
+ReadWrite Texture Tier: 2
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.068 seconds
+- Finished resetting the current domain, in  0.001 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+UnloadTime: 0.412584 ms
+[Quest] test run: listening on 127.0.0.1 only (no Windows Firewall prompt)
+[WandReceiver] Listening for WandBridge on UDP port 5065 (this PC only).
+[WandArena] quality level 0
+[WandArena] Started: Unity 6000.3.28f1, GPU Apple M5 (Metal), 960x540, quality 0
+[WandReceiver] Listening for WandBridge on UDP port 5066 (this PC only).
+[Quest] AUTOPILOT on: playing by itself through 127.0.0.1:5066, with Kinect trouble
+[Quest] stage Lantern
+[WandArena] Ready
+[Quest] spell Ignite on Lantern (thrust, 0.92)
+[Quest] camera 0 -> 1 (5.5 s)
+[ArduinoLink] no Arduino found (/dev/ttywf: Inappropriate ioctl for device); retrying every 3 s
+[Quest] camera arrived 1
+[Quest] stage Chasm
+[Quest] spell Levitation on Plank (circle, 0.92)
+[Quest] plank grabbed
+[Quest] AUTOPILOT trouble: the player is gone for 5 s
+[Quest] AUTOPILOT trouble: the receiver got 7 message(s) while the player was gone
+[Quest] the plank is over the slot
+[Quest] plank placed
+[Quest] camera 1 -> 2 (6.5 s)
+[Quest] camera arrived 2
+[Quest] stage Barrier
+[Quest] AUTOPILOT trouble: a cast_start whose result never comes
+[Quest] fizzle NotRecognized (lost_tracking) at Barrier
+[Quest] spell Disintegration on Barrier (zigzag, 0.92)
+[Quest] camera 2 -> 3 (6.2 s)
+[Quest] camera arrived 3
+[Quest] stage Crystal
+[Quest] AUTOPILOT trouble: the sensor stalls for 3 s
+[Quest] spell Restoration on Crystal (swipe_up, 0.92)
+[Quest] VICTORY
+[Quest] camera 3 -> 4 (6.0 s)
+[Quest] camera arrived 4
+[Quest] AUTOPILOT DONE
+[WandArena] SUMMARY avg=59.8 low1=54.6 frames=4976 seconds=83.3 gpu=Apple M5
+Thread 0x170bcb000 may have been prematurely finalized
+[ArduinoLink] serial thread did not stop in time
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+Thread 0x16f85b000 may have been prematurely finalized
+Thread 0x16f8e7000 may have been prematurely finalized
+Thread 0x16f973000 may have been prematurely finalized
+Thread 0x16f9ff000 may have been prematurely finalized
+Thread 0x16fa8b000 may have been prematurely finalized
+Thread 0x16fb17000 may have been prematurely finalized
+Thread 0x16fba3000 may have been prematurely finalized
+Thread 0x16fc2f000 may have been prematurely finalized
+Thread 0x16fcbb000 may have been prematurely finalized

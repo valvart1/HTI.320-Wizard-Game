@@ -1,0 +1,463 @@
+Mono path[0] = '<scratch>/spell-integ/WandArena/BuildMac/WandArena.app/Contents/Resources/Data/Managed'
+Mono config path = '<scratch>/spell-integ/WandArena/BuildMac/WandArena.app/Contents/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.28f1 (8f082d2fe476)
+[Subsystems] Discovering subsystems at path <scratch>/spell-integ/WandArena/BuildMac/WandArena.app/Contents/Resources/Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeThreaded
+ preferred device: Apple M5 (high power)
+Metal devices available: 1
+0: Apple M5 (high power)
+Using device Apple M5 (high power)
+Initializing Metal device caps: Apple M5
+Mac GPU Family: 2
+Apple GPU Family: 9
+MSL Version: 3.0
+Has Float MSAA: 1
+Has Float Filtering: 1
+ReadWrite Texture Tier: 2
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.079 seconds
+- Finished resetting the current domain, in  0.001 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+UnloadTime: 0.249833 ms
+[Quest] test run: listening on 127.0.0.1 only (no Windows Firewall prompt)
+[WandReceiver] Listening for WandBridge on UDP port 5065 (this PC only).
+[WandArena] quality level 0
+[Quest] rage order: Swipe, Breath, Dive, Breath, Dive
+[CameraGuard] on: view springs guarded, wand recoil guarded; frames over 20 ms are sub-stepped
+[Title] the title: the camera at the title pose, 5 dive waypoint(s), the dive 3.2 s, the prologue after the circle
+[Quest] length medium (13 stage(s): Lantern, CodeDoor, Chasm, Barrier, CorridorDragon, Crystal, GateKey, DragonFire, DragonArmour, DragonDive, DragonRage, DragonPortcullis, FinalCrystal)
+[WandReceiver] Listening for WandBridge on UDP port 5066 (this PC only).
+[Quest] AUTOPILOT on: playing by itself through 127.0.0.1:5066, as a player whose gestures fail
+[Quest] AUTOPILOT: medium, keypad sim, the Shield's gesture circle
+[WandArena] Started: Unity 6000.3.28f1, GPU Apple M5 (Metal), 960x540, quality 0
+[QuestFx] portcullis: the chain read from LEVEL's meshes: 1 strand(s), 33 point(s), 8.6 m, it breaks at (12.2, 10.2, 103.8)
+[Title] shown
+[QuestLevel] the castle's exterior shows (the title)
+[QuestFx] title shown
+[ArduinoLink] no Arduino found (no USB serial port: /dev/cu.usbmodem*, /dev/cu.usbserial*, /dev/cu.wchusbserial*; -arduino-port <name> picks one); retrying every 3 s
+[CameraGuard] first frame over 20 ms (275.0 ms): the springs are sub-stepped from now on when a frame is that long
+[Title] AUTOPILOT: on the mark, waiting for the title's ready
+[Title] player ready
+[Narrator] say k01-title-greeting (6.1 s)
+[Quest] arduino SHIELD
+[WandArena] Ready
+[Quest] arduino OFF
+[Narrator] done k01-title-greeting
+[Title] AUTOPILOT stuck: the circle fails
+[Title] AUTOPILOT stuck: Enter as the operator
+[Title] start (operator)
+[Title] the first-person wand is hidden until the title ends
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Title] prologue start
+[QuestLevel] the castle's prologue light begins
+[QuestFx] title prologue: its pictures
+[Title] prologue beat 1
+[QuestLevel] the castle's prologue light: beat 1
+[Narrator] say k02-prologue-1 (7.2 s)
+[Narrator] done k02-prologue-1
+[Title] prologue beat 2
+[QuestLevel] the castle's prologue light: beat 2
+[Narrator] say k03-prologue-2 (5.9 s)
+[Narrator] done k03-prologue-2
+[Title] prologue beat 3
+[QuestLevel] the castle's prologue light: beat 3
+[QuestFx] title prologue: the dragon flies on Fly and glides on Glide
+[Narrator] say k04-prologue-3 (7.5 s)
+[QuestFx] title prologue: the dragon passed 70 m from the camera at its closest (its rim 4% there)
+[Narrator] done k04-prologue-3
+[Title] prologue beat 4
+[QuestLevel] the castle's prologue light: beat 4
+[Narrator] say k05-prologue-4 (3.9 s)
+[Narrator] done k05-prologue-4
+[Title] prologue beat 5
+[QuestLevel] the castle's prologue light: beat 5
+[Narrator] say k06-prologue-5 (4.3 s)
+[Narrator] done k06-prologue-5
+[Title] prologue end
+[QuestLevel] the castle's prologue light ends (the title's night again)
+[Title] ended
+[QuestLevel] the castle's exterior hides (the title ended)
+[QuestFx] title ended: its effects are off
+[Title] the quest starts: station 0, the start fade (1.2 s)
+[Quest] arduino OFF
+[Quest] act 1
+[Quest] stage Lantern
+[Quest] step Lantern 1/1
+[Quest] hint at Lantern: after 4 s: the hints stay on screen and the target pulses
+[Quest] fizzle NotRecognized (unrecognized) at Lantern
+[Quest] fizzle NotRecognized (unrecognized) at Lantern
+[Quest] 9 s at Lantern without success: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: Lantern still waits after 12.0 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip Lantern Aiming (operator)
+[Quest] spell Ignite on Lantern (thrust, 1.00)
+[Quest] done Lantern time=12.0 misses=2 helped=0 wardHits=0
+[Quest] arduino FIRE
+[Quest] code 4721
+[Quest] code door: keypad sim
+[Quest] camera 0 -> 5 (3.0 s)
+[Quest] arduino OFF
+[Quest] camera arrived 5
+[Quest] stage CodeDoor
+[Quest] step CodeDoor 1/1
+[Quest] AUTOPILOT: the player walks to the box
+[Quest] keypad 5 (5___)
+[Quest] keypad 7 (57__)
+[Quest] keypad 2 (572_)
+[Quest] code help after 8 s: the box shows the code too
+[Quest] keypad 1 (5721)
+[Quest] code wrong 1
+[Quest] keypad 4 (4___)
+[Quest] keypad 8 (48__)
+[Quest] keypad 2 (482_)
+[Quest] keypad 1 (4821)
+[Quest] code wrong 2
+[Quest] AUTOPILOT stuck: the code door still waits after 11.2 s at the code's help (nothing solved it): Enter as the operator
+[Quest] skip CodeDoor Code (operator)
+[Quest] code door opens (skip)
+[Quest] done CodeDoor time=8.2 misses=0 helped=0 wardHits=0
+[Quest] camera 5 -> 1 (3.5 s)
+[QuestHud] status chip shown: nobody in front of the Kinect
+[Quest] camera arrived 1
+[Quest] stage Chasm
+[Quest] waiting for the player at Chasm: present and tracked for 1.0 s
+[Quest] AUTOPILOT: the player is back on the mark
+[Quest] the player is back at Chasm
+[Quest] step Chasm 1/1
+[QuestHud] status chip hidden: all is well
+[Quest] hint at Chasm: after 4 s: the hints stay on screen and the target pulses
+[Quest] 9 s at Chasm without success: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: Chasm still waits after 12.0 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip Chasm Aiming (operator)
+[Quest] spell Levitation on Plank (swipe_up, 1.00)
+[Quest] arduino SHIELD
+[Quest] plank grabbed
+[Quest] carry Plank
+[Quest] arduino OFF
+[Quest] the plank is over the slot
+[Quest] AUTOPILOT: rough steering, the plank is in the zone 3.0 s after the grab
+[Quest] plank placed
+[Quest] placed Plank
+[Quest] done Chasm time=19.3 misses=0 helped=0 wardHits=0
+[Quest] camera 1 -> 2 (6.5 s)
+[Quest] camera arrived 2
+[Quest] stage Barrier
+[Quest] step Barrier 1/1
+[Quest] hint at Barrier: after 4 s: the hints stay on screen and the target pulses
+[Quest] 9 s at Barrier without success: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: Barrier still waits after 12.0 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip Barrier Aiming (operator)
+[Quest] spell Disintegration on Barrier (zigzag, 1.00)
+[Quest] done Barrier time=12.0 misses=0 helped=0 wardHits=0
+[Quest] arduino LIGHT
+[Quest] camera 2 -> 6 (2.5 s)
+[Quest] arduino OFF
+[Quest] camera arrived 6
+[Quest] stage CorridorDragon
+[Quest] dragon Arriving
+[Quest] dragon Idle
+[Quest] step CorridorDragon 1/2
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.5 s (Hint speed)
+[Quest] dragon Attacking
+[Quest] attack Fireball (4.5 s)
+[Quest] hint at CorridorDragon step 1: after 2 s: the hints stay on screen and the attacks come slower
+[Quest] 4.4 s at CorridorDragon step 1 without success: a near miss now counts
+[Quest] ward hit Fireball (1)
+[Quest] attack Fireball unanswered
+[Quest] attack missed: 1 miss(es) on CorridorDragon step 1
+[Quest] dragon Idle
+[Quest] AUTOPILOT stuck: CorridorDragon step 1 still waits after 7.4 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip CorridorDragon Window (operator)
+[Quest] spell Shield on Fireball (circle, 1.00)
+[Quest] step CorridorDragon 2/2
+[Quest] help carried forward: CorridorDragon step 2 starts at Hint (its gesture needed help earlier in the run)
+[Quest] 4.4 s at CorridorDragon step 2 without success: a near miss now counts
+[Quest] arduino SHIELD
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.5 s (Hint speed)
+[Quest] dragon Attacking
+[Quest] attack Fireball (4.5 s)
+[Quest] arduino OFF
+[Quest] AUTOPILOT stuck: CorridorDragon step 2 still waits after 10.4 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip CorridorDragon Window (operator)
+[Quest] spell Shield on Fireball (circle, 1.00)
+[Quest] attack Fireball answered
+[Quest] done CorridorDragon time=15.8 misses=1 helped=0 wardHits=1
+[Quest] arduino SHIELD
+[Quest] dragon Hit
+[Quest] dragon Fleeing
+[Quest] arduino OFF
+[Quest] dragon Hidden
+[Quest] camera 6 -> 3 (5.5 s)
+[Quest] camera arrived 3
+[Quest] stage Crystal
+[Quest] step Crystal 1/1
+[Quest] help carried forward: Crystal step 1 starts at Hint (its gesture needed help earlier in the run)
+[Quest] fizzle WrongSpell (zigzag) at Crystal
+[Quest] 1 miss at Crystal: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: Crystal after 1 miss(es): help AimAnywhere
+[Quest] AUTOPILOT stuck: Crystal still waits after 4.2 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip Crystal Aiming (operator)
+[Quest] spell Ignite on Crystal (thrust, 1.00)
+[Quest] done Crystal time=4.2 misses=1 helped=0 wardHits=0
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] ending: the vision (4.0 s into the crystal's light)
+[Narrator] say k07-vision (7.0 s)
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] act 1 ended
+[Narrator] done k07-vision
+[Quest] act 2
+[Quest] camera 3 -> 7 (15.0 s)
+[Quest] the rooms swap on the landing: 0-3 off, 6-7 on
+[Quest] rooms act 2
+[QuestFx] the yard's moon is up (shadows 45 m, 2 cascades)
+[Quest] camera arrived 7
+[Quest] stage GateKey
+[Quest] step GateKey 1/1
+[Quest] help carried forward: GateKey step 1 starts at Hint (its gesture needed help earlier in the run)
+[Quest] fizzle WrongSpell (zigzag) at GateKey
+[Quest] fizzle WrongSpell (thrust) at GateKey
+[Quest] 2 misses at GateKey: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: GateKey after 2 miss(es): help AimAnywhere
+[Quest] AUTOPILOT stuck: GateKey still waits after 5.7 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip GateKey Aiming (operator)
+[Quest] spell Levitation on GateKey (swipe_up, 1.00)
+[Quest] arduino SHIELD
+[Quest] carry GateKey
+[Quest] arduino OFF
+[Quest] the GateKey is over the slot
+[Quest] AUTOPILOT: rough steering, the key is in the zone 3.0 s after the grab
+[Quest] placed GateKey
+[QuestFx] the outdoor far clip: 80 m
+[Quest] done GateKey time=11.6 misses=2 helped=0 wardHits=0
+[Quest] arduino SHIELD
+[Quest] arduino OFF
+[Quest] act 2 ended
+[Quest] act 3
+[Quest] camera 7 -> 8 (6.0 s)
+[Quest] camera arrived 8
+[Narrator] say k08-yard (6.2 s)
+[Narrator] hold: DragonFire begins after k08-yard (6.2 s)
+[Narrator] done k08-yard
+[Quest] stage DragonFire
+[Boss] health 1.00
+[Boss] ward 1.00
+[Quest] dragon: DragonFire begins (None)
+[Quest] dragon Arriving
+[Quest] help carried forward: DragonFire step 1 starts at Hint (its gesture needed help earlier in the run)
+[Boss] wall: the boss smashes through the right-hand wall at (17.1, 12.6, 93.8), its root at (22.9, 10.6, 97.0), 0.82 s into its arrival
+[Quest] step DragonFire 1/3
+[Quest] dragon Idle
+[Quest] dragon WindUp
+[Quest] dragon wind-up 2.4 s (Hint speed)
+[Quest] dragon Attacking
+[Quest] attack Breath (1.4 s)
+[Quest] ward hit Breath (1)
+[Quest] attack Breath unanswered
+[Quest] attack missed: 1 miss(es) on DragonFire step 1
+[Boss] ward 0.75
+[Quest] dragon Idle
+[Quest] 4.4 s at DragonFire step 1 without success: a near miss now counts
+[Quest] dragon WindUp
+[Quest] dragon wind-up 2.4 s (Hint speed)
+[Quest] AUTOPILOT stuck: DragonFire step 1 still waits after 7.4 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip DragonFire Window (operator)
+[Quest] skip: the whole of DragonFire (3 step(s) left)
+[Quest] spell Shield on DragonBreath (circle, 1.00)
+[Quest] done DragonFire time=14.3 misses=1 helped=0 wardHits=1
+[Quest] arduino SHIELD
+[Quest] stage DragonArmour
+[Boss] ward 1.00
+[Quest] reacting: the dragon after DragonFire, DragonArmour goes live in 3.5 s
+[Quest] reacting: the answer is not turned back yet, DragonArmour's 3.5 s count from the turn-back
+[Quest] dragon Attacking
+[Quest] attack Breath (1.4 s)
+[Quest] attack Breath answered
+[Boss] health 0.82
+[Quest] dragon Stunned
+[Quest] arduino OFF
+[Quest] dragon: DragonArmour begins (Stunned)
+[Quest] dragon Raging
+[Quest] step DragonArmour 1/5
+[Quest] help carried forward: DragonArmour step 1 starts at Hint (its gesture needed help earlier in the run)
+[Quest] dragon Idle
+[Quest] 4.4 s at DragonArmour step 1 without success: a near miss now counts and the aim covers the whole screen
+[Quest] AUTOPILOT stuck: DragonArmour step 1 still waits after 7.4 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip DragonArmour Window (operator)
+[Quest] skip: the whole of DragonArmour (5 step(s) left)
+[Quest] spell Disintegration on DragonChest (zigzag, 1.00)
+[Quest] dragon Hit
+[Boss] health 0.61
+[Quest] dragon: its last plates shatter; it shrieks and takes to the air
+[Quest] done DragonArmour time=7.4 misses=0 helped=0 wardHits=0
+[Quest] arduino LIGHT
+[Quest] dragon Raging
+[Quest] stage DragonDive
+[Boss] ward 1.00
+[Quest] reacting: the dragon after DragonArmour, DragonDive goes live in 3.5 s
+[Quest] arduino OFF
+[Quest] dragon TakingOff
+[Quest] dragon: DragonDive begins (TakeOff)
+[Quest] step DragonDive 1/2
+[Quest] help carried forward: DragonDive step 1 starts at Hint (its gesture needed help earlier in the run)
+[Quest] dragon Circling
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.0 s: it banks to dive (Hint speed)
+[Quest] dragon Diving
+[Quest] attack Dive (4.5 s)
+[Quest] 4.4 s at DragonDive step 1 without success: a near miss now counts and the aim covers the whole screen
+[Quest] ward hit Dive (1)
+[Quest] attack Dive unanswered
+[Quest] attack missed: 1 miss(es) on DragonDive step 1
+[Quest] dragon PullingUp
+[Boss] ward 0.75
+[Quest] dragon Circling
+[Quest] AUTOPILOT stuck: DragonDive step 1 still waits after 10.1 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip DragonDive Window (operator)
+[Quest] skip: the whole of DragonDive (2 step(s) left)
+[Quest] spell Ignite on DragonHead (thrust, 1.00)
+[Quest] dragon: skipped, DragonDive ends now
+[Boss] health 0.43
+[Quest] dragon: blinded, it falls out of the sky
+[Quest] done DragonDive time=11.4 misses=1 helped=0 wardHits=1
+[Quest] arduino FIRE
+[Quest] stage DragonRage
+[Boss] ward 1.00
+[Quest] reacting: the dragon after DragonDive, DragonRage goes live in 3.5 s
+[Quest] dragon: blinded, it slams into the yard
+[Quest] dragon Stunned
+[Quest] arduino OFF
+[Quest] dragon: DragonRage begins (Stunned)
+[Quest] dragon Raging
+[Quest] dragon: wounded, it rises in fury
+[Quest] step DragonRage 1/5
+[Quest] help carried forward: DragonRage step 1 starts at Hint (its gesture needed help earlier in the run)
+[Quest] dragon Idle
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.8 s: it raises a wing to slash (Hint speed)
+[Quest] dragon Attacking
+[Quest] attack Swipe (2.0 s)
+[Quest] ward hit Swipe (1)
+[Quest] attack Swipe unanswered
+[Quest] attack missed: 1 miss(es) on DragonRage step 1
+[Quest] dragon Idle
+[Boss] ward 0.75
+[Quest] 4.4 s at DragonRage step 1 without success: a near miss now counts
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.8 s: it raises a wing to slash (Hint speed)
+[Quest] AUTOPILOT stuck: DragonRage step 1 still waits after 7.4 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip DragonRage Window (operator)
+[Quest] skip: the whole of DragonRage (5 step(s) left)
+[Quest] spell Ignite on DragonBreath (thrust, 1.00)
+[Quest] done DragonRage time=10.0 misses=1 helped=0 wardHits=1
+[Quest] dragon Attacking
+[Quest] attack Swipe (2.0 s)
+[Quest] arduino FIRE
+[Quest] the walk waits for the crash (DragonRage done while the dragon still flies)
+[Quest] attack Swipe answered
+[Boss] health 0.13
+[Quest] dragon: blinded, it veers into the gatehouse
+[Quest] dragon Diving
+[Quest] dragon Crashing
+[Quest] arduino OFF
+[Quest] the crash has landed: the walk starts (2.9 s held)
+[Quest] camera 8 -> 9 (5.0 s)
+[Quest] dragon Pinned
+[Quest] camera arrived 9
+[Quest] stage DragonPortcullis
+[Quest] step DragonPortcullis 1/1
+[Quest] dragon: DragonPortcullis begins (Pinned)
+[Quest] help carried forward: DragonPortcullis step 1 starts at Hint (its gesture needed help earlier in the run)
+[Quest] fizzle WrongSpell (thrust) at DragonPortcullis
+[Quest] fizzle WrongSpell (thrust) at DragonPortcullis
+[Quest] 2 misses at DragonPortcullis: the aim now covers the whole screen
+[Quest] AUTOPILOT stuck: DragonPortcullis after 2 miss(es): help AimAnywhere
+[Quest] AUTOPILOT stuck: DragonPortcullis still waits after 5.7 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip DragonPortcullis Aiming (operator)
+[Quest] spell Disintegration on Portcullis (zigzag, 1.00)
+[Quest] dragon: the portcullis lands on it in 1.7 s
+[Quest] done DragonPortcullis time=5.7 misses=2 helped=0 wardHits=0
+[Quest] arduino LIGHT
+[Quest] dragon Dying
+[Boss] health 0.00
+[Quest] arduino OFF
+[Quest] arduino OFF
+[Quest] camera 9 -> 10 (10.0 s)
+[Quest] dragon Dead
+[Quest] dragon: it is dead
+[Quest] camera arrived 10
+[Narrator] say k09-final-crystal (4.1 s)
+[Narrator] hold: FinalCrystal begins after k09-final-crystal (4.1 s)
+[Narrator] done k09-final-crystal
+[Quest] stage FinalCrystal
+[Quest] step FinalCrystal 1/1
+[Quest] help carried forward: FinalCrystal step 1 starts at Hint (its gesture needed help earlier in the run)
+[Quest] AUTOPILOT stuck: FinalCrystal still waits after 7.0 s at help AimAnywhere (nothing solved it): Enter as the operator
+[Quest] skip FinalCrystal Aiming (operator)
+[Quest] spell Ignite on FinalCrystal (thrust, 1.00)
+[Quest] done FinalCrystal time=7.0 misses=0 helped=0 wardHits=0
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] arduino FIRE
+[Quest] arduino OFF
+[Quest] act 3 ended
+[Quest] dawn: the victory in 6.0 s
+[Quest] camera 10 -> 11 (5.0 s)
+[Narrator] say k10-dawn (8.2 s)
+[Quest] arduino FIRE
+[Quest] arduino SHIELD
+[Quest] arduino LIGHT
+[Quest] arduino FIRE
+[Quest] arduino SHIELD
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] camera arrived 11
+[Narrator] done k10-dawn
+[Quest] VICTORY
+[Quest] result length=medium time=252.5 steps=24 asked=24 firstTry=0 helped=0 autoSolved=0 skipped=24 wardHits=4 wardStrikes=4 notRecognized=2 wrongSpell=5 offTarget=0 code=skip wrongCodes=2 keypad=sim shield=circle budget=off arduino=none
+[Quest] AUTOPILOT DONE
+[WandArena] SUMMARY avg=59.8 low1=56.5 frames=19308 seconds=322.8 gpu=Apple M5
+[Quest] arduino OFF
+Thread 0x1711d7000 may have been prematurely finalized
+[Quest] arduino OFF
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+Thread 0x16fe67000 may have been prematurely finalized
+Thread 0x16fef3000 may have been prematurely finalized
+Thread 0x16ff7f000 may have been prematurely finalized
+Thread 0x170123000 may have been prematurely finalized
+Thread 0x170097000 may have been prematurely finalized
+Thread 0x17000b000 may have been prematurely finalized
+Thread 0x1701af000 may have been prematurely finalized
+Thread 0x17023b000 may have been prematurely finalized
+Thread 0x1702c7000 may have been prematurely finalized

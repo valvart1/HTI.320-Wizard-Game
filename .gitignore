@@ -1,0 +1,10 @@
+# Repo root: the team's sketch (WIzard_game_LED_BUZZ.ino) and the game under kinect/.
+# Local-only files in this folder stay out of git.
+/*.pdf
+/*.zip
+/laptop-setup/
+/project.code-workspace
+/Start Wizard Game.cmd
+.DS_Store
+# Players built on the Mac (QuestBuild.Scene puts WandArena.exe in <repo>/builds/WandArena, as on the laptop).
+/builds/

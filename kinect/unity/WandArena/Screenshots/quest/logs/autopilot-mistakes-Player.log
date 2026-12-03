@@ -1,0 +1,103 @@
+Mono path[0] = 'C:/Users/Magnus/Desktop/wizard_game/builds/WandArena/WandArena_Data/Managed'
+Mono config path = 'C:/Users/Magnus/Desktop/wizard_game/builds/WandArena/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.28f1 (8f082d2fe476)
+[Subsystems] Discovering subsystems at path C:/Users/Magnus/Desktop/wizard_game/builds/WandArena/WandArena_Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeClientWorkerJobs
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce MX150 (ID=0x1d12)
+    Vendor:   NVIDIA
+    VRAM:     1983 MB
+    Driver:   26.21.14.3187
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.173 seconds
+- Finished resetting the current domain, in  0.003 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+<RI> Initializing input.
+Using Windows.Gaming.Input
+XInput1_3.dll not found. Trying XInput9_1_0.dll instead...
+<RI> Input initialized.
+UnloadTime: 0.700300 ms
+[Quest] test run: listening on 127.0.0.1 only (no Windows Firewall prompt)
+[WandReceiver] Listening for WandBridge on UDP port 5065 (this PC only).
+[WandArena] quality level 0
+[WandReceiver] Listening for WandBridge on UDP port 5066 (this PC only).
+[Quest] AUTOPILOT on: playing by itself through 127.0.0.1:5066, with mistakes
+[WandArena] Started: Unity 6000.3.28f1, GPU NVIDIA GeForce MX150 (Direct3D11), 1280x720, quality 0
+[ArduinoLink] no Arduino found (no serial ports); retrying every 3 s
+[Quest] stage Lantern
+[WandArena] Ready
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\01-stage-Lantern.png
+[Quest] fizzle WrongSpell (circle) at Lantern
+[WandArena] fps avg=164.5 low1=51.2 min=10.8 frames=823 t=5.0
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\02-fizzle-wrong-spell.png
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\03-aim-Lantern.png
+[WandArena] fps avg=160.3 low1=34.5 min=11.2 frames=802 t=10.0
+[Quest] spell Ignite on Lantern (thrust, 0.92)
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\04-spell-Lantern.png
+[Quest] camera 0 -> 1 (5.5 s)
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\05-after-Lantern.png
+[WandArena] fps avg=117.3 low1=11.3 min=9.4 frames=587 t=15.0
+[Quest] camera arrived 1
+[Quest] stage Chasm
+[WandArena] fps avg=154.7 low1=126.5 min=124.6 frames=774 t=20.0
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\06-stage-Chasm.png
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\07-aim-Chasm.png
+[Quest] spell Levitation on Plank (circle, 0.92)
+[WandArena] fps avg=146.2 low1=25.5 min=10.5 frames=732 t=25.0
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\08-spell-Chasm.png
+[Quest] plank grabbed
+[Quest] the plank is over the slot
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\09-plank-grabbed.png
+[Quest] plank placed
+[Quest] camera 1 -> 2 (6.5 s)
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\10-plank-placed.png
+[WandArena] fps avg=133.8 low1=12.2 min=10.2 frames=671 t=30.0
+[Quest] camera arrived 2
+[Quest] stage Barrier
+[WandArena] fps avg=137.1 low1=29.4 min=15.2 frames=686 t=35.0
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\11-stage-Barrier.png
+[WandArena] fps avg=119.6 low1=36.4 min=9.9 frames=599 t=40.1
+[Quest] fizzle OffTarget (zigzag) at Barrier
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\12-fizzle-off-target.png
+[WandArena] fps avg=118.6 low1=36.4 min=10.1 frames=594 t=45.1
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\13-aim-Barrier.png
+[Quest] spell Disintegration on Barrier (zigzag, 0.92)
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\14-spell-Barrier.png
+[Quest] camera 2 -> 3 (6.2 s)
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\15-after-Barrier.png
+[WandArena] fps avg=105.2 low1=10.5 min=9.3 frames=527 t=50.1
+[Quest] camera arrived 3
+[Quest] stage Crystal
+[WandArena] fps avg=166.0 low1=118.4 min=116.5 frames=830 t=55.1
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\16-stage-Crystal.png
+[WandArena] fps avg=174.5 low1=31.2 min=11.1 frames=873 t=60.1
+[Quest] fizzle NotRecognized (unrecognized) at Crystal
+[Quest] fizzle NotRecognized (unrecognized) at Crystal
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\17-fizzle-not-recognized.png
+[WandArena] fps avg=177.7 low1=54.4 min=10.4 frames=889 t=65.1
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\18-aim-Crystal.png
+[Quest] spell Restoration on Crystal (swipe_up, 0.92)
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\19-spell-Crystal.png
+[WandArena] fps avg=163.5 low1=19.6 min=10.8 frames=818 t=70.1
+[Quest] VICTORY
+[Quest] camera 3 -> 4 (6.0 s)
+[WandArena] fps avg=171.2 low1=130.7 min=105.6 frames=857 t=75.1
+[Quest] shot C:\kinect\tmp\quest\capture\p2final\20-victory.png
+[WandArena] fps avg=151.3 low1=27.8 min=10.0 frames=757 t=80.1
+[Quest] camera arrived 4
+[Quest] AUTOPILOT DONE
+[WandArena] SUMMARY avg=147.7 low1=26.6 frames=11911 seconds=80.7 gpu=NVIDIA GeForce MX150
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.

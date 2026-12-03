@@ -1,0 +1,201 @@
+{
+  "model": "Dragon.fbx",
+  "fps": 30,
+  "note": "Written by kinect/art/dragon/build_dragon.py on every export. Times in seconds from the clip's first frame; every take starts at frame 0.",
+  "clips": [
+    {
+      "name": "Idle",
+      "firstFrame": 0,
+      "lastFrame": 120,
+      "length": 4.0,
+      "loop": true,
+      "contract": true,
+      "keyTimes": {}
+    },
+    {
+      "name": "Hover",
+      "firstFrame": 0,
+      "lastFrame": 36,
+      "length": 1.2,
+      "loop": true,
+      "contract": true,
+      "keyTimes": {
+        "downstrokeEndsAt": 0.47
+      }
+    },
+    {
+      "name": "TakeOff",
+      "firstFrame": 0,
+      "lastFrame": 60,
+      "length": 2.0,
+      "loop": false,
+      "contract": true,
+      "keyTimes": {
+        "airborneAt": 0.85
+      }
+    },
+    {
+      "name": "Land",
+      "firstFrame": 0,
+      "lastFrame": 60,
+      "length": 2.0,
+      "loop": false,
+      "contract": true,
+      "keyTimes": {
+        "touchdownAt": 1.0
+      }
+    },
+    {
+      "name": "FireBreath",
+      "firstFrame": 0,
+      "lastFrame": 120,
+      "length": 4.0,
+      "loop": false,
+      "contract": true,
+      "keyTimes": {
+        "inhaleFrom": 0.0,
+        "inhaleTo": 1.0,
+        "fireFrom": 1.2,
+        "fireTo": 3.2
+      }
+    },
+    {
+      "name": "FireballShot",
+      "firstFrame": 0,
+      "lastFrame": 42,
+      "length": 1.4,
+      "loop": false,
+      "contract": true,
+      "keyTimes": {
+        "launchAt": 0.55
+      }
+    },
+    {
+      "name": "Roar",
+      "firstFrame": 0,
+      "lastFrame": 90,
+      "length": 3.0,
+      "loop": false,
+      "contract": true,
+      "keyTimes": {
+        "roarFrom": 0.6,
+        "roarTo": 2.3
+      }
+    },
+    {
+      "name": "GetHit",
+      "firstFrame": 0,
+      "lastFrame": 30,
+      "length": 1.0,
+      "loop": false,
+      "contract": true,
+      "keyTimes": {
+        "impactAt": 0.0,
+        "recoilAt": 0.13
+      }
+    },
+    {
+      "name": "Stunned",
+      "firstFrame": 0,
+      "lastFrame": 90,
+      "length": 3.0,
+      "loop": true,
+      "contract": true,
+      "keyTimes": {}
+    },
+    {
+      "name": "Dive",
+      "firstFrame": 0,
+      "lastFrame": 30,
+      "length": 1.0,
+      "loop": true,
+      "contract": true,
+      "keyTimes": {}
+    },
+    {
+      "name": "Crash",
+      "firstFrame": 0,
+      "lastFrame": 72,
+      "length": 2.4,
+      "loop": false,
+      "contract": true,
+      "keyTimes": {
+        "impactAt": 0.5,
+        "restAt": 1.9
+      }
+    },
+    {
+      "name": "Death",
+      "firstFrame": 0,
+      "lastFrame": 108,
+      "length": 3.6,
+      "loop": false,
+      "contract": true,
+      "keyTimes": {
+        "portcullisAt": 0.0,
+        "headDownAt": 2.3,
+        "stillFrom": 3.1
+      }
+    },
+    {
+      "name": "Downed",
+      "firstFrame": 0,
+      "lastFrame": 90,
+      "length": 3.0,
+      "loop": true,
+      "contract": false,
+      "keyTimes": {
+        "heaveFrom": 0.3,
+        "heavePeakAt": 1.5,
+        "sagAt": 1.95,
+        "restFrom": 2.5
+      }
+    },
+    {
+      "name": "Fly",
+      "firstFrame": 0,
+      "lastFrame": 30,
+      "length": 1.0,
+      "loop": true,
+      "contract": false,
+      "keyTimes": {
+        "downstrokeEndsAt": 0.4
+      }
+    },
+    {
+      "name": "Glide",
+      "firstFrame": 0,
+      "lastFrame": 75,
+      "length": 2.5,
+      "loop": true,
+      "contract": false,
+      "keyTimes": {}
+    },
+    {
+      "name": "GetHitB",
+      "firstFrame": 0,
+      "lastFrame": 30,
+      "length": 1.0,
+      "loop": false,
+      "contract": false,
+      "keyTimes": {
+        "impactAt": 0.0,
+        "recoilAt": 0.13
+      }
+    },
+    {
+      "name": "FireBreathB",
+      "firstFrame": 0,
+      "lastFrame": 120,
+      "length": 4.0,
+      "loop": false,
+      "contract": false,
+      "keyTimes": {
+        "inhaleFrom": 0.0,
+        "inhaleTo": 1.0,
+        "fireFrom": 1.2,
+        "fireTo": 3.2
+      }
+    }
+  ]
+}

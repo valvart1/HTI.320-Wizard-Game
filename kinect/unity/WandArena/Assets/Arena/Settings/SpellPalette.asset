@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a254666bee3b0349b3b3fca90be6ae4, type: 3}
+  m_Name: SpellPalette
+  m_EditorClassIdentifier: Assembly-CSharp::WandArena.SpellPalette
+  charge:
+    color: {r: 0.9019608, g: 0.9411765, b: 1, a: 1}
+    intensity: 1
+  boltCore:
+    color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
+    intensity: 8
+  boltBody:
+    color: {r: 1, g: 0.5411765, b: 0.16470589, a: 1}
+    intensity: 5
+  boltEmber:
+    color: {r: 0.827451, g: 0.1882353, b: 0.101960786, a: 1}
+    intensity: 2
+  boltLight:
+    color: {r: 1, g: 0.6039216, b: 0.27058825, a: 1}
+    intensity: 1
+  shield:
+    color: {r: 0.18431373, g: 0.65882355, b: 1, a: 1}
+    intensity: 3
+  shieldSigil:
+    color: {r: 1, g: 0.8235294, b: 0.47843137, a: 1}
+    intensity: 4
+  lightningCore:
+    color: {r: 1, g: 1, b: 1, a: 1}
+    intensity: 12
+  lightningFringe:
+    color: {r: 0.6509804, g: 0.5647059, b: 1, a: 1}
+    intensity: 5
+  lightningAfter:
+    color: {r: 0.3529412, g: 0.24705882, b: 0.8156863, a: 1}
+    intensity: 1.5
+  levitate:
+    color: {r: 1, g: 0.37254903, b: 0.8117647, a: 1}
+    intensity: 3.5
+  levitateDeep:
+    color: {r: 0.6039216, g: 0.36078432, b: 1, a: 1}
+    intensity: 3
+  levitateMote:
+    color: {r: 1, g: 0.9137255, b: 0.7607843, a: 1}
+    intensity: 2
+  failAsh:
+    color: {r: 0.41960785, g: 0.4, b: 0.3764706, a: 1}
+    intensity: 1
+  failSpark:
+    color: {r: 0.70980394, g: 0.2784314, b: 0.12156863, a: 1}
+    intensity: 1.2
+  failSoot:
+    color: {r: 0.08235294, g: 0.06666667, b: 0.05882353, a: 1}
+    intensity: 1

@@ -1,0 +1,15 @@
+# The Keeper's attunement lines (QuestAttuneAudio.cs plays them; QuestAttuneAudioCheck compares this file with its table).
+# Voice: ElevenLabs "Spuds Oxley - Grandpa" on the website (the free plan's API refuses library voices), as k01..k10;
+# finish (from the Unity project folder; clean.sh needs absolute paths; no echo, -15 LUFS, 44.1 kHz mono like k01..k10):
+#   mkdir -p Assets/Quest/Audio/Attune/Resources/QuestAttune
+#   Tools/sound/voice/clean.sh ~/Downloads/<key>.mp3 "$PWD/Assets/Quest/Audio/Attune/Resources/QuestAttune/<key>.wav" 44100 1
+# A line whose clip is missing is not said (the screen carries every instruction).
+# key | where it plays | subtitle
+a01-attune-start | round 1's Intro, 0.4 s after the veil is up | Your wand must learn the crystals, wizard. Point at the heart of each, and hold until it wakes.
+a02-attune-round-2 | round 2's Intro (arm stretched out) | Now stretch out your arm, and point as if with a finger.
+a03-attune-round-3 | round 3's Intro (wand near the chest) | Now keep the wand close to your chest, and aim with your wrist alone.
+a04-attune-round-4 | round 4's Intro (a step to the left) | Now one long step to the left. Hold your wand as you would to cast.
+a05-attune-round-5 | round 5's Intro (a step to the right) | Now the other side. One long step to the right of the middle.
+a06-attune-done | Done with a saved calibration, 1.2 s in (runs on into the title's return) | It is done. Your wand knows the crystals now.
+a07-attune-paused | Paused for 1.5 s, at most once a round | I cannot see you, wizard. Step back into my sight.
+a08-attune-unsaved | Done without a saved calibration | The crystals did not hold. We shall try again.

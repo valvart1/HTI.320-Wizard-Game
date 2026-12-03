@@ -1,0 +1,28 @@
+# Unity generates these; never commit them.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Bb]uild[Mm]ac/
+*.csproj
+*.sln
+.vs/
+.vscode/
+.idea/
+.DS_Store
+/Tools/.last-push
+/.quest-check/
+/Tools/.mac-scratch-root
+
+# KinectWand lives in kinect/unity/KinectWand (one copy only). Tools/push-arena.sh copies it into
+# Assets/KinectWand on the laptop; if you copy it in by hand on your own machine, it stays out of git.
+/Assets/KinectWand/
+/Assets/KinectWand.meta
+
+# Too big for the repo: the playthrough video (~92 MB) and raw test captures/logs (~113 MB).
+# Share the video another way; the curated screenshots in Screenshots/ and Screenshots/quest/ stay in git.
+/Videos/
+/Screenshots/capture/

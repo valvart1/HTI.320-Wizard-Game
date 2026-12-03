@@ -1,0 +1,489 @@
+Mono path[0] = '<scratch>/integrator/WandArena/BuildMac/WandArena.app/Contents/Resources/Data/Managed'
+Mono config path = '<scratch>/integrator/WandArena/BuildMac/WandArena.app/Contents/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.28f1 (8f082d2fe476)
+[Subsystems] Discovering subsystems at path <scratch>/integrator/WandArena/BuildMac/WandArena.app/Contents/Resources/Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeThreaded
+ preferred device: Apple M5 (high power)
+Metal devices available: 1
+0: Apple M5 (high power)
+Using device Apple M5 (high power)
+Initializing Metal device caps: Apple M5
+Mac GPU Family: 2
+Apple GPU Family: 9
+MSL Version: 3.0
+Has Float MSAA: 1
+Has Float Filtering: 1
+ReadWrite Texture Tier: 2
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.065 seconds
+- Finished resetting the current domain, in  0.001 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+UnloadTime: 0.220000 ms
+[Quest] test run: listening on 127.0.0.1 only (no Windows Firewall prompt)
+[WandReceiver] Listening for WandBridge on UDP port 5065 (this PC only).
+[WandArena] quality level 0
+[Quest] rage order: Swipe, Breath, Dive, Breath, Dive
+[CameraGuard] on: view springs guarded, wand recoil guarded; frames over 20 ms are sub-stepped
+[Title] the title: the camera at the title pose, 5 dive waypoint(s), the dive 3.2 s, the prologue after the circle
+[Quest] length medium (13 stage(s): Lantern, CodeDoor, Chasm, Barrier, CorridorDragon, Crystal, GateKey, DragonFire, DragonArmour, DragonDive, DragonRage, DragonPortcullis, FinalCrystal)
+[WandArena] Started: Unity 6000.3.28f1, GPU Apple M5 (Metal), 960x540, quality 0
+[WandReceiver] Listening for WandBridge on UDP port 5066 (this PC only).
+[Quest] AUTOPILOT on: playing by itself through 127.0.0.1:5066
+[Quest] AUTOPILOT: medium, keypad sim, the Shield's gesture circle
+[Title] shown
+[QuestLevel] the castle's exterior shows (the title)
+[QuestFx] title shown
+[ArduinoLink] no Arduino found (no USB serial port: /dev/cu.usbmodem*, /dev/cu.usbserial*, /dev/cu.wchusbserial*; -arduino-port <name> picks one); retrying every 3 s
+[CameraGuard] first frame over 20 ms (274.6 ms): the springs are sub-stepped from now on when a frame is that long
+[Title] AUTOPILOT: on the mark, waiting for the title's ready
+[Title] player ready
+[Narrator] say k01-title-greeting (6.1 s)
+[Quest] arduino SHIELD
+[WandArena] Ready
+[Quest] arduino OFF
+[Narrator] done k01-title-greeting
+[Title] AUTOPILOT: drawing the circle
+[Title] start (circle)
+[Title] the first-person wand is hidden until the title ends
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Title] prologue start
+[QuestLevel] the castle's prologue light begins
+[QuestFx] title prologue: its pictures
+[Title] prologue beat 1
+[QuestLevel] the castle's prologue light: beat 1
+[Narrator] say k02-prologue-1 (7.2 s)
+[Narrator] done k02-prologue-1
+[Title] prologue beat 2
+[QuestLevel] the castle's prologue light: beat 2
+[Narrator] say k03-prologue-2 (5.9 s)
+[Narrator] done k03-prologue-2
+[Title] prologue beat 3
+[QuestLevel] the castle's prologue light: beat 3
+[QuestFx] title prologue: the dragon flies on Fly and glides on Glide
+[Narrator] say k04-prologue-3 (7.5 s)
+[QuestFx] title prologue: the dragon passed 70 m from the camera at its closest (its rim 4% there)
+[Narrator] done k04-prologue-3
+[Title] prologue beat 4
+[QuestLevel] the castle's prologue light: beat 4
+[Narrator] say k05-prologue-4 (3.9 s)
+[Narrator] done k05-prologue-4
+[Title] prologue beat 5
+[QuestLevel] the castle's prologue light: beat 5
+[Narrator] say k06-prologue-5 (4.3 s)
+[Narrator] done k06-prologue-5
+[Title] prologue end
+[QuestLevel] the castle's prologue light ends (the title's night again)
+[Title] ended
+[QuestLevel] the castle's exterior hides (the title ended)
+[QuestFx] title ended: its effects are off
+[Title] the quest starts: station 0, the start fade (1.2 s)
+[Quest] arduino OFF
+[Quest] act 1
+[Quest] stage Lantern
+[Quest] step Lantern 1/1
+[Quest] spell Ignite on Lantern (thrust, 0.92)
+[Quest] done Lantern time=5.3 misses=0 helped=0 wardHits=0
+[Quest] arduino FIRE
+[Quest] code 4721
+[Quest] code door: keypad sim
+[Quest] camera 0 -> 5 (3.0 s)
+[Quest] arduino OFF
+[Quest] camera arrived 5
+[Quest] stage CodeDoor
+[Quest] step CodeDoor 1/1
+[Quest] AUTOPILOT: the player walks to the box
+[Quest] keypad 4 (4___)
+[Quest] keypad 7 (47__)
+[Quest] keypad 2 (472_)
+[Quest] keypad 1 (4721)
+[Quest] code right
+[Quest] code door opens (keypad)
+[Quest] done CodeDoor time=3.6 misses=0 helped=0 wardHits=0
+[Quest] camera 5 -> 1 (3.5 s)
+[Quest] camera arrived 1
+[Quest] stage Chasm
+[Quest] waiting for the player at Chasm: present and tracked for 1.0 s
+[Quest] AUTOPILOT: the player is back on the mark
+[Quest] the player is back at Chasm
+[Quest] step Chasm 1/1
+[Quest] spell Levitation on Plank (circle, 0.92)
+[Quest] arduino SHIELD
+[Quest] plank grabbed
+[Quest] carry Plank
+[Quest] the plank is over the slot
+[Quest] arduino OFF
+[Quest] plank placed
+[Quest] placed Plank
+[Quest] done Chasm time=10.4 misses=0 helped=0 wardHits=0
+[Quest] camera 1 -> 2 (6.5 s)
+[Quest] camera arrived 2
+[Quest] stage Barrier
+[Quest] step Barrier 1/1
+[Quest] spell Disintegration on Barrier (zigzag, 0.92)
+[Quest] done Barrier time=5.3 misses=0 helped=0 wardHits=0
+[Quest] arduino LIGHT
+[Quest] camera 2 -> 6 (2.5 s)
+[Quest] arduino OFF
+[Quest] camera arrived 6
+[Quest] stage CorridorDragon
+[Quest] dragon Arriving
+[Quest] dragon Idle
+[Quest] step CorridorDragon 1/2
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.5 s (Hint speed)
+[Quest] dragon Attacking
+[Quest] attack Fireball (4.5 s)
+[Quest] spell Shield on Fireball (circle, 0.92)
+[Quest] attack Fireball answered
+[Quest] arduino SHIELD
+[Quest] dragon Hit
+[Quest] dragon Idle
+[Quest] step CorridorDragon 2/2
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.0 s
+[Quest] dragon Attacking
+[Quest] attack Fireball (3.0 s)
+[Quest] spell Shield on Fireball (circle, 0.92)
+[Quest] attack Fireball answered
+[Quest] done CorridorDragon time=12.8 misses=0 helped=0 wardHits=0
+[Quest] arduino SHIELD
+[Quest] dragon Hit
+[Quest] dragon Fleeing
+[Quest] arduino OFF
+[Quest] dragon Hidden
+[Quest] camera 6 -> 3 (5.5 s)
+[Quest] camera arrived 3
+[Quest] stage Crystal
+[Quest] step Crystal 1/1
+[Quest] spell Restoration on Crystal (swipe_up, 0.92)
+[Quest] done Crystal time=5.3 misses=0 helped=0 wardHits=0
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] ending: the vision (4.0 s into the crystal's light)
+[Narrator] say k07-vision (7.0 s)
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] act 1 ended
+[Narrator] done k07-vision
+[Quest] act 2
+[Quest] camera 3 -> 7 (15.0 s)
+[Quest] the rooms swap on the landing: 0-3 off, 6-7 on
+[Quest] rooms act 2
+[QuestFx] the yard's moon is up (shadows 45 m, 2 cascades)
+[Quest] camera arrived 7
+[Quest] stage GateKey
+[Quest] step GateKey 1/1
+[Quest] spell Levitation on GateKey (circle, 0.92)
+[Quest] arduino SHIELD
+[Quest] carry GateKey
+[Quest] arduino OFF
+[Quest] the GateKey is over the slot
+[Quest] placed GateKey
+[QuestFx] the outdoor far clip: 80 m
+[Quest] done GateKey time=10.0 misses=0 helped=0 wardHits=0
+[Quest] arduino SHIELD
+[Quest] arduino OFF
+[Quest] act 2 ended
+[Quest] act 3
+[Quest] camera 7 -> 8 (6.0 s)
+[Quest] camera arrived 8
+[Narrator] say k08-yard (6.2 s)
+[Narrator] hold: DragonFire begins after k08-yard (6.2 s)
+[Narrator] done k08-yard
+[Quest] stage DragonFire
+[Boss] health 1.00
+[Boss] ward 1.00
+[Quest] dragon: DragonFire begins (None)
+[Quest] dragon Arriving
+[Boss] wall: the boss smashes through the right-hand wall at (17.1, 12.6, 93.8), its root at (22.7, 10.5, 96.9), 0.83 s into its arrival
+[Quest] step DragonFire 1/3
+[Quest] dragon Idle
+[Quest] dragon WindUp
+[Quest] dragon wind-up 2.4 s (Hint speed)
+[Quest] dragon Attacking
+[Quest] attack Breath (1.4 s)
+[Quest] spell Shield on DragonBreath (circle, 0.92)
+[Quest] attack Breath answered
+[Boss] health 0.94
+[Quest] dragon Hit
+[Quest] arduino SHIELD
+[Quest] dragon Idle
+[Quest] step DragonFire 2/3
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.2 s
+[Quest] dragon Attacking
+[Quest] attack Breath (1.4 s)
+[Quest] spell Shield on DragonBreath (circle, 0.92)
+[Quest] attack Breath answered
+[Boss] health 0.88
+[Quest] dragon Hit
+[Quest] arduino SHIELD
+[Quest] dragon Idle
+[Quest] step DragonFire 3/3
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.2 s
+[Quest] dragon Attacking
+[Quest] attack Breath (1.4 s)
+[Quest] spell Shield on DragonBreath (circle, 0.92)
+[Quest] attack Breath answered
+[Boss] health 0.82
+[Quest] dragon Stunned
+[Quest] done DragonFire time=19.5 misses=0 helped=0 wardHits=0
+[Quest] arduino SHIELD
+[Quest] stage DragonArmour
+[Boss] ward 1.00
+[Quest] reacting: the dragon after DragonFire, DragonArmour goes live in 3.5 s
+[Quest] arduino OFF
+[Quest] dragon: DragonArmour begins (Stunned)
+[Quest] dragon Raging
+[Quest] step DragonArmour 1/5
+[Quest] spell Disintegration on DragonChest (zigzag, 0.92)
+[Quest] dragon Hit
+[Boss] health 0.75
+[Quest] dragon: plate 1 of 3 shatters
+[Quest] arduino LIGHT
+[Quest] dragon Idle
+[Quest] step DragonArmour 2/5
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.8 s: it raises a wing to slash (Hint speed)
+[Quest] dragon Attacking
+[Quest] attack Swipe (2.0 s)
+[Quest] spell Shield on DragonBreath (circle, 0.92)
+[Quest] attack Swipe answered
+[Quest] arduino SHIELD
+[Quest] dragon Hit
+[Quest] dragon Idle
+[Quest] step DragonArmour 3/5
+[Quest] dragon Idle
+[Quest] arduino OFF
+[Quest] spell Disintegration on DragonChest (zigzag, 0.92)
+[Quest] dragon Hit
+[Boss] health 0.68
+[Quest] dragon: plate 2 of 3 shatters
+[Quest] arduino LIGHT
+[Quest] dragon Idle
+[Quest] step DragonArmour 4/5
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.0 s: it raises a wing to slash
+[Quest] dragon Attacking
+[Quest] attack Swipe (1.2 s)
+[Quest] spell Shield on DragonBreath (circle, 0.92)
+[Quest] attack Swipe answered
+[Quest] arduino SHIELD
+[Quest] dragon Hit
+[Quest] dragon Idle
+[Quest] step DragonArmour 5/5
+[Quest] dragon Idle
+[Quest] arduino OFF
+[Quest] spell Disintegration on DragonChest (zigzag, 0.92)
+[Quest] dragon Hit
+[Boss] health 0.61
+[Quest] dragon: its last plates shatter; it shrieks and takes to the air
+[Quest] done DragonArmour time=19.4 misses=0 helped=0 wardHits=0
+[Quest] arduino LIGHT
+[Quest] dragon Raging
+[Quest] stage DragonDive
+[Boss] ward 1.00
+[Quest] reacting: the dragon after DragonArmour, DragonDive goes live in 3.5 s
+[Quest] arduino OFF
+[Quest] dragon TakingOff
+[Quest] dragon: DragonDive begins (TakeOff)
+[Quest] step DragonDive 1/2
+[Quest] dragon Circling
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.0 s: it banks to dive (Hint speed)
+[Quest] dragon Diving
+[Quest] attack Dive (4.5 s)
+[Quest] spell Ignite on DragonHead (thrust, 0.92)
+[Quest] attack Dive answered
+[Boss] health 0.52
+[Quest] dragon: blinded, it veers off and climbs to dive again
+[Quest] dragon Circling
+[Quest] arduino FIRE
+[Quest] step DragonDive 2/2
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.0 s: it banks to dive
+[Quest] dragon Diving
+[Quest] attack Dive (3.0 s)
+[Quest] spell Ignite on DragonHead (thrust, 0.92)
+[Quest] attack Dive answered
+[Boss] health 0.43
+[Quest] dragon: blinded, it falls out of the sky
+[Quest] dragon Circling
+[Quest] done DragonDive time=13.7 misses=0 helped=0 wardHits=0
+[Quest] arduino FIRE
+[Quest] stage DragonRage
+[Boss] ward 1.00
+[Quest] reacting: the dragon after DragonDive, DragonRage goes live in 3.5 s
+[Quest] dragon: blinded, it slams into the yard
+[Quest] dragon Stunned
+[Quest] arduino OFF
+[Quest] dragon: DragonRage begins (Stunned)
+[Quest] dragon Raging
+[Quest] dragon: wounded, it rises in fury
+[Quest] step DragonRage 1/5
+[Quest] dragon Idle
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.0 s: it raises a wing to slash
+[Quest] dragon Attacking
+[Quest] attack Swipe (1.2 s)
+[Quest] spell Shield on DragonBreath (circle, 0.92)
+[Quest] attack Swipe answered
+[Quest] arduino SHIELD
+[Boss] health 0.37
+[Quest] dragon Hit
+[Quest] dragon Idle
+[Quest] step DragonRage 2/5
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 1.1 s
+[Quest] dragon Attacking
+[Quest] attack Breath (1.2 s)
+[Quest] spell Shield on DragonBreath (circle, 0.92)
+[Quest] attack Breath answered
+[Boss] health 0.31
+[Quest] dragon Hit
+[Quest] arduino SHIELD
+[Quest] dragon Idle
+[Quest] step DragonRage 3/5
+[Quest] dragon TakingOff
+[Quest] dragon: it leaps into the air to dive
+[Quest] dragon Circling
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 0.8 s: it banks to dive
+[Quest] dragon Diving
+[Quest] attack Dive (2.3 s)
+[Quest] spell Ignite on DragonHead (thrust, 0.92)
+[Quest] attack Dive answered
+[Boss] health 0.25
+[Quest] dragon: blinded, it drops back to the ground
+[Quest] dragon Circling
+[Quest] arduino FIRE
+[Quest] dragon: it lands again
+[Quest] dragon Idle
+[Quest] step DragonRage 4/5
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 0.8 s
+[Quest] dragon Attacking
+[Quest] attack Breath (0.8 s)
+[Quest] spell Shield on DragonBreath (circle, 0.92)
+[Quest] attack Breath answered
+[Boss] health 0.19
+[Quest] dragon Hit
+[Quest] arduino SHIELD
+[Quest] dragon Idle
+[Quest] step DragonRage 5/5
+[Quest] dragon TakingOff
+[Quest] dragon: it leaps into the air to dive
+[Quest] dragon Circling
+[Quest] arduino OFF
+[Quest] dragon WindUp
+[Quest] dragon wind-up 0.7 s: it banks to dive
+[Quest] dragon Diving
+[Quest] attack Dive (2.0 s)
+[Quest] spell Ignite on DragonHead (thrust, 0.92)
+[Quest] attack Dive answered
+[Boss] health 0.13
+[Quest] dragon: blinded, it veers into the gatehouse
+[Quest] done DragonRage time=24.5 misses=0 helped=0 wardHits=0
+[Quest] arduino FIRE
+[Quest] the walk waits for the crash (DragonRage done while the dragon still flies)
+[Quest] dragon Crashing
+[Quest] the crash has landed: the walk starts (1.9 s held)
+[Quest] camera 8 -> 9 (5.0 s)
+[Quest] arduino OFF
+[Quest] dragon Pinned
+[Quest] camera arrived 9
+[Quest] stage DragonPortcullis
+[Quest] step DragonPortcullis 1/1
+[Quest] dragon: DragonPortcullis begins (Pinned)
+[Quest] spell Levitation on Portcullis (circle, 0.92)
+[Quest] dragon: the portcullis lands on it in 1.7 s
+[Quest] done DragonPortcullis time=5.3 misses=0 helped=0 wardHits=0
+[Quest] arduino SHIELD
+[Quest] dragon Dying
+[Boss] health 0.00
+[Quest] arduino OFF
+[Quest] arduino OFF
+[Quest] camera 9 -> 10 (10.0 s)
+[Quest] dragon Dead
+[Quest] dragon: it is dead
+[Quest] camera arrived 10
+[Narrator] say k09-final-crystal (4.1 s)
+[Narrator] hold: FinalCrystal begins after k09-final-crystal (4.1 s)
+[Narrator] done k09-final-crystal
+[Quest] stage FinalCrystal
+[Quest] step FinalCrystal 1/1
+[Quest] spell Restoration on FinalCrystal (swipe_up, 0.92)
+[Quest] done FinalCrystal time=5.3 misses=0 helped=0 wardHits=0
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] act 3 ended
+[Quest] dawn: the victory in 6.0 s
+[Quest] camera 10 -> 11 (5.0 s)
+[Narrator] say k10-dawn (8.2 s)
+[Quest] arduino FIRE
+[Quest] arduino SHIELD
+[Quest] arduino LIGHT
+[Quest] arduino FIRE
+[Quest] arduino SHIELD
+[Quest] arduino LIGHT
+[Quest] arduino OFF
+[Quest] camera arrived 11
+[Narrator] done k10-dawn
+[Quest] VICTORY
+[Quest] result length=medium time=251.7 steps=24 asked=24 firstTry=24 helped=0 autoSolved=0 skipped=0 wardHits=0 wardStrikes=0 notRecognized=0 wrongSpell=0 offTarget=0 code=right wrongCodes=0 keypad=sim shield=circle budget=ok arduino=none
+[Quest] AUTOPILOT DONE
+[Quest] arduino OFF
+[WandArena] SUMMARY avg=59.7 low1=55.1 frames=19057 seconds=319.5 gpu=Apple M5
+Thread 0x16db7f000 may have been prematurely finalized
+[Quest] arduino OFF
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+Thread 0x16c783000 may have been prematurely finalized
+Thread 0x16c927000 may have been prematurely finalized
+Thread 0x16ca3f000 may have been prematurely finalized
+Thread 0x16cb57000 may have been prematurely finalized
+Thread 0x16c9b3000 may have been prematurely finalized
+Thread 0x16c89b000 may have been prematurely finalized
+Thread 0x16cacb000 may have been prematurely finalized
+Thread 0x16c80f000 may have been prematurely finalized
+Thread 0x16cbe3000 may have been prematurely finalized

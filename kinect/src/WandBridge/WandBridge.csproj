@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WandBridge.exe: Kinect (or a recording) -> wand pose -> spell gestures -> UDP JSON to Unity (kinect/PROTOCOL.md). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>WandBridge</RootNamespace>
+    <AssemblyName>WandBridge</AssemblyName>
+    <KinectSdkDir Condition="'$(KINECTSDK20_DIR)' != ''">$(KINECTSDK20_DIR)</KinectSdkDir>
+    <KinectSdkDir Condition="'$(KINECTSDK20_DIR)' == ''">C:\Program Files\Microsoft SDKs\Kinect\v2.0_1409\</KinectSdkDir>
+    <!-- Tests/ is a separate project (WandBridge.Tests) that lives in this folder: not part of the exe. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- calibrate-pointing's full-screen window on the TV (CalibrationWindow.cs). -->
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="Microsoft.Kinect">
+      <HintPath>$(KinectSdkDir)Assemblies\Microsoft.Kinect.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Default gesture templates (built-in + trained from kinect/recordings/real), used when no templates file is given. -->
+    <None Update="templates\gestures.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The trained stroke classifier, used with "classifier ml" (made by kinect/ml/model/train_final.py). -->
+    <None Update="models\gesture-mlp.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The veto model of the default classifier ("classifier combined", made by kinect/ml/model/train_veto.py). -->
+    <None Update="models\veto.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Wand.Contracts/Wand.Contracts.csproj" />
+    <ProjectReference Include="../Wand.Core/Wand.Core.csproj" />
+    <ProjectReference Include="../Wand.Gestures/Wand.Gestures.csproj" />
+  </ItemGroup>
+</Project>

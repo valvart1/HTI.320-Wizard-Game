@@ -1,0 +1,15 @@
+# Wizard Quest narration (narrator: Kokoro am_onyx, en-us, speed 0.88, the dark chain of process.sh)
+# key | when (event in the game) | at (s, in the medium autopilot run medium-newsteps) | line
+# The narrator guides and sets the mood; he never solves anything (THE PLAYER DOES IT). Lines sit in walks and pauses.
+n01 | the quest starts (later: the title screen) | 0.4 | Long ago, the light of this castle was stolen. Only a wizard can bring it back.
+n02 | walk to the code door | 8.7 | A door, sealed by numbers. The light will show them.
+n03 | walk to the chasm | 15.5 | The floor has fallen into the dark. Raise the plank, and cross.
+n04 | walk over the bridge to the barrier | 30.8 | Beyond the bridge, old magic bars the way.
+n05 | walk to the corridor, before the young dragon | 45.6 | Something stirs above you. Be ready, wizard.
+n06 | walk to the sanctum | 66.0 | The heart of the temple. Wake the crystal, and the light will answer.
+n07 | the crystal shines, the vision | 77.6 | The crystal remembers. A dragon took the light, and it waits above.
+n08 | the climb starts | 86.5 | Climb, wizard. Its lair lies above.
+n09 | the gate chamber | 101.4 | The gate is locked. Its key hangs high, beyond the reach of hands.
+n10 | walk into the yard, before the dragon lands | 114.5 | The dragon has woken. Raise your shield, wizard, and do not falter.
+n11 | the dragon is dead, the walk to the cave | 173.6 | It is done. But one crystal remains, deep in its lair. Wake it, and end the night.
+n12 | the dawn | 191.6 | The dragon is dead. The light is free. Dawn breaks over the castle.
